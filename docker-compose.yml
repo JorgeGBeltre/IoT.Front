@@ -1,0 +1,41 @@
+# ==============================================================================
+# Docker Compose for IoT SaaS Frontend (Independent Repository)
+# Standalone execution: docker compose up -d --build
+# Reference pattern: Ecf.Front/docker-compose.yml
+# ==============================================================================
+
+services:
+  iot-frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        # Rutas RELATIVAS: la SPA llama same-origin y nginx hace proxy a /api y /hubs
+        # (evita CORS y exponer el backend directo). Sobre-escribibles por .env si hiciera falta.
+        VITE_API_URL: ${VITE_API_URL:-/api/v1}
+        VITE_SIGNALR_URL: ${VITE_SIGNALR_URL:-/hubs/fleet}
+        # Opcional: sin token, el mapa cae a Leaflet/OpenStreetMap (FleetMap). Con token, Mapbox.
+        VITE_MAPBOX_TOKEN: ${VITE_MAPBOX_TOKEN:-}
+    container_name: iot-frontend-app
+    restart: unless-stopped
+    ports:
+      - "${FRONTEND_PORT:-3000}:80"
+    environment:
+      - NODE_ENV=production
+    networks:
+      - iot-network
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://127.0.0.1:80/healthz"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 5s
+
+networks:
+  iot-network:
+    name: iot-network
+    driver: bridge

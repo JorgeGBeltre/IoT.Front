@@ -1,0 +1,56 @@
+name: Frontend CI / Typecheck & Docker Build
+
+on:
+  push:
+    branches: [ "main", "master" ]
+  pull_request:
+    branches: [ "main", "master" ]
+
+jobs:
+  lint-and-build:
+    name: Typecheck & Production Build (pnpm)
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v4
+
+    - name: Install pnpm
+      uses: pnpm/action-setup@v4
+      with:
+        version: 12.3.4
+
+    - name: Setup Node.js 20
+      uses: actions/setup-node@v4
+      with:
+        node-version: 20
+        cache: 'pnpm'
+
+    - name: Install dependencies
+      run: pnpm install
+
+    - name: Run Build (TypeScript + Vite)
+      run: pnpm run build
+
+  docker-lint-build:
+    name: Verify Docker Container Build
+    needs: lint-and-build
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v4
+
+    - name: Set up Docker Buildx
+      uses: docker/setup-buildx-action@v3
+
+    - name: Build Frontend Docker Image
+      uses: docker/build-push-action@v5
+      with:
+        context: .
+        file: ./Dockerfile
+        push: false
+        tags: iot-frontend-app:test
+        build-args: |
+          VITE_API_URL=http://localhost:5000/api/v1
+          VITE_SIGNALR_URL=http://localhost:5000/hubs/fleet

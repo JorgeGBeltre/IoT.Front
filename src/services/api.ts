@@ -1,0 +1,256 @@
+import { Device, HistoricalPosition, HistoricalTelemetry, Tenant } from '../types';
+import { apiClient } from '../shared/api/client';
+
+/**
+ * Cliente legacy (fetch directo). Conservado durante la migración mientras los
+ * componentes antiguos migran al cliente axios de `shared/api/client.ts`.
+ *
+ * Cambios endurecidos vs versión anterior:
+ *  - **NO envía `X-Tenant-Id`** (ADR-004: el tenant se resuelve en el backend
+ *    desde la claim JWT; enviar el header es el vector de spoofing que se cerró).
+ *  - **NO fabrica datos mock** cuando el API falla. Si no hay datos, devuelve
+ *    arreglos vacíos o re-lanza; la UI debe mostrar estado vacío o error, nunca
+ *    valores inventados que parezcan reales (`DIAGNOSTIC-FASE1.md` §3.2).
+ */
+
+const API_BASE = (import.meta.env.VITE_API_URL as string | undefined) || '/api/v1';
+
+export const api = {
+  async request(url: string, init?: RequestInit): Promise<Response> {
+    const res = await fetch(url, init);
+    if (res.status === 401) {
+      localStorage.removeItem('iot_auth_token');
+      localStorage.removeItem('iot_auth_user');
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('iot:unauthorized'));
+      }
+    }
+    return res;
+  },
+
+  getHeaders(): Record<string, string> {
+    const headers: Record<string, string> = {
+      'Content-Type': 'application/json'
+    };
+    const token = localStorage.getItem('iot_auth_token');
+    if (token) {
+      headers['Authorization'] = `Bearer ${token}`;
+    }
+    return headers;
+  },
+
+  async getTenants(): Promise<Tenant[]> {
+    try {
+      const res = await this.request(`${API_BASE}/auth/demo-tenants`, {
+        headers: this.getHeaders()
+      });
+      if (!res.ok) return [];
+      return await res.json();
+    } catch {
+      return [];
+    }
+  },
+
+  async getDevices(_tenantId: string): Promise<Device[]> {
+    try {
+      const res = await this.request(`${API_BASE}/devices`, {
+        headers: this.getHeaders()
+      });
+      if (!res.ok) return [];
+      return await res.json();
+    } catch {
+      return [];
+    }
+  },
+
+  async registerDevice(payload: {
+    chipId: string;
+    macAddress?: string;
+    name: string;
+    model: string;
+    manufacturer: string;
+    capabilities?: number[];
+  }): Promise<{ id: string }> {
+    try {
+      const { data } = await apiClient.post<{ id: string }>('/devices', {
+        chipId: payload.chipId,
+        macAddress:
+          payload.macAddress ||
+          `00:${payload.chipId.slice(-10).match(/../g)?.join(':') || '11:22:33:44:55'}`,
+        name: payload.name,
+        model: payload.model,
+        manufacturer: payload.manufacturer,
+        capabilities: payload.capabilities || [1]
+      });
+      return data;
+    } catch (err: any) {
+      const serverMsg = err.response?.data?.error || err.response?.data?.message || err.message;
+      throw new Error(serverMsg || 'Error al registrar dispositivo');
+    }
+  },
+
+  async sendCommand(
+    firstArg: string,
+    secondArg: string,
+    thirdArg?: unknown,
+    fourthArg?: unknown
+  ): Promise<{ commandId: string }> {
+    // Compat con dos firmas:
+    //   sendCommand(deviceId, commandName, payload?)
+    //   sendCommand(tenantId, deviceId, commandName, payload)  (legacy)
+    let deviceId = firstArg;
+    let commandName = secondArg;
+    let payload = thirdArg;
+    if (typeof fourthArg !== 'undefined') {
+      deviceId = secondArg;
+      commandName = thirdArg as string;
+      payload = fourthArg;
+    }
+
+    const res = await this.request(`${API_BASE}/devices/${deviceId}/commands`, {
+      method: 'POST',
+      headers: {
+        ...this.getHeaders(),
+        'Idempotency-Key': crypto.randomUUID()
+      },
+      body: JSON.stringify({
+        commandName,
+        payloadJson: payload ? JSON.stringify(payload) : null
+        // requestedBy OMITIDO deliberadamente: el backend lo toma de la claim JWT (ADR-006).
+      })
+    });
+
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({ message: 'Error al enviar comando' }));
+      throw new Error(err.message || `Comando falló con status ${res.status}`);
+    }
+    return await res.json();
+  },
+
+  async getHistoricalPositions(
+    _tenantId: string,
+    deviceId: string,
+    source?: string
+  ): Promise<HistoricalPosition[]> {
+    try {
+      const url = source
+        ? `${API_BASE}/devices/${deviceId}/positions?source=${encodeURIComponent(source)}`
+        : `${API_BASE}/devices/${deviceId}/positions`;
+      const res = await this.request(url, { headers: this.getHeaders() });
+      if (!res.ok) return [];
+      const data = await res.json();
+      return data.positions || [];
+    } catch {
+      return [];
+    }
+  },
+
+  async getHistoricalMetrics(
+    _tenantId: string,
+    deviceId: string,
+    source?: string
+  ): Promise<HistoricalTelemetry[]> {
+    try {
+      const url = source
+        ? `${API_BASE}/devices/${deviceId}/metrics?source=${encodeURIComponent(source)}`
+        : `${API_BASE}/devices/${deviceId}/metrics`;
+      const res = await this.request(url, { headers: this.getHeaders() });
+      if (!res.ok) return [];
+      const data = await res.json();
+      return data.metrics || [];
+    } catch {
+      return [];
+    }
+  },
+
+  async login(username: string, password: string, tenantId?: string) {
+    const res = await this.request(`${API_BASE}/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username, password, tenantId })
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({ message: 'Credenciales inválidas' }));
+      throw new Error(err.message || 'Error de autenticación');
+    }
+    const data = await res.json();
+    if (data.token) {
+      localStorage.setItem('iot_auth_token', data.token);
+      localStorage.setItem('iot_auth_user', JSON.stringify(data.user));
+    }
+    return data;
+  },
+
+  async getCurrentUser() {
+    const token = localStorage.getItem('iot_auth_token');
+    if (!token) return null;
+    try {
+      const res = await this.request(`${API_BASE}/auth/me`, { headers: this.getHeaders() });
+      if (!res.ok) {
+        localStorage.removeItem('iot_auth_token');
+        return null;
+      }
+      return await res.json();
+    } catch {
+      return null;
+    }
+  },
+
+  async forgotPassword(email: string, tenantId?: string) {
+    const res = await this.request(`${API_BASE}/auth/forgot-password`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, tenantId })
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({ message: 'Error al solicitar código OTP' }));
+      throw new Error(err.message || 'Error en recuperación');
+    }
+    return await res.json();
+  },
+
+  async verifyOtp(email: string, otpCode: string) {
+    const res = await this.request(`${API_BASE}/auth/verify-otp`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, otpCode })
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({ message: 'Código OTP inválido o expirado' }));
+      throw new Error(err.message || 'Error al validar OTP');
+    }
+    return await res.json();
+  },
+
+  async resetPassword(email: string, resetToken: string, newPassword: string) {
+    const res = await this.request(`${API_BASE}/auth/reset-password`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, resetToken, newPassword })
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({ message: 'Error al restablecer contraseña' }));
+      throw new Error(err.message || 'Error al restablecer contraseña');
+    }
+    return await res.json();
+  },
+
+  async changeTemporaryPassword(username: string, currentPassword: string, newPassword: string) {
+    const res = await this.request(`${API_BASE}/auth/change-temporary-password`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username, currentPassword, newPassword })
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({ message: 'Error al cambiar contraseña' }));
+      throw new Error(err.message || 'Error al actualizar contraseña temporal');
+    }
+    return await res.json();
+  },
+
+  logout() {
+    localStorage.removeItem('iot_auth_token');
+    localStorage.removeItem('iot_auth_user');
+    localStorage.removeItem('iot_tenant_id');
+  }
+};

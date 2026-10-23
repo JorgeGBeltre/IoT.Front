@@ -1,0 +1,60 @@
+[
+  {
+    "path": "/*",
+    "timings": [
+      { "metric": "interactive", "budget": 4500 },
+      { "metric": "first-contentful-paint", "budget": 1800 },
+      { "metric": "largest-contentful-paint", "budget": 2500 },
+      { "metric": "cumulative-layout-shift", "budget": 0.1 },
+      { "metric": "total-blocking-time", "budget": 300 }
+    ],
+    "resourceSizes": [
+      { "resourceType": "script", "budget": 800 },
+      { "resourceType": "stylesheet", "budget": 60 },
+      { "resourceType": "image", "budget": 300 },
+      { "resourceType": "font", "budget": 150 },
+      { "resourceType": "third-party", "budget": 300 },
+      { "resourceType": "total", "budget": 1500 }
+    ],
+    "resourceCounts": [
+      { "resourceType": "script", "budget": 12 },
+      { "resourceType": "stylesheet", "budget": 4 },
+      { "resourceType": "font", "budget": 4 },
+      { "resourceType": "third-party", "budget": 10 }
+    ]
+  },
+  {
+    "path": "/login",
+    "timings": [
+      { "metric": "interactive", "budget": 2500 },
+      { "metric": "first-contentful-paint", "budget": 1200 },
+      { "metric": "largest-contentful-paint", "budget": 1800 }
+    ],
+    "resourceSizes": [
+      { "resourceType": "script", "budget": 300 },
+      { "resourceType": "total", "budget": 500 }
+    ]
+  },
+  {
+    "path": "/inventory",
+    "timings": [
+      { "metric": "interactive", "budget": 3500 },
+      { "metric": "largest-contentful-paint", "budget": 2200 }
+    ],
+    "resourceSizes": [
+      { "resourceType": "script", "budget": 400 },
+      { "resourceType": "total", "budget": 700 }
+    ]
+  },
+  {
+    "path": "/dashboard",
+    "timings": [
+      { "metric": "interactive", "budget": 5000 },
+      { "metric": "largest-contentful-paint", "budget": 3000 }
+    ],
+    "resourceSizes": [
+      { "resourceType": "script", "budget": 1300 },
+      { "resourceType": "total", "budget": 1800 }
+    ]
+  }
+]
