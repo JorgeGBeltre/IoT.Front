@@ -31,8 +31,11 @@ COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 
 # Argumentos de compilación para Vite
-ARG VITE_API_URL=http://localhost:5000/api/v1
-ARG VITE_SIGNALR_URL=http://localhost:5000/hubs/fleet
+# Defaults RELATIVOS: la SPA llama same-origin y nginx hace proxy a /api y /hubs.
+# Las URLs absolutas localhost sólo valen en 'vite dev', no en el contenedor de prod
+# (provocan CORS y fallo de SignalR). Sobre-escribibles por build arg si hiciera falta.
+ARG VITE_API_URL=/api/v1
+ARG VITE_SIGNALR_URL=/hubs/fleet
 ARG VITE_MAPBOX_TOKEN=""
 
 ENV VITE_API_URL=$VITE_API_URL
