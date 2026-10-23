@@ -1,6 +1,7 @@
 import React, { Suspense, lazy } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { Loader2 } from 'lucide-react';
+import { ThemeProvider } from './shared/theme/theme-provider';
 
 /* ========================================================================== */
 /* Lazy-loaded routes                                                         */
@@ -83,35 +84,37 @@ const withSuspense = (node: React.ReactNode) => (
 /* ========================================================================== */
 export const App: React.FC = () => {
   return (
-    <BrowserRouter>
-      <Suspense fallback={<RouteLoadingFallback fullScreen />}>
-        <Routes>
-          {/* Public auth route */}
-          <Route path="/login" element={<LoginPage />} />
+    <ThemeProvider defaultTheme="system">
+      <BrowserRouter>
+        <Suspense fallback={<RouteLoadingFallback fullScreen />}>
+          <Routes>
+            {/* Public auth route */}
+            <Route path="/login" element={<LoginPage />} />
 
-          {/* Protected dashboard shell */}
-          <Route path="/" element={<RootLayout />}>
-            <Route index element={<Navigate to="/dashboard" replace />} />
-            <Route path="dashboard" element={withSuspense(<DashboardPage />)} />
-            <Route path="inventory" element={withSuspense(<InventoryPage />)} />
-            <Route path="devices/:id" element={withSuspense(<DeviceDetailPage />)} />
-            <Route path="telemetry" element={withSuspense(<TelemetryPage />)} />
-            <Route path="commands" element={withSuspense(<CommandsPage />)} />
-            <Route path="events" element={withSuspense(<EventsPage />)} />
-            <Route path="profiles" element={withSuspense(<ProfilesPage />)} />
-            <Route path="brokers" element={withSuspense(<BrokersPage />)} />
-            <Route path="history" element={withSuspense(<HistoryPage />)} />
-            <Route path="diagnostics" element={withSuspense(<DiagnosticsPage />)} />
-            <Route path="users" element={withSuspense(<UsersPage />)} />
-            <Route path="audit" element={withSuspense(<AuditPage />)} />
-            <Route path="settings" element={withSuspense(<SettingsPage />)} />
-          </Route>
+            {/* Protected dashboard shell */}
+            <Route path="/" element={<RootLayout />}>
+              <Route index element={<Navigate to="/dashboard" replace />} />
+              <Route path="dashboard" element={withSuspense(<DashboardPage />)} />
+              <Route path="inventory" element={withSuspense(<InventoryPage />)} />
+              <Route path="devices/:id" element={withSuspense(<DeviceDetailPage />)} />
+              <Route path="telemetry" element={withSuspense(<TelemetryPage />)} />
+              <Route path="commands" element={withSuspense(<CommandsPage />)} />
+              <Route path="events" element={withSuspense(<EventsPage />)} />
+              <Route path="profiles" element={withSuspense(<ProfilesPage />)} />
+              <Route path="brokers" element={withSuspense(<BrokersPage />)} />
+              <Route path="history" element={withSuspense(<HistoryPage />)} />
+              <Route path="diagnostics" element={withSuspense(<DiagnosticsPage />)} />
+              <Route path="users" element={withSuspense(<UsersPage />)} />
+              <Route path="audit" element={withSuspense(<AuditPage />)} />
+              <Route path="settings" element={withSuspense(<SettingsPage />)} />
+            </Route>
 
-          {/* Fallback */}
-          <Route path="*" element={<Navigate to="/dashboard" replace />} />
-        </Routes>
-      </Suspense>
-    </BrowserRouter>
+            {/* Fallback */}
+            <Route path="*" element={<Navigate to="/dashboard" replace />} />
+          </Routes>
+        </Suspense>
+      </BrowserRouter>
+    </ThemeProvider>
   );
 };
 
