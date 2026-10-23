@@ -15,7 +15,7 @@ import {
 import { apiClient } from '../../shared/api/client';
 import { useAuthStore } from '../../shared/store/authStore';
 import { ThemeToggle } from '../../components/ui/theme-toggle';
-import { Button, Panel, TextInput, cn } from '../../shared/ui';
+import { Button, Panel, TextInput, FloatingInput, cn } from '../../shared/ui';
 import type { UserProfile } from '../../types';
 
 type ViewState = 'signin' | 'force-change' | 'forgot' | 'otp' | 'reset' | 'reset-done';
@@ -291,31 +291,27 @@ export const LoginPage: React.FC = () => {
           {/* -------------------- VIEWS -------------------- */}
 
           {view === 'signin' && (
-            <form onSubmit={handleSignin} className="space-y-3">
-              <FieldLabel label="Usuario o correo electrónico" htmlFor="identifier">
-                <TextInput
-                  id="identifier"
-                  icon={UserIcon}
-                  autoFocus
-                  autoComplete="username"
-                  required
-                  value={identifier}
-                  onChange={(e) => setIdentifier(e.target.value)}
-                  placeholder="usuario@dominio.com"
-                />
-              </FieldLabel>
-              <FieldLabel label="Contraseña" htmlFor="password">
-                <TextInput
-                  id="password"
-                  type="password"
-                  icon={Lock}
-                  autoComplete="current-password"
-                  required
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="••••••••"
-                />
-              </FieldLabel>
+            <form onSubmit={handleSignin} className="space-y-3.5">
+              <FloatingInput
+                id="identifier"
+                label="Usuario o correo electrónico"
+                icon={UserIcon}
+                autoFocus
+                autoComplete="username"
+                required
+                value={identifier}
+                onChange={(e) => setIdentifier(e.target.value)}
+              />
+              <FloatingInput
+                id="password"
+                type="password"
+                label="Contraseña"
+                icon={Lock}
+                autoComplete="current-password"
+                required
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+              />
 
               <div className="flex items-center justify-between pt-1 text-xs">
                 <span className="text-[var(--iot-ink-tertiary)]">
@@ -324,13 +320,13 @@ export const LoginPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => goTo('forgot')}
-                  className="text-[var(--iot-accent-500)] hover:underline"
+                  className="text-[var(--iot-accent-500)] hover:underline font-medium"
                 >
                   ¿Olvidaste tu contraseña?
                 </button>
               </div>
 
-              <Button type="submit" variant="primary" className="w-full" loading={loading}>
+              <Button type="submit" variant="primary" className="w-full mt-2" loading={loading}>
                 {!loading && (
                   <>
                     Iniciar sesión
@@ -348,45 +344,45 @@ export const LoginPage: React.FC = () => {
           )}
 
           {view === 'force-change' && (
-            <form onSubmit={handleForceChange} className="space-y-3">
-              <FieldLabel label="Usuario o correo">
-                <TextInput value={identifier} disabled icon={UserIcon} />
-              </FieldLabel>
-              <FieldLabel label="Contraseña temporal actual" htmlFor="current">
-                <TextInput
-                  id="current"
-                  type="password"
-                  icon={Lock}
-                  autoComplete="current-password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  required
-                />
-              </FieldLabel>
-              <FieldLabel label="Nueva contraseña" htmlFor="newpwd">
-                <TextInput
-                  id="newpwd"
-                  type="password"
-                  icon={KeyRound}
-                  autoComplete="new-password"
-                  value={newPassword}
-                  onChange={(e) => setNewPassword(e.target.value)}
-                  required
-                  minLength={10}
-                />
-              </FieldLabel>
-              <FieldLabel label="Confirmar nueva contraseña" htmlFor="confirmpwd">
-                <TextInput
-                  id="confirmpwd"
-                  type="password"
-                  icon={KeyRound}
-                  autoComplete="new-password"
-                  value={confirmPassword}
-                  onChange={(e) => setConfirmPassword(e.target.value)}
-                  required
-                  minLength={10}
-                />
-              </FieldLabel>
+            <form onSubmit={handleForceChange} className="space-y-3.5">
+              <FloatingInput
+                label="Usuario o correo"
+                icon={UserIcon}
+                value={identifier}
+                disabled
+              />
+              <FloatingInput
+                id="current"
+                type="password"
+                label="Contraseña temporal actual"
+                icon={Lock}
+                autoComplete="current-password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                required
+              />
+              <FloatingInput
+                id="newpwd"
+                type="password"
+                label="Nueva contraseña"
+                icon={KeyRound}
+                autoComplete="new-password"
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+                required
+                minLength={10}
+              />
+              <FloatingInput
+                id="confirmpwd"
+                type="password"
+                label="Confirmar nueva contraseña"
+                icon={KeyRound}
+                autoComplete="new-password"
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                required
+                minLength={10}
+              />
 
               <PasswordHint />
 
@@ -402,20 +398,18 @@ export const LoginPage: React.FC = () => {
           )}
 
           {view === 'forgot' && (
-            <form onSubmit={handleForgot} className="space-y-3">
-              <FieldLabel label="Correo electrónico" htmlFor="forgot-email">
-                <TextInput
-                  id="forgot-email"
-                  type="email"
-                  icon={Mail}
-                  autoComplete="email"
-                  value={identifier}
-                  onChange={(e) => setIdentifier(e.target.value)}
-                  required
-                  placeholder="usuario@dominio.com"
-                  autoFocus
-                />
-              </FieldLabel>
+            <form onSubmit={handleForgot} className="space-y-3.5">
+              <FloatingInput
+                id="forgot-email"
+                type="email"
+                label="Correo electrónico"
+                icon={Mail}
+                autoComplete="email"
+                value={identifier}
+                onChange={(e) => setIdentifier(e.target.value)}
+                required
+                autoFocus
+              />
 
               <div className="flex items-center justify-between gap-2 pt-1">
                 <Button type="button" variant="ghost" icon={ArrowLeft} onClick={() => goTo('signin')}>
@@ -429,24 +423,20 @@ export const LoginPage: React.FC = () => {
           )}
 
           {view === 'otp' && (
-            <form onSubmit={handleVerifyOtp} className="space-y-3">
-              <FieldLabel label="Correo electrónico">
-                <TextInput value={identifier} disabled icon={Mail} />
-              </FieldLabel>
-              <FieldLabel label="Código de verificación (6 dígitos)" htmlFor="otp">
-                <TextInput
-                  id="otp"
-                  value={otpCode}
-                  onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                  required
-                  inputMode="numeric"
-                  pattern="\d{6}"
-                  autoFocus
-                  autoComplete="one-time-code"
-                  className="iot-mono tracking-[0.4em]"
-                  placeholder="000000"
-                />
-              </FieldLabel>
+            <form onSubmit={handleVerifyOtp} className="space-y-3.5">
+              <FloatingInput label="Correo electrónico" icon={Mail} value={identifier} disabled />
+              <FloatingInput
+                id="otp"
+                label="Código de verificación (6 dígitos)"
+                value={otpCode}
+                onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                required
+                inputMode="numeric"
+                pattern="\d{6}"
+                autoFocus
+                autoComplete="one-time-code"
+                className="iot-mono tracking-[0.4em]"
+              />
 
               <div className="flex items-center justify-between gap-2 pt-1">
                 <Button type="button" variant="ghost" icon={ArrowLeft} onClick={() => goTo('forgot')}>
@@ -460,35 +450,31 @@ export const LoginPage: React.FC = () => {
           )}
 
           {view === 'reset' && (
-            <form onSubmit={handleReset} className="space-y-3">
-              <FieldLabel label="Correo electrónico">
-                <TextInput value={identifier} disabled icon={Mail} />
-              </FieldLabel>
-              <FieldLabel label="Nueva contraseña" htmlFor="rst-pwd">
-                <TextInput
-                  id="rst-pwd"
-                  type="password"
-                  icon={KeyRound}
-                  autoComplete="new-password"
-                  value={newPassword}
-                  onChange={(e) => setNewPassword(e.target.value)}
-                  required
-                  minLength={10}
-                  autoFocus
-                />
-              </FieldLabel>
-              <FieldLabel label="Confirmar nueva contraseña" htmlFor="rst-confirm">
-                <TextInput
-                  id="rst-confirm"
-                  type="password"
-                  icon={KeyRound}
-                  autoComplete="new-password"
-                  value={confirmPassword}
-                  onChange={(e) => setConfirmPassword(e.target.value)}
-                  required
-                  minLength={10}
-                />
-              </FieldLabel>
+            <form onSubmit={handleReset} className="space-y-3.5">
+              <FloatingInput label="Correo electrónico" icon={Mail} value={identifier} disabled />
+              <FloatingInput
+                id="rst-pwd"
+                type="password"
+                label="Nueva contraseña"
+                icon={KeyRound}
+                autoComplete="new-password"
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+                required
+                minLength={10}
+                autoFocus
+              />
+              <FloatingInput
+                id="rst-confirm"
+                type="password"
+                label="Confirmar nueva contraseña"
+                icon={KeyRound}
+                autoComplete="new-password"
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                required
+                minLength={10}
+              />
 
               <PasswordHint />
 

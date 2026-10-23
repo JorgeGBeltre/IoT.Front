@@ -6,7 +6,7 @@
  *   - Tipografía Inter + mono para identificadores.
  */
 import React from 'react';
-import { Loader2 } from 'lucide-react';
+import { Loader2, Eye, EyeOff } from 'lucide-react';
 
 type ClassNameValue = string | undefined | false | null;
 export function cn(...values: ClassNameValue[]): string {
@@ -406,6 +406,7 @@ export interface FloatingInputProps extends React.InputHTMLAttributes<HTMLInputE
   error?: string;
   helperText?: string;
   actionButton?: React.ReactNode;
+  showPasswordToggle?: boolean;
 }
 
 export const FloatingInput: React.FC<FloatingInputProps> = ({
@@ -414,7 +415,9 @@ export const FloatingInput: React.FC<FloatingInputProps> = ({
   error,
   helperText,
   actionButton,
+  showPasswordToggle = true,
   className,
+  type = 'text',
   value,
   defaultValue,
   required,
@@ -424,6 +427,7 @@ export const FloatingInput: React.FC<FloatingInputProps> = ({
   ...rest
 }) => {
   const [isFocused, setIsFocused] = React.useState(false);
+  const [showPassword, setShowPassword] = React.useState(false);
   const reactId = React.useId();
   const inputId = id || reactId;
 
@@ -431,16 +435,18 @@ export const FloatingInput: React.FC<FloatingInputProps> = ({
     (value !== undefined && value !== null && value !== '') ||
     (defaultValue !== undefined && defaultValue !== null && defaultValue !== '');
   const isFloating = isFocused || hasValue;
+  const isPassword = type === 'password';
+  const effectiveType = isPassword ? (showPassword ? 'text' : 'password') : type;
 
   return (
     <div className="flex flex-col gap-1 w-full">
       <div
         className={cn(
-          'relative flex items-center rounded-md border bg-[var(--iot-surface-2)] transition-all',
+          'relative flex items-center rounded-lg border bg-[var(--iot-surface-2)] transition-all duration-200',
           isFocused
-            ? 'border-[var(--iot-accent-500)] ring-1 ring-[var(--iot-accent-500)]/20 shadow-sm'
+            ? 'border-[var(--iot-accent-500)] ring-2 ring-[var(--iot-accent-500)]/15 bg-[var(--iot-surface-1)] shadow-sm'
             : error
-            ? 'border-[var(--iot-danger)]'
+            ? 'border-[var(--iot-danger)] ring-1 ring-[var(--iot-danger)]/20'
             : 'border-[var(--iot-surface-border)] hover:border-[var(--iot-surface-border-strong)]',
           rest.disabled && 'opacity-60 cursor-not-allowed bg-[var(--iot-surface-2)]/60'
         )}
@@ -449,8 +455,12 @@ export const FloatingInput: React.FC<FloatingInputProps> = ({
           <div className="pointer-events-none pl-3 text-[var(--iot-ink-tertiary)] flex items-center justify-center">
             <Icon
               className={cn(
-                'h-4 w-4 transition-colors',
-                isFocused ? 'text-[var(--iot-accent-500)]' : 'text-[var(--iot-ink-tertiary)]'
+                'h-4 w-4 transition-colors duration-200',
+                error
+                  ? 'text-[var(--iot-danger)]'
+                  : isFocused
+                  ? 'text-[var(--iot-accent-500)]'
+                  : 'text-[var(--iot-ink-tertiary)]'
               )}
             />
           </div>
@@ -458,6 +468,7 @@ export const FloatingInput: React.FC<FloatingInputProps> = ({
         <div className="relative flex-1">
           <input
             id={inputId}
+            type={effectiveType}
             value={value}
             defaultValue={defaultValue}
             required={required}
@@ -471,8 +482,9 @@ export const FloatingInput: React.FC<FloatingInputProps> = ({
             }}
             placeholder=" "
             className={cn(
-              'peer w-full h-11 bg-transparent px-3 pt-4 pb-1 text-xs text-[var(--iot-ink-primary)] placeholder-transparent focus:outline-none transition-all disabled:cursor-not-allowed',
-              Icon ? 'pl-2' : 'px-3',
+              'peer w-full h-12 bg-transparent px-3 pt-4.5 pb-1 text-sm text-[var(--iot-ink-primary)] placeholder-transparent focus:outline-none transition-all disabled:cursor-not-allowed',
+              Icon ? 'pl-2' : 'px-3.5',
+              isPassword && showPasswordToggle ? 'pr-2' : '',
               className
             )}
             {...rest}
@@ -480,14 +492,16 @@ export const FloatingInput: React.FC<FloatingInputProps> = ({
           <label
             htmlFor={inputId}
             className={cn(
-              'pointer-events-none absolute transition-all duration-150 ease-out select-none',
-              Icon ? 'left-2' : 'left-3',
-              isFloating
+              'pointer-events-none absolute transition-all duration-200 ease-out select-none truncate max-w-[calc(100%-1.5rem)]',
+              Icon ? 'left-2' : 'left-3.5',
+              error
+                ? 'text-[var(--iot-danger)]'
+                : isFloating
                 ? cn(
-                    'top-1.5 text-[10px] font-semibold',
+                    'top-1.5 text-[10px] font-semibold tracking-wide',
                     isFocused ? 'text-[var(--iot-accent-500)]' : 'text-[var(--iot-ink-secondary)]'
                   )
-                : 'top-1/2 -translate-y-1/2 text-xs font-normal text-[var(--iot-ink-secondary)]'
+                : 'top-1/2 -translate-y-1/2 text-sm font-normal text-[var(--iot-ink-tertiary)]'
             )}
           >
             {label}
@@ -495,11 +509,23 @@ export const FloatingInput: React.FC<FloatingInputProps> = ({
           </label>
         </div>
         {actionButton && <div className="pr-2">{actionButton}</div>}
+        {isPassword && showPasswordToggle && !rest.disabled && !actionButton && (
+          <button
+            type="button"
+            tabIndex={-1}
+            onClick={() => setShowPassword((prev) => !prev)}
+            className="p-1.5 mr-2 text-[var(--iot-ink-tertiary)] hover:text-[var(--iot-ink-primary)] focus:outline-none rounded transition-colors"
+            title={showPassword ? 'Ocultar contraseña' : 'Ver contraseña'}
+            aria-label={showPassword ? 'Ocultar contraseña' : 'Ver contraseña'}
+          >
+            {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+          </button>
+        )}
       </div>
       {error ? (
-        <span className="text-[10px] text-[var(--iot-danger)]">{error}</span>
+        <span className="text-[11px] text-[var(--iot-danger)] font-medium pl-0.5">{error}</span>
       ) : helperText ? (
-        <span className="text-[10px] text-[var(--iot-ink-tertiary)]">{helperText}</span>
+        <span className="text-[11px] text-[var(--iot-ink-tertiary)] pl-0.5">{helperText}</span>
       ) : null}
     </div>
   );
@@ -626,4 +652,5 @@ export const Skeleton: React.FC<{ className?: string }> = ({ className }) => (
     )}
   />
 );
+
 
