@@ -1,7 +1,22 @@
 import React, { Suspense, lazy } from 'react';
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { Loader2 } from 'lucide-react';
 import { ThemeProvider } from './shared/theme/theme-provider';
+import { useAuthStore } from './shared/store/authStore';
+
+/**
+ * Guard de rutas: exige sesión válida (token no vencido, ver authStore). Sin ella
+ * redirige a /login (preservando el destino). Al recargar con el token persistido la
+ * sesión sobrevive; si expiró o no hay token, se cae limpiamente al login.
+ */
+const RequireAuth: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
+  const location = useLocation();
+  if (!isAuthenticated) {
+    return <Navigate to="/login" replace state={{ from: location.pathname }} />;
+  }
+  return <>{children}</>;
+};
 
 /* ========================================================================== */
 /* Lazy-loaded routes                                                         */
@@ -91,8 +106,8 @@ export const App: React.FC = () => {
             {/* Public auth route */}
             <Route path="/login" element={<LoginPage />} />
 
-            {/* Protected dashboard shell */}
-            <Route path="/" element={<RootLayout />}>
+            {/* Protected dashboard shell (requiere sesión válida) */}
+            <Route path="/" element={<RequireAuth><RootLayout /></RequireAuth>}>
               <Route index element={<Navigate to="/dashboard" replace />} />
               <Route path="dashboard" element={withSuspense(<DashboardPage />)} />
               <Route path="inventory" element={withSuspense(<InventoryPage />)} />

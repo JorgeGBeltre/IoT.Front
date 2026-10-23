@@ -32,12 +32,43 @@ const safeParse = <T,>(raw: string | null): T | null => {
   }
 };
 
+/** Decodifica el claim `exp` (segundos UNIX) de un JWT sin verificar la firma. */
+const getJwtExp = (token: string): number | null => {
+  try {
+    const payload = token.split('.')[1];
+    const json = atob(payload.replace(/-/g, '+').replace(/_/g, '/'));
+    const exp = (JSON.parse(json) as { exp?: number }).exp;
+    return typeof exp === 'number' ? exp : null;
+  } catch {
+    return null;
+  }
+};
+
+/**
+ * Lee el token persistido y lo DESCARTA si ya expiró (con 30s de margen), limpiando
+ * localStorage. Así, al recargar con un token vencido, la sesión se cierra limpiamente
+ * en vez de dejar isAuthenticated=true y caer en un bucle de 401.
+ */
+const readValidStoredToken = (): string | null => {
+  const token = localStorage.getItem('iot_auth_token');
+  if (!token) return null;
+  const exp = getJwtExp(token);
+  if (exp !== null && exp * 1000 <= Date.now() + 30_000) {
+    localStorage.removeItem('iot_auth_token');
+    localStorage.removeItem('iot_auth_user');
+    return null;
+  }
+  return token;
+};
+
+const initialToken = readValidStoredToken();
+
 export const useAuthStore = create<AuthState>((set, get) => ({
-  token: localStorage.getItem('iot_auth_token'),
-  user: safeParse<UserProfile>(localStorage.getItem('iot_auth_user')),
+  token: initialToken,
+  user: initialToken ? safeParse<UserProfile>(localStorage.getItem('iot_auth_user')) : null,
   currentTenantId: localStorage.getItem('iot_tenant_id') ?? '',
   tenants: [],
-  isAuthenticated: Boolean(localStorage.getItem('iot_auth_token')),
+  isAuthenticated: Boolean(initialToken),
 
   setAuth: (token, user, tenantId) => {
     localStorage.setItem('iot_auth_token', token);
