@@ -22,6 +22,7 @@ import {
   Skeleton,
   StatusDot
 } from '../../shared/ui';
+import { DeviceOtaPanel } from '../../components/DeviceOtaPanel';
 
 interface DeviceDetail {
   id: string;
@@ -272,6 +273,14 @@ export const DeviceDetailPage: React.FC = () => {
           )}
         </Panel>
       </div>
+
+      <DeviceOtaPanel
+        deviceId={device.id}
+        chipId={device.chipId}
+        model={device.model}
+        currentFirmwareVersion={device.firmwareVersion}
+        onVersionUpdated={load}
+      />
 
       <Panel
         title="Últimas posiciones registradas"

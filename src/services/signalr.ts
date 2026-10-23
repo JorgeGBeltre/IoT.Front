@@ -4,12 +4,21 @@ import { useRealtimeStore } from '../shared/store/realtimeStore';
 import { useDeviceStore } from '../shared/store/deviceStore';
 import { useAuthStore } from '../shared/store/authStore';
 
+export interface OtaProgressEvent {
+  chipId: string;
+  lastChunkSent: number;
+  totalChunks: number;
+  completed: boolean;
+  errorMessage?: string | null;
+}
+
 export class SignalRService {
   private connection: signalR.HubConnection | null = null;
   private onPositionCallbacks: ((position: LivePosition) => void)[] = [];
   private onTelemetryCallbacks: ((data: { deviceId: string; chipId: string; metrics: Record<string, number> }) => void)[] = [];
   private onAlertCallbacks: ((alert: { deviceId: string; alertType: string; message: string }) => void)[] = [];
   private onCommandCallbacks: ((data: { commandId: string; status: string; deliveredAt?: string; confirmedAt?: string }) => void)[] = [];
+  private onOtaCallbacks: ((data: OtaProgressEvent) => void)[] = [];
   private onStatusCallbacks: ((isConnected: boolean) => void)[] = [];
 
   public isConnected = false;
@@ -61,6 +70,11 @@ export class SignalRService {
     // 4. Estados de comandos (Pending -> Sent -> Delivered -> Confirmed)
     this.connection.on('CommandStatusUpdated', (data: { commandId: string; status: string; deliveredAt?: string; confirmedAt?: string }) => {
       this.onCommandCallbacks.forEach(cb => cb(data));
+    });
+
+    // 5. Progreso de OTA Firmware en tiempo real
+    this.connection.on('OtaProgressUpdated', (data: OtaProgressEvent) => {
+      this.onOtaCallbacks.forEach(cb => cb(data));
     });
 
     this.connection.onreconnecting(() => {
@@ -126,6 +140,13 @@ export class SignalRService {
     this.onCommandCallbacks.push(callback);
     return () => {
       this.onCommandCallbacks = this.onCommandCallbacks.filter(cb => cb !== callback);
+    };
+  }
+
+  public onOtaProgressUpdated(callback: (data: OtaProgressEvent) => void) {
+    this.onOtaCallbacks.push(callback);
+    return () => {
+      this.onOtaCallbacks = this.onOtaCallbacks.filter(cb => cb !== callback);
     };
   }
 
