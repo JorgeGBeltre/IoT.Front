@@ -26,6 +26,10 @@ const RootLayout = lazy(() =>
 const LoginPage = lazy(() =>
   import('./routes/auth/LoginPage').then((m) => ({ default: m.LoginPage }))
 );
+const OnboardingPage = lazy(() =>
+  import('./routes/auth/OnboardingPage').then((m) => ({ default: m.OnboardingPage }))
+);
+
 
 // 14 Módulos Canónicos (UI.md §4)
 const DashboardPage = lazy(() =>
@@ -130,8 +134,9 @@ export const App: React.FC = () => {
       <BrowserRouter>
         <Suspense fallback={<RouteLoadingFallback fullScreen />}>
           <Routes>
-            {/* Ruta pública de autenticación */}
+            {/* Rutas de autenticación y bienvenida */}
             <Route path="/login" element={<LoginPage />} />
+            <Route path="/onboarding" element={<RequireAuth>{withSuspense(<OnboardingPage />)}</RequireAuth>} />
 
             {/* Shell protegido (requiere sesión válida) */}
             <Route
