@@ -2,32 +2,79 @@ import React, { useEffect, useRef } from 'react';
 import L from 'leaflet';
 import { Device } from '../types';
 
+export interface GeofenceItem {
+  id: string;
+  name: string;
+  type: 'circle' | 'polygon';
+  center?: [number, number]; // [lat, lng]
+  radius?: number; // meters
+  coordinates?: [number, number][]; // [[lat, lng], ...]
+  color?: string;
+  active?: boolean;
+}
+
+export interface RouteStop {
+  id: string;
+  latitude: number;
+  longitude: number;
+  durationMinutes: number;
+  arrivedAt: string;
+  departedAt: string;
+}
+
+export interface SignalGap {
+  id: string;
+  from: [number, number];
+  to: [number, number];
+  durationMinutes: number;
+}
+
+export interface PlaybackPosition {
+  latitude: number;
+  longitude: number;
+  heading?: number | null;
+  speedKph?: number | null;
+  recordedAt?: string;
+}
+
 interface MapComponentProps {
   devices: Device[];
   selectedDeviceId: string | null;
   onSelectDevice: (deviceId: string) => void;
   trailPoints?: [number, number][];
+  geofences?: GeofenceItem[];
+  stops?: RouteStop[];
+  signalGaps?: SignalGap[];
+  playbackPosition?: PlaybackPosition | null;
 }
 
 export const MapComponent: React.FC<MapComponentProps> = ({
   devices,
   selectedDeviceId,
   onSelectDevice,
-  trailPoints = []
+  trailPoints = [],
+  geofences = [],
+  stops = [],
+  signalGaps = [],
+  playbackPosition = null
 }) => {
   const mapContainerRef = useRef<HTMLDivElement>(null);
   const mapInstanceRef = useRef<L.Map | null>(null);
   const markersRef = useRef<Record<string, L.Marker>>({});
   const polylineRef = useRef<L.Polyline | null>(null);
+  const geofenceLayersRef = useRef<L.Layer[]>([]);
+  const stopMarkersRef = useRef<L.CircleMarker[]>([]);
+  const gapPolylinesRef = useRef<L.Polyline[]>([]);
+  const playbackMarkerRef = useRef<L.Marker | null>(null);
 
   // Initialize Map
   useEffect(() => {
     if (!mapContainerRef.current || mapInstanceRef.current) return;
 
-    // Default center in Santo Domingo, Dominican Republic (where sample devices are located)
+    // Center in Dominican Republic / Caribbean where sample devices are
     const map = L.map(mapContainerRef.current, {
       center: [18.4861, -69.9312],
-      zoom: 14,
+      zoom: 13,
       zoomControl: false
     });
 
@@ -56,7 +103,7 @@ export const MapComponent: React.FC<MapComponentProps> = ({
     const currentMarkers = markersRef.current;
     const currentDeviceIds = new Set<string>();
 
-    devices.forEach(device => {
+    devices.forEach((device) => {
       const pos = device.latestPosition;
       if (!pos || typeof pos.latitude !== 'number' || typeof pos.longitude !== 'number') return;
 
@@ -70,7 +117,7 @@ export const MapComponent: React.FC<MapComponentProps> = ({
           <div class="marker-pulse"></div>
           <div class="marker-arrow" style="transform: rotate(${heading}deg);">
             <svg width="28" height="28" viewBox="0 0 24 24" fill="none">
-              <polygon points="12 2 19 21 12 17 5 21" fill="${isSelected ? '#00F2FE' : '#38BDF8'}" stroke="#070B14" stroke-width="2"/>
+              <polygon points="12 2 19 21 12 17 5 21" fill="${isSelected ? '#3157d5' : '#00F2FE'}" stroke="#070B14" stroke-width="2"/>
             </svg>
           </div>
           <div class="marker-badge">${speed} km/h</div>
@@ -85,11 +132,9 @@ export const MapComponent: React.FC<MapComponentProps> = ({
       });
 
       if (currentMarkers[device.id]) {
-        // Smoothly animate existing marker
         currentMarkers[device.id].setLatLng([pos.latitude, pos.longitude]);
         currentMarkers[device.id].setIcon(customIcon);
       } else {
-        // Create new marker
         const marker = L.marker([pos.latitude, pos.longitude], { icon: customIcon })
           .addTo(map)
           .on('click', () => onSelectDevice(device.id));
@@ -104,7 +149,7 @@ export const MapComponent: React.FC<MapComponentProps> = ({
     });
 
     // Remove old markers
-    Object.keys(currentMarkers).forEach(id => {
+    Object.keys(currentMarkers).forEach((id) => {
       if (!currentDeviceIds.has(id)) {
         currentMarkers[id].remove();
         delete currentMarkers[id];
@@ -117,7 +162,7 @@ export const MapComponent: React.FC<MapComponentProps> = ({
     const map = mapInstanceRef.current;
     if (!map || !selectedDeviceId) return;
 
-    const selected = devices.find(d => d.id === selectedDeviceId);
+    const selected = devices.find((d) => d.id === selectedDeviceId);
     if (selected?.latestPosition) {
       map.flyTo([selected.latestPosition.latitude, selected.latestPosition.longitude], 15, {
         duration: 1.2
@@ -137,18 +182,167 @@ export const MapComponent: React.FC<MapComponentProps> = ({
 
     if (trailPoints.length > 1) {
       polylineRef.current = L.polyline(trailPoints, {
-        color: '#00F2FE',
+        color: '#3157d5',
         weight: 4,
-        opacity: 0.8,
-        dashArray: '8, 8',
-        lineCap: 'round'
+        opacity: 0.85,
+        lineCap: 'round',
+        lineJoin: 'round'
       }).addTo(map);
+
+      // Fit bounds to trail if available
+      try {
+        const bounds = L.latLngBounds(trailPoints);
+        map.fitBounds(bounds, { padding: [50, 50], maxZoom: 16 });
+      } catch {
+        // bounds error safeguard
+      }
     }
   }, [trailPoints]);
 
+  // Render Signal Gaps (dashed orange/red polyline)
+  useEffect(() => {
+    const map = mapInstanceRef.current;
+    if (!map) return;
+
+    gapPolylinesRef.current.forEach((l) => l.remove());
+    gapPolylinesRef.current = [];
+
+    signalGaps.forEach((gap) => {
+      const gapLine = L.polyline([gap.from, gap.to], {
+        color: '#f59e0b',
+        weight: 3,
+        opacity: 0.9,
+        dashArray: '6, 8',
+        lineCap: 'round'
+      }).addTo(map);
+
+      gapLine.bindTooltip(`<strong>Sin señal GPS:</strong> ${gap.durationMinutes} min`, {
+        direction: 'center',
+        className: 'marker-dark-tooltip'
+      });
+
+      gapPolylinesRef.current.push(gapLine);
+    });
+  }, [signalGaps]);
+
+  // Render Stop Markers
+  useEffect(() => {
+    const map = mapInstanceRef.current;
+    if (!map) return;
+
+    stopMarkersRef.current.forEach((m) => m.remove());
+    stopMarkersRef.current = [];
+
+    stops.forEach((stop) => {
+      const stopMarker = L.circleMarker([stop.latitude, stop.longitude], {
+        radius: 8,
+        color: '#ef4444',
+        fillColor: '#ef4444',
+        fillOpacity: 0.9,
+        weight: 2
+      }).addTo(map);
+
+      stopMarker.bindTooltip(
+        `<strong>Parada detectada</strong><br/>Duración: ${stop.durationMinutes} min<br/>Hora: ${new Date(
+          stop.arrivedAt
+        ).toLocaleTimeString()}`,
+        { direction: 'top', className: 'marker-dark-tooltip' }
+      );
+
+      stopMarkersRef.current.push(stopMarker);
+    });
+  }, [stops]);
+
+  // Render Geofences
+  useEffect(() => {
+    const map = mapInstanceRef.current;
+    if (!map) return;
+
+    geofenceLayersRef.current.forEach((l) => l.remove());
+    geofenceLayersRef.current = [];
+
+    geofences.forEach((geo) => {
+      if (!geo.active) return;
+      const color = geo.color || '#3157d5';
+
+      let layer: L.Layer | null = null;
+      if (geo.type === 'circle' && geo.center && geo.radius) {
+        layer = L.circle(geo.center, {
+          radius: geo.radius,
+          color,
+          fillColor: color,
+          fillOpacity: 0.15,
+          weight: 2,
+          dashArray: '4, 4'
+        }).addTo(map);
+      } else if (geo.type === 'polygon' && geo.coordinates && geo.coordinates.length > 2) {
+        layer = L.polygon(geo.coordinates, {
+          color,
+          fillColor: color,
+          fillOpacity: 0.15,
+          weight: 2
+        }).addTo(map);
+      }
+
+      if (layer) {
+        layer.bindTooltip(`<strong>Geocerca:</strong> ${geo.name}`, {
+          direction: 'center',
+          className: 'marker-dark-tooltip'
+        });
+        geofenceLayersRef.current.push(layer);
+      }
+    });
+  }, [geofences]);
+
+  // Render Playback Marker
+  useEffect(() => {
+    const map = mapInstanceRef.current;
+    if (!map) return;
+
+    if (!playbackPosition) {
+      if (playbackMarkerRef.current) {
+        playbackMarkerRef.current.remove();
+        playbackMarkerRef.current = null;
+      }
+      return;
+    }
+
+    const heading = playbackPosition.heading || 0;
+    const speed = Math.round(playbackPosition.speedKph || 0);
+
+    const playbackHtml = `
+      <div class="custom-marker-wrapper selected">
+        <div class="marker-pulse" style="background: rgba(49, 87, 213, 0.4);"></div>
+        <div class="marker-arrow" style="transform: rotate(${heading}deg);">
+          <svg width="32" height="32" viewBox="0 0 24 24" fill="none">
+            <polygon points="12 2 19 21 12 17 5 21" fill="#3157d5" stroke="#ffffff" stroke-width="2"/>
+          </svg>
+        </div>
+        <div class="marker-badge" style="border-color: #3157d5; background: #17233d;">${speed} km/h</div>
+      </div>
+    `;
+
+    const playbackIcon = L.divIcon({
+      className: 'custom-leaflet-marker',
+      html: playbackHtml,
+      iconSize: [44, 44],
+      iconAnchor: [22, 22]
+    });
+
+    if (playbackMarkerRef.current) {
+      playbackMarkerRef.current.setLatLng([playbackPosition.latitude, playbackPosition.longitude]);
+      playbackMarkerRef.current.setIcon(playbackIcon);
+    } else {
+      playbackMarkerRef.current = L.marker(
+        [playbackPosition.latitude, playbackPosition.longitude],
+        { icon: playbackIcon }
+      ).addTo(map);
+    }
+  }, [playbackPosition]);
+
   return (
-    <div className="map-view-wrapper">
-      <div id="map" ref={mapContainerRef} />
+    <div className="map-view-wrapper h-full w-full">
+      <div id="map" ref={mapContainerRef} className="h-full w-full" />
 
       {/* Map Marker Styles */}
       <style>{`
@@ -161,8 +355,8 @@ export const MapComponent: React.FC<MapComponentProps> = ({
           justify-content: center;
         }
         .marker-arrow {
-          transition: transform 0.4s ease;
-          filter: drop-shadow(0 0 6px rgba(0, 242, 254, 0.6));
+          transition: transform 0.3s ease;
+          filter: drop-shadow(0 0 6px rgba(49, 87, 213, 0.7));
         }
         .marker-pulse {
           position: absolute;
@@ -179,7 +373,7 @@ export const MapComponent: React.FC<MapComponentProps> = ({
         .marker-badge {
           position: absolute;
           bottom: -10px;
-          background: rgba(11, 17, 32, 0.9);
+          background: rgba(23, 35, 61, 0.95);
           border: 1px solid rgba(0, 242, 254, 0.4);
           color: #F8FAFC;
           font-size: 10px;
@@ -189,12 +383,13 @@ export const MapComponent: React.FC<MapComponentProps> = ({
           white-space: nowrap;
         }
         .marker-dark-tooltip {
-          background: rgba(15, 23, 42, 0.95) !important;
-          border: 1px solid rgba(0, 242, 254, 0.3) !important;
+          background: rgba(23, 35, 61, 0.95) !important;
+          border: 1px solid rgba(49, 87, 213, 0.4) !important;
           color: #F8FAFC !important;
-          border-radius: 6px !important;
-          box-shadow: 0 4px 12px rgba(0,0,0,0.5) !important;
+          border-radius: 8px !important;
+          box-shadow: 0 4px 14px rgba(0,0,0,0.5) !important;
           font-size: 11px !important;
+          padding: 6px 10px !important;
         }
       `}</style>
     </div>

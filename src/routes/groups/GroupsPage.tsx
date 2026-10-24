@@ -9,7 +9,10 @@ import {
   Cpu,
   MoreVertical,
   Edit,
-  Trash2
+  Trash2,
+  Send,
+  CheckCircle2,
+  Users
 } from 'lucide-react';
 import {
   PageHeader,
@@ -18,10 +21,13 @@ import {
   Badge,
   DataTable,
   Column,
-  EmptyState
+  EmptyState,
+  TextInput,
+  SelectInput,
+  cn
 } from '../../shared/ui';
 
-interface DeviceGroup {
+export interface DeviceGroup {
   id: string;
   name: string;
   description: string;
@@ -30,9 +36,6 @@ interface DeviceGroup {
   tags: string[];
 }
 
-/**
- * Device Groups — Agrupación, sitios, plantas y etiquetas
- */
 export const GroupsPage: React.FC = () => {
   const { devices } = useDeviceStore();
 
@@ -41,7 +44,7 @@ export const GroupsPage: React.FC = () => {
       id: 'grp-1',
       name: 'Flota Distribución Norte',
       description: 'Vehículos de transporte y logística para zona norte',
-      site: 'Terminal Central',
+      site: 'Terminal Central Caucedo',
       deviceCount: 6,
       tags: ['GPS', 'Rastreo', 'Transporte']
     },
@@ -49,19 +52,51 @@ export const GroupsPage: React.FC = () => {
       id: 'grp-2',
       name: 'Sensores de Gas GLP',
       description: 'Monitoreo de presión y nivel en tanques estacionarios',
-      site: 'Planta Envasadora',
+      site: 'Planta Envasadora San Cristóbal',
       deviceCount: 4,
       tags: ['GLP', 'Telemetría', 'Seguridad']
     },
     {
       id: 'grp-3',
-      name: 'Actuadores y Bombas',
+      name: 'Actuadores y Bombas Hidráulicas',
       description: 'Conmutadores para sistemas de riego y bombeo',
-      site: 'Sucursal Este',
+      site: 'Sucursal Este Santiago',
       deviceCount: 2,
       tags: ['Relay', 'ESP32', 'Control']
     }
   ]);
+
+  const [showCreateModal, setShowCreateModal] = useState(false);
+  const [groupName, setGroupName] = useState('');
+  const [groupDescription, setGroupDescription] = useState('');
+  const [groupSite, setGroupSite] = useState('');
+  const [groupTags, setGroupTags] = useState('');
+
+  const handleCreateGroup = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!groupName.trim()) return;
+
+    const tagsArray = groupTags
+      .split(',')
+      .map((t) => t.trim().replace(/^#/, ''))
+      .filter(Boolean);
+
+    const newGroup: DeviceGroup = {
+      id: `grp-${Date.now()}`,
+      name: groupName.trim(),
+      description: groupDescription.trim() || 'Sin descripción',
+      site: groupSite.trim() || 'Sede Principal',
+      deviceCount: 0,
+      tags: tagsArray.length > 0 ? tagsArray : ['General']
+    };
+
+    setGroups([newGroup, ...groups]);
+    setShowCreateModal(false);
+    setGroupName('');
+    setGroupDescription('');
+    setGroupSite('');
+    setGroupTags('');
+  };
 
   const columns: Column<DeviceGroup>[] = [
     {
@@ -86,11 +121,11 @@ export const GroupsPage: React.FC = () => {
     },
     {
       key: 'devices',
-      header: 'Dispositivos',
+      header: 'Dispositivos Asignados',
       render: (g) => (
         <div className="flex items-center gap-1.5 text-xs">
           <Cpu className="h-3.5 w-3.5 text-[var(--iot-primary)]" />
-          <span className="iot-mono font-medium">{g.deviceCount} asignados</span>
+          <span className="iot-mono font-medium">{g.deviceCount} dispositivos</span>
         </div>
       )
     },
@@ -116,16 +151,16 @@ export const GroupsPage: React.FC = () => {
     <div className="space-y-6">
       <PageHeader
         title="Grupos de Dispositivos & Sitios"
-        subtitle="Organización jerárquica por sucursales, plantas industriales y etiquetas personalizadas."
+        subtitle="Organización jerárquica por sucursales, plantas industriales y etiquetas personalizadas para despacho masivo."
         icon={FolderTree}
         actions={
-          <Button variant="primary" icon={Plus}>
+          <Button variant="primary" icon={Plus} onClick={() => setShowCreateModal(true)}>
             Crear Grupo
           </Button>
         }
       />
 
-      <Panel title="Grupos Configurados">
+      <Panel title="Grupos Configurados" subtitle={`${groups.length} grupos creados`}>
         <DataTable
           columns={columns}
           rows={groups}
@@ -139,6 +174,68 @@ export const GroupsPage: React.FC = () => {
           }
         />
       </Panel>
+
+      {/* Create Modal */}
+      {showCreateModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs">
+          <div className="w-full max-w-md rounded-xl border border-[var(--iot-border)] bg-[var(--iot-surface)] p-6 shadow-2xl">
+            <h3 className="text-base font-semibold text-[var(--iot-text-primary)]">
+              Crear Nuevo Grupo de Dispositivos
+            </h3>
+            <p className="mt-1 text-xs text-[var(--iot-text-secondary)]">
+              Organiza dispositivos por planta, proyecto o tipo para gestionar configuraciones comunes.
+            </p>
+
+            <form onSubmit={handleCreateGroup} className="my-4 space-y-3 text-xs">
+              <label className="flex flex-col gap-1">
+                <span className="font-medium text-[var(--iot-text-secondary)]">Nombre del Grupo</span>
+                <TextInput
+                  placeholder="Ej: Bombas Subterráneas Sector B..."
+                  value={groupName}
+                  onChange={(e) => setGroupName(e.target.value)}
+                  required
+                />
+              </label>
+
+              <label className="flex flex-col gap-1">
+                <span className="font-medium text-[var(--iot-text-secondary)]">Descripción</span>
+                <TextInput
+                  placeholder="Finalidad del grupo u objetivo..."
+                  value={groupDescription}
+                  onChange={(e) => setGroupDescription(e.target.value)}
+                />
+              </label>
+
+              <label className="flex flex-col gap-1">
+                <span className="font-medium text-[var(--iot-text-secondary)]">Sitio / Planta</span>
+                <TextInput
+                  placeholder="Ej: Planta Central Santiago..."
+                  value={groupSite}
+                  onChange={(e) => setGroupSite(e.target.value)}
+                />
+              </label>
+
+              <label className="flex flex-col gap-1">
+                <span className="font-medium text-[var(--iot-text-secondary)]">Etiquetas (separadas por coma)</span>
+                <TextInput
+                  placeholder="Relay, Bomba, Control, Crítico"
+                  value={groupTags}
+                  onChange={(e) => setGroupTags(e.target.value)}
+                />
+              </label>
+
+              <div className="flex items-center justify-end gap-2 pt-2">
+                <Button variant="ghost" onClick={() => setShowCreateModal(false)}>
+                  Cancelar
+                </Button>
+                <Button variant="primary" type="submit">
+                  Guardar Grupo
+                </Button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
