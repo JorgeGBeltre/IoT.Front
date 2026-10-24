@@ -24,6 +24,8 @@ import {
 } from 'lucide-react';
 import { apiClient } from '../../shared/api/client';
 import { useUiStore } from '../../shared/store/uiStore';
+import { SonoffTactileControl } from '../../components/SonoffTactileControl';
+import { mapSwitchChannels } from '../../shared/mappers/switchChannelMapper';
 import {
   Badge,
   Button,
@@ -85,6 +87,55 @@ export const DeviceDetailPage: React.FC = () => {
   const [editName, setEditName] = useState('');
   const [editGroup, setEditGroup] = useState('Zona Central');
   const [editHeartbeat, setEditHeartbeat] = useState(60);
+
+  // Switch overrides and handlers for Sonoff tactile control
+  const [switchOverrides, setSwitchOverrides] = useState<Record<string, boolean>>({});
+  const [isTogglingSwitch, setIsTogglingSwitch] = useState(false);
+
+  const switchLayout = device ? mapSwitchChannels(device, switchOverrides) : null;
+
+  const handleToggleSwitchChannel = async (channelIndex: number, nextState: boolean) => {
+    if (!device) return;
+    setIsTogglingSwitch(true);
+    const key = `${device.id}_ch${channelIndex}`;
+    setSwitchOverrides((prev) => ({ ...prev, [key]: nextState }));
+
+    try {
+      await apiClient.post(`/devices/${device.id}/commands`, {
+        commandName: 'SET_POWER',
+        arguments: { channel: channelIndex, state: nextState ? 'ON' : 'OFF' },
+        payloadJson: JSON.stringify({ channel: channelIndex, state: nextState ? 'ON' : 'OFF' }),
+        allowOfflineQueueing: false
+      });
+    } catch {
+      setSwitchOverrides((prev) => ({ ...prev, [key]: !nextState }));
+    } finally {
+      setIsTogglingSwitch(false);
+    }
+  };
+
+  const handleTurnAllSwitch = async (nextState: boolean) => {
+    if (!device || !switchLayout) return;
+    setIsTogglingSwitch(true);
+    const newOverrides: Record<string, boolean> = {};
+    switchLayout.channels.forEach((c) => {
+      newOverrides[`${device.id}_ch${c.channelIndex}`] = nextState;
+    });
+    setSwitchOverrides((prev) => ({ ...prev, ...newOverrides }));
+
+    try {
+      await apiClient.post(`/devices/${device.id}/commands`, {
+        commandName: 'SET_POWER_ALL',
+        arguments: { state: nextState ? 'ON' : 'OFF' },
+        payloadJson: JSON.stringify({ state: nextState ? 'ON' : 'OFF' }),
+        allowOfflineQueueing: false
+      });
+    } catch {
+      // rollback
+    } finally {
+      setIsTogglingSwitch(false);
+    }
+  };
 
   const load = async () => {
     setState('loading');
@@ -242,8 +293,29 @@ export const DeviceDetailPage: React.FC = () => {
 
       {/* TAB 1: OVERVIEW */}
       {activeTab === 'overview' && (
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-          <Panel title="Identificación del Equipo" subtitle="Identificadores físicos y registrales">
+        <div className="space-y-6">
+          {/* Sonoff / Vera Smart Tactile Control (index.html) */}
+          {switchLayout?.isSwitch && (
+            <Panel
+              title="Panel de Conmutación Táctil (Vera Smart / Sonoff)"
+              subtitle={`Automapper de canales: ${switchLayout.channelCount} canal(es) detectado(s) · Control físico interactivo`}
+              actions={
+                <Badge tone={switchLayout.allOn ? 'success' : switchLayout.allOff ? 'neutral' : 'warning'}>
+                  {switchLayout.summaryLabel}
+                </Badge>
+              }
+            >
+              <SonoffTactileControl
+                layout={switchLayout}
+                onToggleChannel={handleToggleSwitchChannel}
+                onTurnAll={handleTurnAllSwitch}
+                isToggling={isTogglingSwitch}
+              />
+            </Panel>
+          )}
+
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+            <Panel title="Identificación del Equipo" subtitle="Identificadores físicos y registrales">
             <dl className="space-y-2.5 text-xs">
               <div className="flex justify-between border-b border-[var(--iot-surface-border)] pb-1.5">
                 <dt className="text-[var(--iot-ink-secondary)]">Nombre</dt>
@@ -329,6 +401,7 @@ export const DeviceDetailPage: React.FC = () => {
               </div>
             )}
           </Panel>
+          </div>
         </div>
       )}
 

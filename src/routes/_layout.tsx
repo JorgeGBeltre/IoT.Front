@@ -28,7 +28,10 @@ import {
   Menu,
   X,
   Building2,
-  Check
+  Check,
+  Terminal,
+  Radio,
+  ShieldCheck
 } from 'lucide-react';
 import { useAuthStore } from '../shared/store/authStore';
 import { useUiStore } from '../shared/store/uiStore';
@@ -40,6 +43,7 @@ import { TelemetryDrawer } from '../components/TelemetryDrawer';
 import { BleProvisioningModal } from '../components/BleProvisioningModal';
 import { DeviceCredentialsModal } from '../components/DeviceCredentialsModal';
 import { RegisterDeviceModal } from '../components/RegisterDeviceModal';
+import { NotificationDrawer } from '../components/NotificationDrawer';
 import { ThemeToggle } from '../components/ui/theme-toggle';
 import { Breadcrumbs, BreadcrumbItem, cn } from '../shared/ui';
 
@@ -82,12 +86,14 @@ export const RootLayout: React.FC = () => {
     selectedDeviceIdForDrawer
   } = useUiStore();
 
-  const { isConnected } = useRealtimeStore();
+  const { isConnected, alerts } = useRealtimeStore();
+  const unreadAlertsCount = alerts.filter((a) => !a.read).length;
   const { devices, setDevices, selectDevice, selectedDeviceId } = useDeviceStore();
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [tenantDropdownOpen, setTenantDropdownOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
+  const [notificationDrawerOpen, setNotificationDrawerOpen] = useState(false);
 
   // Cargar tenants autorizados
   useEffect(() => {
@@ -406,14 +412,18 @@ export const RootLayout: React.FC = () => {
             {/* Theme Toggle (Claro / Oscuro) */}
             <ThemeToggle />
 
-            {/* Botón Centro de Notificaciones */}
+            {/* Botón Centro de Notificaciones (UI.md §4 & §H) */}
             <button
-              onClick={() => navigate('/alerts')}
+              onClick={() => setNotificationDrawerOpen(true)}
               className="relative flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--iot-surface-border)] text-[var(--iot-ink-secondary)] hover:bg-[var(--iot-surface-2)] transition-colors"
-              title="Centro de alertas"
+              title="Centro de notificaciones y alertas en tiempo real"
             >
               <Bell className="h-4 w-4" />
-              <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-[var(--iot-danger)] ring-2 ring-[var(--iot-surface-1)]" />
+              {unreadAlertsCount > 0 && (
+                <span className="absolute -top-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-[var(--iot-danger)] text-[9px] font-bold text-white ring-2 ring-[var(--iot-surface-1)]">
+                  {unreadAlertsCount > 9 ? '9+' : unreadAlertsCount}
+                </span>
+              )}
             </button>
 
             {/* Menú de Perfil de Usuario */}
@@ -452,6 +462,37 @@ export const RootLayout: React.FC = () => {
                     <Settings className="h-3.5 w-3.5" />
                     <span>Configuración</span>
                   </button>
+                  <button
+                    onClick={() => {
+                      setUserMenuOpen(false);
+                      navigate('/commands');
+                    }}
+                    className="flex w-full items-center gap-2 rounded-md px-3 py-1.5 text-xs text-[var(--iot-ink-secondary)] hover:bg-[var(--iot-surface-2)]"
+                  >
+                    <Terminal className="h-3.5 w-3.5 text-[var(--iot-primary)]" />
+                    <span>Consola de Comandos</span>
+                  </button>
+                  <button
+                    onClick={() => {
+                      setUserMenuOpen(false);
+                      navigate('/diagnostics');
+                    }}
+                    className="flex w-full items-center gap-2 rounded-md px-3 py-1.5 text-xs text-[var(--iot-ink-secondary)] hover:bg-[var(--iot-surface-2)]"
+                  >
+                    <Radio className="h-3.5 w-3.5 text-emerald-600" />
+                    <span>Diagnóstico de Salud</span>
+                  </button>
+                  <button
+                    onClick={() => {
+                      setUserMenuOpen(false);
+                      navigate('/audit');
+                    }}
+                    className="flex w-full items-center gap-2 rounded-md px-3 py-1.5 text-xs text-[var(--iot-ink-secondary)] hover:bg-[var(--iot-surface-2)]"
+                  >
+                    <ShieldCheck className="h-3.5 w-3.5 text-purple-600" />
+                    <span>Registro de Auditoría</span>
+                  </button>
+                  <div className="my-1 border-t border-[var(--iot-surface-border)]" />
                   <button
                     onClick={handleLogout}
                     className="flex w-full items-center gap-2 rounded-md px-3 py-1.5 text-xs text-[var(--iot-danger)] hover:bg-[var(--iot-danger-soft)]"
@@ -507,6 +548,10 @@ export const RootLayout: React.FC = () => {
           isTrailActive={false}
         />
       )}
+      <NotificationDrawer
+        isOpen={notificationDrawerOpen}
+        onClose={() => setNotificationDrawerOpen(false)}
+      />
     </div>
   );
 };

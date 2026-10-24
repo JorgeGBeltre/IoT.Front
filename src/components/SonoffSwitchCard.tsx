@@ -1,0 +1,303 @@
+import React, { useState } from 'react';
+import { Device } from '../types';
+import {
+  mapSwitchChannels,
+  SwitchDeviceLayout,
+  SwitchChannel
+} from '../shared/mappers/switchChannelMapper';
+import {
+  Power,
+  RotateCw,
+  MoreVertical,
+  Zap,
+  Droplets,
+  Lightbulb,
+  Radio,
+  Sliders,
+  CheckCircle2
+} from 'lucide-react';
+import { Badge, Button, Switch, cn } from '../shared/ui';
+import { apiClient } from '../shared/api/client';
+import { SonoffTactileControl } from './SonoffTactileControl';
+
+interface SonoffSwitchCardProps {
+  device: Device;
+  isSelected?: boolean;
+  onSelect?: (deviceId: string) => void;
+  onStateChange?: (deviceId: string, channelIndex: number, nextState: boolean) => void;
+}
+
+/**
+ * SonoffSwitchCard — Tarjeta de Conmutador estilo Sonoff / eWeLink / iHost.
+ *
+ * - Vista NO seleccionada (Collapsed/Grid):
+ *   Presenta icono del equipo, nombre, resumen de estado ("• ON", "• OFF" o "1 On 1 Off"),
+ *   y un SWITCH TOGGLE en el lateral derecho para conmutación inmediata con 1 clic.
+ *
+ * - Vista SELECCIONADA (Expanded / Tactile):
+ *   Abre el control táctil con botones grandes redondeados con icono SVG de encendido (index.html),
+ *   soporte para 1 vs 2+ canales con "All ON / All OFF" y accesos a Horario/Timer.
+ */
+export const SonoffSwitchCard: React.FC<SonoffSwitchCardProps> = ({
+  device,
+  isSelected = false,
+  onSelect,
+  onStateChange
+}) => {
+  const [localOverrides, setLocalOverrides] = useState<Record<string, boolean>>({});
+  const [isToggling, setIsToggling] = useState(false);
+  const [showDetailModal, setShowDetailModal] = useState(false);
+  const [feedbackMsg, setFeedbackMsg] = useState<string | null>(null);
+
+  // Run automapper to detect 1, 2 or more channels
+  const layout = mapSwitchChannels(device, localOverrides);
+
+  // Toggle single channel
+  const handleToggleChannel = async (channelIndex: number, nextState: boolean) => {
+    setIsToggling(true);
+    const key = `${device.id}_ch${channelIndex}`;
+    setLocalOverrides((prev) => ({ ...prev, [key]: nextState }));
+
+    try {
+      await apiClient.post(`/devices/${device.id}/commands`, {
+        commandName: 'SET_POWER',
+        arguments: { channel: channelIndex, state: nextState ? 'ON' : 'OFF' },
+        payloadJson: JSON.stringify({ channel: channelIndex, state: nextState ? 'ON' : 'OFF' }),
+        allowOfflineQueueing: false
+      });
+      onStateChange?.(device.id, channelIndex, nextState);
+      setFeedbackMsg(`Canal ${channelIndex}: ${nextState ? 'ON' : 'OFF'}`);
+      setTimeout(() => setFeedbackMsg(null), 2500);
+    } catch {
+      // rollback
+      setLocalOverrides((prev) => ({ ...prev, [key]: !nextState }));
+    } finally {
+      setIsToggling(false);
+    }
+  };
+
+  // Turn All ON / All OFF for multi-channel devices
+  const handleTurnAll = async (nextState: boolean) => {
+    setIsToggling(true);
+    const newOverrides: Record<string, boolean> = {};
+    layout.channels.forEach((c) => {
+      newOverrides[`${device.id}_ch${c.channelIndex}`] = nextState;
+    });
+    setLocalOverrides((prev) => ({ ...prev, ...newOverrides }));
+
+    try {
+      await apiClient.post(`/devices/${device.id}/commands`, {
+        commandName: 'SET_POWER_ALL',
+        arguments: { state: nextState ? 'ON' : 'OFF' },
+        payloadJson: JSON.stringify({ state: nextState ? 'ON' : 'OFF' }),
+        allowOfflineQueueing: false
+      });
+      setFeedbackMsg(nextState ? 'Todos los canales encendidos' : 'Todos los canales apagados');
+      setTimeout(() => setFeedbackMsg(null), 2500);
+    } catch {
+      // rollback
+    } finally {
+      setIsToggling(false);
+    }
+  };
+
+  // Master toggle for the collapsed switch on right side
+  const handleMasterToggle = (e?: React.MouseEvent) => {
+    e?.stopPropagation();
+    if (layout.isMultiChannel) {
+      // Toggle all: if some/all are on, turn all off; otherwise turn all on
+      handleTurnAll(!layout.allOn);
+    } else {
+      const ch1 = layout.channels[0];
+      handleToggleChannel(1, !ch1?.state);
+    }
+  };
+
+  const isPowerActive = layout.channels.some((c) => c.state);
+
+  return (
+    <>
+      <div
+        onClick={() => {
+          onSelect?.(device.id);
+          setShowDetailModal(true);
+        }}
+        className={cn(
+          'group relative flex flex-col justify-between rounded-2xl border p-4 cursor-pointer transition-all duration-200 select-none',
+          isSelected
+            ? 'border-[var(--iot-primary)] bg-[var(--iot-primary-soft)]/50 shadow-md ring-2 ring-[var(--iot-primary)]/20'
+            : isPowerActive
+            ? 'border-[var(--iot-border)] bg-[var(--iot-surface)] hover:border-[var(--iot-primary)]/60 hover:shadow-sm'
+            : 'border-[var(--iot-border)] bg-[var(--iot-surface)]/70 hover:bg-[var(--iot-surface)] hover:border-[var(--iot-border-hover)]'
+        )}
+      >
+        {/* Card Header (iHost & eWeLink style) */}
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex items-center gap-3">
+            {/* Device Icon Container (iHost styled) */}
+            <div
+              className={cn(
+                'flex h-11 w-11 items-center justify-center rounded-xl transition-all',
+                isPowerActive
+                  ? 'bg-[#3157d5] text-white shadow-md shadow-[#3157d5]/25'
+                  : 'bg-[var(--iot-surface-secondary)] text-slate-400 dark:text-slate-500'
+              )}
+            >
+              <Power className="h-5 w-5" />
+            </div>
+
+            <div>
+              <h3 className="text-sm font-semibold text-[var(--iot-text-primary)] leading-tight group-hover:text-[var(--iot-primary)] transition-colors">
+                {device.name}
+              </h3>
+              <div className="flex items-center gap-1.5 mt-0.5 text-[11px] text-[var(--iot-text-secondary)]">
+                <span className="iot-mono">{device.chipId.slice(0, 10)}</span>
+                {device.groupName && (
+                  <>
+                    <span>·</span>
+                    <span>{device.groupName}</span>
+                  </>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* Sync / More dots button */}
+          <div className="flex items-center gap-1">
+            {layout.isMultiChannel && (
+              <span className="rounded-md bg-[var(--iot-surface-secondary)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--iot-primary)]">
+                {layout.channelCount} CH
+              </span>
+            )}
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                setShowDetailModal(true);
+              }}
+              className="p-1 rounded-md text-[var(--iot-text-tertiary)] hover:text-[var(--iot-text-primary)] hover:bg-[var(--iot-surface-secondary)] transition-colors"
+            >
+              <MoreVertical className="h-4 w-4" />
+            </button>
+          </div>
+        </div>
+
+        {/* Card Footer: Status Text on Left & Interactive Switch Toggle on Right (eWeLink style) */}
+        <div className="mt-4 pt-3 border-t border-[var(--iot-border)]/60 flex items-center justify-between">
+          <div className="flex items-center gap-2 text-xs">
+            <span
+              className={cn(
+                'h-2 w-2 rounded-full',
+                isPowerActive ? 'bg-emerald-500 shadow-sm shadow-emerald-500' : 'bg-slate-400'
+              )}
+            />
+            <span
+              className={cn(
+                'font-semibold text-xs',
+                isPowerActive ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-500'
+              )}
+            >
+              {layout.summaryLabel}
+            </span>
+          </div>
+
+          {/* Unselected Direct Switch Toggle (eWeLink style from screenshot 3 & 5) */}
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="flex items-center gap-1.5"
+          >
+            {layout.isMultiChannel ? (
+              // Multi-gang mini buttons or master toggle
+              <div className="flex items-center gap-1">
+                {layout.channels.map((ch) => (
+                  <button
+                    key={ch.channelIndex}
+                    type="button"
+                    disabled={isToggling}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleToggleChannel(ch.channelIndex, !ch.state);
+                    }}
+                    className={cn(
+                      'flex h-7 w-7 items-center justify-center rounded-lg text-xs font-bold transition-all',
+                      ch.state
+                        ? 'bg-[#3157d5] text-white shadow-xs'
+                        : 'bg-[var(--iot-surface-secondary)] text-slate-400 hover:text-slate-600'
+                    )}
+                    title={`${ch.name}: ${ch.state ? 'ON' : 'OFF'}`}
+                  >
+                    {ch.channelIndex}
+                  </button>
+                ))}
+              </div>
+            ) : (
+              // Single-gang switch toggle
+              <Switch
+                checked={layout.channels[0]?.state ?? false}
+                onChange={() => handleMasterToggle()}
+                disabled={isToggling}
+              />
+            )}
+          </div>
+        </div>
+
+        {feedbackMsg && (
+          <div className="absolute -bottom-2 left-4 right-4 rounded-md bg-emerald-600 text-white text-[10px] font-semibold py-0.5 px-2 text-center shadow-md animate-fade-in">
+            {feedbackMsg}
+          </div>
+        )}
+      </div>
+
+      {/* Selected Detailed View Modal (Tactile button from index.html & Screenshot 4) */}
+      {showDetailModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs">
+          <div className="w-full max-w-lg rounded-2xl border border-[var(--iot-border)] bg-[var(--iot-surface)] p-6 shadow-2xl animate-scale-up">
+            {/* Modal Header */}
+            <div className="flex items-center justify-between pb-3 border-b border-[var(--iot-border)]">
+              <div>
+                <h3 className="text-base font-bold text-[var(--iot-text-primary)]">
+                  {device.name}
+                </h3>
+                <span className="iot-mono text-xs text-[var(--iot-text-secondary)]">
+                  {device.model} · {device.chipId}
+                </span>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <Badge tone={isPowerActive ? 'success' : 'neutral'}>
+                  {layout.summaryLabel}
+                </Badge>
+                <button
+                  type="button"
+                  onClick={() => setShowDetailModal(false)}
+                  className="rounded-lg p-1.5 text-slate-400 hover:bg-[var(--iot-surface-secondary)] hover:text-slate-600"
+                >
+                  ✕
+                </button>
+              </div>
+            </div>
+
+            {/* Tactile Large Button Controller (index.html) */}
+            <SonoffTactileControl
+              layout={layout}
+              onToggleChannel={handleToggleChannel}
+              onTurnAll={handleTurnAll}
+              isToggling={isToggling}
+            />
+
+            {/* Modal Footer */}
+            <div className="flex items-center justify-between pt-4 border-t border-[var(--iot-border)] text-xs text-[var(--iot-text-secondary)]">
+              <span className="flex items-center gap-1.5">
+                <Radio className="h-3.5 w-3.5 text-emerald-500" />
+                <span>Enlace MQTT 5.0 (QoS 1)</span>
+              </span>
+              <Button variant="secondary" size="sm" onClick={() => setShowDetailModal(false)}>
+                Cerrar
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+    </>
+  );
+};
