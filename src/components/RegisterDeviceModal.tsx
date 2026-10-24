@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   X,
   Radio,
@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { useAuthStore } from '../shared/store/authStore';
 import { useDeviceStore } from '../shared/store/deviceStore';
+import type { GatewayEndpoints, ProtocolProfile } from '../types';
 import { api } from '../services/api';
 import { Button, TextInput, FloatingInput, FloatingSelect, Badge, cn } from '../shared/ui';
 import type { Device } from '../types';
@@ -46,7 +47,9 @@ export const RegisterDeviceModal: React.FC<RegisterDeviceModalProps> = ({
   const [name, setName] = useState('');
   const [unitType, setUnitType] = useState('Vehicle');
   const [deviceType, setDeviceType] = useState('Seeworld R12L-F');
-  const [serverAddress, setServerAddress] = useState('us.gpsgsm.org:7018');
+  // Se rellena con el host y el puerto reales del gateway en cuanto llega su configuración;
+  // no se precarga una dirección de ejemplo que no acepta conexiones.
+  const [serverAddress, setServerAddress] = useState('');
   const [uniqueId, setUniqueId] = useState('');
   const [phoneNumber, setPhoneNumber] = useState('');
   const [password, setPassword] = useState('');
@@ -68,47 +71,94 @@ export const RegisterDeviceModal: React.FC<RegisterDeviceModalProps> = ({
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
 
+  // Catálogo y puntos de conexión REALES, traídos del backend. No se cablea nada aquí:
+  // antes este componente duplicaba el registro de protocolos con los puertos escritos a
+  // mano y los seis estaban equivocados (dos apuntaban al listener de otra familia), así
+  // que ningún equipo dado de alta siguiendo este formulario llegaba a conectar.
+  const [profiles, setProfiles] = useState<ProtocolProfile[]>([]);
+  const [gateway, setGateway] = useState<GatewayEndpoints | null>(null);
+  const [catalogError, setCatalogError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    let cancelled = false;
+
+    (async () => {
+      try {
+        const [fetchedProfiles, fetchedGateway] = await Promise.all([
+          api.getProtocolProfiles(),
+          api.getGatewayEndpoints()
+        ]);
+        if (cancelled) return;
+        setProfiles(fetchedProfiles);
+        setGateway(fetchedGateway);
+        setCatalogError(null);
+      } catch (err) {
+        if (cancelled) return;
+        // Sin catálogo NO se inventan modelos ni puertos: se dice que no se pudo cargar.
+        setCatalogError(err instanceof Error ? err.message : 'No se pudo cargar el catálogo de protocolos');
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [isOpen]);
+
+  /** Puerto por familia de protocolo, tal como lo abre el gateway. */
+  const portByFamily = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const listener of gateway?.tcpListeners ?? []) {
+      map.set(listener.protocol.toLowerCase(), listener.port);
+    }
+    return map;
+  }, [gateway]);
+
+  /**
+   * Catálogo mostrable. El puerto se resuelve uniendo la familia que declara el perfil con
+   * el listener que la atiende; si el modelo no tiene familia (MQTT nativo, o el GL300 que
+   * reporta por SMS) no se muestra puerto en vez de inventar uno.
+   */
+  const supportedHardware = useMemo(
+    () =>
+      profiles
+        .filter((p) => p.tcpFamily !== null)
+        .map((p) => ({
+          id: p.profileId,
+          label: p.displayName,
+          manufacturer: p.manufacturer,
+          model: p.model,
+          family: p.tcpFamily as string,
+          port: portByFamily.get((p.tcpFamily as string).toLowerCase()) ?? null,
+          transport: p.primaryTransport
+        }))
+        .sort((a, b) => a.manufacturer.localeCompare(b.manufacturer) || a.model.localeCompare(b.model)),
+    [profiles, portByFamily]
+  );
+
+  const selectedHardware = supportedHardware.find((h) => h.label === deviceType) ?? null;
+
+  /** Modelos que la plataforma reconoce pero que NO tienen puerto al que apuntar. */
+  const unroutableModels = useMemo(
+    () =>
+      profiles
+        .filter((p) => p.tcpFamily === null && p.primaryTransport.toUpperCase().includes('SMS'))
+        .map((p) => p.displayName),
+    [profiles]
+  );
+
+  // Al llegar el catálogo, fijar el modelo y la dirección del servidor con datos reales.
+  useEffect(() => {
+    if (supportedHardware.length === 0) return;
+    const current = supportedHardware.find((h) => h.label === deviceType) ?? supportedHardware[0];
+    if (current.label !== deviceType) setDeviceType(current.label);
+    if (gateway && current.port !== null) {
+      setServerAddress(`${gateway.host}:${current.port}`);
+    }
+  }, [supportedHardware, gateway]);
+
   if (!isOpen) return null;
 
-  // Catálogo completo de hardware basado en las especificaciones de References/Protocolos
-  // Nombres normalizados estrictamente como <Fabricante> <Modelo> sin textos extra
-  const supportedHardware = [
-    // SEEWORLD
-    { id: 'seeworld-r12l-f', label: 'Seeworld R12L-F', manufacturer: 'SEEWORLD', model: 'R12L-F', port: 7018, transport: 'TCP (GT06)' },
-    { id: 'seeworld-r11', label: 'Seeworld R11', manufacturer: 'SEEWORLD', model: 'R11', port: 7018, transport: 'TCP (GT06)' },
-    // QUECLINK
-    { id: 'queclink-gv50cg', label: 'Queclink GV50CG', manufacturer: 'Queclink', model: 'GV50CG', port: 5001, transport: 'TCP/UDP (@Track)' },
-    { id: 'queclink-gv55', label: 'Queclink GV55', manufacturer: 'Queclink', model: 'GV55', port: 5001, transport: 'TCP/UDP (@Track)' },
-    { id: 'queclink-gv55w', label: 'Queclink GV55W', manufacturer: 'Queclink', model: 'GV55W', port: 5001, transport: 'TCP/UDP (@Track)' },
-    { id: 'queclink-gv300', label: 'Queclink GV300', manufacturer: 'Queclink', model: 'GV300', port: 5001, transport: 'TCP/UDP (@Track)' },
-    { id: 'queclink-gv300w', label: 'Queclink GV300W', manufacturer: 'Queclink', model: 'GV300W', port: 5001, transport: 'TCP/UDP (@Track)' },
-    { id: 'queclink-gl300', label: 'Queclink GL300', manufacturer: 'Queclink', model: 'GL300', port: 5001, transport: 'SMS/@Track' },
-    { id: 'queclink-garmin-fmi', label: 'Queclink Garmin-FMI', manufacturer: 'Queclink', model: 'Garmin-FMI', port: 5001, transport: 'TCP/UDP (@Track)' },
-    // CONCOX
-    { id: 'concox-gt06n', label: 'Concox GT06N', manufacturer: 'Concox', model: 'GT06N', port: 7018, transport: 'TCP (GT06)' },
-    { id: 'concox-tr06', label: 'Concox TR06', manufacturer: 'Concox', model: 'TR06', port: 7018, transport: 'TCP (GT06)' },
-    // COBAN
-    { id: 'coban-tk103', label: 'Coban TK103', manufacturer: 'Coban', model: 'TK103', port: 5002, transport: 'TCP (Coban)' },
-    { id: 'coban-tk303g', label: 'Coban TK303G', manufacturer: 'Coban', model: 'TK303G', port: 5002, transport: 'TCP (Coban)' },
-    // ISTARTEK
-    { id: 'istartek-vt100', label: 'iStartek VT100', manufacturer: 'iStartek', model: 'VT100', port: 5003, transport: 'TCP/UDP (iStartek)' },
-    { id: 'istartek-vt100-l', label: 'iStartek VT100-L', manufacturer: 'iStartek', model: 'VT100-L', port: 5003, transport: 'TCP/UDP (iStartek)' },
-    { id: 'istartek-vt200', label: 'iStartek VT200', manufacturer: 'iStartek', model: 'VT200', port: 5003, transport: 'TCP/UDP (iStartek)' },
-    { id: 'istartek-vt200-l', label: 'iStartek VT200-L', manufacturer: 'iStartek', model: 'VT200-L', port: 5003, transport: 'TCP/UDP (iStartek)' },
-    { id: 'istartek-vt900', label: 'iStartek VT900', manufacturer: 'iStartek', model: 'VT900', port: 5003, transport: 'TCP/UDP (iStartek)' },
-    { id: 'istartek-pt60', label: 'iStartek PT60', manufacturer: 'iStartek', model: 'PT60', port: 5003, transport: 'TCP/UDP (iStartek)' },
-    // JOINTECH
-    { id: 'jointech-jt701d', label: 'Jointech JT701D', manufacturer: 'Jointech', model: 'JT701D', port: 5004, transport: 'TCP (JT701)' },
-    // BENWAY
-    { id: 'benway-bw02', label: 'Benway BW02', manufacturer: 'Benway', model: 'BW02', port: 7018, transport: 'TCP (Benway)' },
-    { id: 'benway-bw08', label: 'Benway BW08', manufacturer: 'Benway', model: 'BW08', port: 7018, transport: 'TCP (Benway)' },
-    { id: 'benway-bw09', label: 'Benway BW09', manufacturer: 'Benway', model: 'BW09', port: 7018, transport: 'TCP (Benway)' },
-    { id: 'benway-et300', label: 'Benway ET300', manufacturer: 'Benway', model: 'ET300', port: 7018, transport: 'TCP (Benway)' },
-    // X3TECH
-    { id: 'x3tech-nt20', label: 'X3Tech NT20', manufacturer: 'X3Tech', model: 'NT20', port: 5005, transport: 'TCP (NT20)' },
-    // MICTRACK
-    { id: 'mictrack-m558g-v2', label: 'Mictrack M558G-V2', manufacturer: 'Mictrack', model: 'M558G-V2', port: 7018, transport: 'TCP (GT06)' }
-  ];
 
   const handleReset = () => {
     setName('');
@@ -140,7 +190,13 @@ export const RegisterDeviceModal: React.FC<RegisterDeviceModalProps> = ({
     setErrorMsg(null);
     setSuccessMsg(null);
 
-    const selectedModel = supportedHardware.find((h) => h.label === deviceType) || supportedHardware[0];
+    // El modelo sale del catálogo del backend; sin catálogo no se da de alta nada.
+    const selectedModel = selectedHardware;
+    if (!selectedModel) {
+      setErrorMsg(catalogError ?? "Aún no se ha cargado el catálogo de protocolos. Inténtalo de nuevo.");
+      setIsLoading(false);
+      return;
+    }
     const cleanImei = uniqueId.trim().replace(/\s+/g, '');
     const macGenerated = `00:${cleanImei.slice(-10).match(/../g)?.join(':') || '35:19:69:56:27'}`.toUpperCase();
 
@@ -317,11 +373,18 @@ export const RegisterDeviceModal: React.FC<RegisterDeviceModalProps> = ({
                 onChange={(e) => {
                   setDeviceType(e.target.value);
                   const found = supportedHardware.find((h) => h.label === e.target.value);
-                  if (found) {
-                    setServerAddress(`us.gpsgsm.org:${found.port}`);
+                  // Host y puerto REALES del gateway, no una dirección de ejemplo.
+                  if (found && gateway && found.port !== null) {
+                    setServerAddress(`${gateway.host}:${found.port}`);
                   }
                 }}
-                helperText={`Transporte: ${supportedHardware.find((h) => h.label === deviceType)?.transport || 'TCP'} en puerto ${supportedHardware.find((h) => h.label === deviceType)?.port || 7018}`}
+                helperText={
+                  catalogError
+                    ? catalogError
+                    : selectedHardware
+                      ? `Familia ${selectedHardware.family} · puerto ${selectedHardware.port ?? 'sin listener configurado'}`
+                      : 'Cargando catálogo de protocolos…'
+                }
               >
                 {Array.from(new Set(supportedHardware.map((h) => h.manufacturer))).map((mfg) => (
                   <optgroup key={mfg} label={mfg}>
@@ -336,6 +399,13 @@ export const RegisterDeviceModal: React.FC<RegisterDeviceModalProps> = ({
                 ))}
               </FloatingSelect>
 
+              {unroutableModels.length > 0 && (
+                <p className="text-[10px] leading-snug text-[var(--iot-ink-tertiary)]">
+                  No seleccionables porque reportan por un canal que la plataforma todavía no
+                  recibe: {unroutableModels.join(', ')}.
+                </p>
+              )}
+
               <FloatingInput
                 label="Dirección del servidor"
                 value={serverAddress}
@@ -344,10 +414,17 @@ export const RegisterDeviceModal: React.FC<RegisterDeviceModalProps> = ({
                 actionButton={
                   <button
                     type="button"
-                    onClick={() => setServerAddress('127.0.0.1:7018')}
-                    className="rounded border border-[var(--iot-surface-border)] bg-[var(--iot-surface-1)] px-2 py-0.5 text-[10px] font-semibold text-[var(--iot-ink-secondary)] hover:bg-[var(--iot-surface-3)]"
+                    // Restablece la dirección a la que de verdad escucha la plataforma para
+                    // la familia del modelo elegido.
+                    disabled={!gateway || selectedHardware?.port == null}
+                    onClick={() => {
+                      if (gateway && selectedHardware?.port != null) {
+                        setServerAddress(`${gateway.host}:${selectedHardware.port}`);
+                      }
+                    }}
+                    className="rounded border border-[var(--iot-surface-border)] bg-[var(--iot-surface-1)] px-2 py-0.5 text-[10px] font-semibold text-[var(--iot-ink-secondary)] hover:bg-[var(--iot-surface-3)] disabled:opacity-40"
                   >
-                    IP
+                    Auto
                   </button>
                 }
                 helperText="Host y puerto del servidor de recepción de telemetría"

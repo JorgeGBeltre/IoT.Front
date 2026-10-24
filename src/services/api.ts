@@ -1,4 +1,11 @@
-import { Device, HistoricalPosition, HistoricalTelemetry, Tenant } from '../types';
+import {
+  Device,
+  GatewayEndpoints,
+  HistoricalPosition,
+  HistoricalTelemetry,
+  ProtocolProfile,
+  Tenant
+} from '../types';
 import { apiClient } from '../shared/api/client';
 
 /**
@@ -245,6 +252,27 @@ export const api = {
       const err = await res.json().catch(() => ({ message: 'Error al cambiar contraseña' }));
       throw new Error(err.message || 'Error al actualizar contraseña temporal');
     }
+    return await res.json();
+  },
+
+  /**
+   * Catálogo de dispositivos que la plataforma sabe decodificar. Es la ÚNICA fuente de
+   * verdad: viene del ProtocolRegistry del backend. Antes el formulario de alta duplicaba
+   * el catálogo en el cliente, con los puertos cableados a mano y TODOS equivocados.
+   */
+  async getProtocolProfiles(): Promise<ProtocolProfile[]> {
+    const res = await this.request(`${API_BASE}/profiles`, { headers: this.getHeaders() });
+    if (!res.ok) throw new Error("No se pudo obtener el catálogo de protocolos");
+    return await res.json();
+  },
+
+  /**
+   * Host y puertos REALES a los que apuntar los dispositivos, leídos de la misma
+   * configuración con la que el gateway abre los listeners.
+   */
+  async getGatewayEndpoints(): Promise<GatewayEndpoints> {
+    const res = await this.request(`${API_BASE}/gateways`, { headers: this.getHeaders() });
+    if (!res.ok) throw new Error("No se pudieron obtener los puntos de conexión del gateway");
     return await res.json();
   },
 

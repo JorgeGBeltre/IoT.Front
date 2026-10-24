@@ -69,3 +69,50 @@ export interface HistoricalTelemetry {
   messageId?: string | null;
 }
 
+
+/**
+ * Perfil de protocolo del backend (GET /api/v1/profiles): lo que la plataforma sabe
+ * decodificar. Es la única fuente de verdad del catálogo de dispositivos.
+ */
+export interface ProtocolProfile {
+  profileId: string;
+  manufacturer: string;
+  model: string;
+  displayName: string;
+  /** Etiqueta para mostrar, p.ej. "TCP (GT06)". NO sirve para deducir el puerto. */
+  primaryTransport: string;
+  /**
+   * Familia del handler TCP que decodifica a este equipo, con el mismo nombre que la clave
+   * del listener. Es null para MQTT nativo y para modelos sin canal (el GL300 es SMS).
+   */
+  tcpFamily: string | null;
+  supportedCapabilities: string[];
+  telemetryTopicPatterns: string[];
+  commandTopicPattern: string;
+  adapterTypeName: string;
+}
+
+/** Puerto abierto por el gateway para una familia de protocolo. */
+export interface TcpListenerEndpoint {
+  protocol: string;
+  port: number;
+}
+
+/** Punto de conexión MQTT del broker embebido. */
+export interface MqttEndpoint {
+  host: string;
+  port: number;
+  tls: boolean;
+  requiresApiKey: boolean;
+}
+
+/**
+ * Puntos de conexión reales (GET /api/v1/gateways). Se usan para decirle al operador a
+ * dónde apuntar el dispositivo, en vez de cablear puertos en el cliente.
+ */
+export interface GatewayEndpoints {
+  host: string;
+  tcpEnabled: boolean;
+  tcpListeners: TcpListenerEndpoint[];
+  mqtt: MqttEndpoint;
+}
