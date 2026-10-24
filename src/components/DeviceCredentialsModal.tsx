@@ -31,7 +31,13 @@ interface DeviceCredentialsModalProps {
 interface DeviceCredentialsDto {
   deviceId: string;
   chipId: string;
-  mqttUsername: string;
+  /** El ChipId. El broker exige que el Client ID de la conexión sea exactamente este. */
+  mqttClientId: string;
+  /**
+   * La ApiKey. Va en el usuario Y en la contraseña porque cada firmware la manda en un
+   * campo distinto y el broker acepta los dos. Como es la clave, sólo llega al provisionar.
+   */
+  mqttUsername?: string | null;
   /**
    * El backend sólo expone la clave en el momento del provisioning. Después
    * devuelve `null` + fingerprint SHA-256 para que el operador pueda rotar.
@@ -244,12 +250,23 @@ export const DeviceCredentialsModal: React.FC<DeviceCredentialsModalProps> = ({
                 monospace
               />
               <CredentialRow
-                label="Usuario MQTT"
-                value={creds.mqttUsername}
-                onCopy={() => copy(creds.mqttUsername, 'user')}
-                copied={copied === 'user'}
+                label="Client ID"
+                value={creds.mqttClientId ?? creds.chipId}
+                onCopy={() => copy(creds.mqttClientId ?? creds.chipId, 'clientid')}
+                copied={copied === 'clientid'}
                 monospace
               />
+
+              {creds.mqttUsername ? (
+                <CredentialRow
+                  label="Usuario MQTT (la misma ApiKey)"
+                  value={creds.mqttUsername}
+                  onCopy={() => copy(creds.mqttUsername!, 'user')}
+                  copied={copied === 'user'}
+                  monospace
+                  sensitive
+                />
+              ) : null}
 
               {creds.mqttPasswordPlaintext ? (
                 <CredentialRow
@@ -279,8 +296,12 @@ export const DeviceCredentialsModal: React.FC<DeviceCredentialsModalProps> = ({
               <div className="mt-4 flex items-start gap-2 border-t border-[var(--iot-surface-border)] pt-3 text-[11px] text-[var(--iot-ink-tertiary)]">
                 <Info className="mt-0.5 h-3.5 w-3.5 flex-shrink-0" />
                 <span>
-                  Rotar la clave invalida la contraseña actual. El dispositivo quedará offline hasta que
-                  se reflashee con las nuevas credenciales.
+                  El <strong>Client ID</strong> tiene que ser exactamente el que se muestra: el broker
+                  rechaza la conexión con cualquier otro. La ApiKey se acepta tanto en el usuario como
+                  en la contraseña, así que basta ponerla donde el firmware la pida.
+                  <br />
+                  Rotar la clave <strong>cierra la sesión del dispositivo en el acto</strong> e invalida
+                  la contraseña actual: quedará offline hasta que se reflashee con las nuevas credenciales.
                 </span>
               </div>
 
