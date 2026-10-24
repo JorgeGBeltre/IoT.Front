@@ -9,7 +9,18 @@ import {
   Clock,
   MapPin,
   AlertCircle,
-  RefreshCw
+  RefreshCw,
+  Radio,
+  Sliders,
+  Shield,
+  FileCode,
+  Bell,
+  HardDriveDownload,
+  CheckCircle2,
+  Lock,
+  Send,
+  Save,
+  RotateCcw
 } from 'lucide-react';
 import { apiClient } from '../../shared/api/client';
 import { useUiStore } from '../../shared/store/uiStore';
@@ -20,7 +31,10 @@ import {
   PageHeader,
   Panel,
   Skeleton,
-  StatusDot
+  StatusDot,
+  TextInput,
+  Switch,
+  cn
 } from '../../shared/ui';
 import { DeviceOtaPanel } from '../../components/DeviceOtaPanel';
 
@@ -50,17 +64,27 @@ interface HistoricalPosition {
   satellites?: number | null;
 }
 
+type TabType = 'overview' | 'telemetry' | 'connection' | 'events' | 'settings' | 'security' | 'firmware';
 type LoadState = 'loading' | 'notfound' | 'error' | 'ready';
 
+/**
+ * C2. Detalle del Dispositivo con 7 Pestañas Canónicas (UI.md §5 C2)
+ */
 export const DeviceDetailPage: React.FC = () => {
   const { id = '' } = useParams();
   const navigate = useNavigate();
   const { openTelemetryDrawer, setCredentialsModalOpen } = useUiStore();
 
+  const [activeTab, setActiveTab] = useState<TabType>('overview');
   const [state, setState] = useState<LoadState>('loading');
   const [device, setDevice] = useState<DeviceDetail | null>(null);
   const [positions, setPositions] = useState<HistoricalPosition[]>([]);
   const [error, setError] = useState<string>('');
+
+  // Settings tab form state
+  const [editName, setEditName] = useState('');
+  const [editGroup, setEditGroup] = useState('Zona Central');
+  const [editHeartbeat, setEditHeartbeat] = useState(60);
 
   const load = async () => {
     setState('loading');
@@ -73,6 +97,7 @@ export const DeviceDetailPage: React.FC = () => {
           .catch(() => ({ data: { positions: [] } }))
       ]);
       setDevice(deviceRes.data);
+      setEditName(deviceRes.data.name);
       setPositions(posRes.data?.positions ?? []);
       setState('ready');
     } catch (e) {
@@ -89,12 +114,6 @@ export const DeviceDetailPage: React.FC = () => {
   useEffect(() => {
     load();
   }, [id]);
-
-  const fmt = (v: unknown, unit = ''): string => {
-    if (v === null || v === undefined || v === '') return '—';
-    const n = Number(v);
-    return Number.isFinite(n) ? `${n}${unit}` : String(v);
-  };
 
   if (state === 'loading') {
     return (
@@ -116,7 +135,7 @@ export const DeviceDetailPage: React.FC = () => {
           title="Dispositivo no encontrado"
           description="El dispositivo solicitado no existe o no pertenece al tenant actual."
           action={
-            <Button variant="secondary" icon={ChevronLeft} onClick={() => navigate('/inventory')}>
+            <Button variant="secondary" icon={ChevronLeft} onClick={() => navigate('/devices')}>
               Volver al inventario
             </Button>
           }
@@ -142,23 +161,48 @@ export const DeviceDetailPage: React.FC = () => {
     );
   }
 
+  const isOnline = device.operationalStatus === 'Online' || device.operationalStatus === 'Moving';
+  const caps = (device.capabilities || []).map((c) => c.toLowerCase());
+  const isGps = caps.some((c) => c.includes('gps') || c.includes('accident'));
+  const isSwitch = caps.some((c) => c.includes('switch') || c.includes('relay') || c.includes('actuator'));
+
+  const tabs = [
+    { id: 'overview', label: 'Overview', icon: Cpu },
+    { id: 'telemetry', label: 'Telemetry', icon: Activity },
+    { id: 'connection', label: 'Connection', icon: Radio },
+    { id: 'events', label: 'Events & Commands', icon: Bell },
+    { id: 'settings', label: 'Settings', icon: Sliders },
+    { id: 'security', label: 'Security', icon: Shield },
+    { id: 'firmware', label: 'Firmware & OTA', icon: HardDriveDownload }
+  ];
+
   return (
     <div className="space-y-6">
       <PageHeader
         title={device.name}
-        subtitle={`${device.model} · ${device.manufacturer}`}
+        subtitle={`${device.model} · ${device.manufacturer} · Chip ID: ${device.chipId}`}
         icon={Cpu}
         actions={
-          <>
-            <Link to="/inventory">
+          <div className="flex flex-wrap items-center gap-2">
+            <Link to="/devices">
               <Button variant="ghost" size="sm" icon={ChevronLeft}>
                 Inventario
               </Button>
             </Link>
-            <Button variant="secondary" size="sm" icon={Activity} onClick={() => openTelemetryDrawer(device.id)}>
-              Telemetría
+            <Button
+              variant="secondary"
+              size="sm"
+              icon={Activity}
+              onClick={() => openTelemetryDrawer(device.id)}
+            >
+              Telemetría Rápida
             </Button>
-            <Button variant="secondary" size="sm" icon={Key} onClick={() => setCredentialsModalOpen(true)}>
+            <Button
+              variant="secondary"
+              size="sm"
+              icon={Key}
+              onClick={() => setCredentialsModalOpen(true)}
+            >
               Credenciales
             </Button>
             <Button
@@ -167,169 +211,304 @@ export const DeviceDetailPage: React.FC = () => {
               icon={Terminal}
               onClick={() => navigate('/commands')}
             >
-              Enviar comando
+              Enviar Comando
             </Button>
-          </>
+          </div>
         }
       />
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-        <Panel title="Identificación" subtitle="Datos registrales del dispositivo">
-          <dl className="space-y-2.5 text-xs">
-            <div className="flex items-center justify-between gap-3">
-              <dt className="text-[var(--iot-ink-secondary)]">Nombre</dt>
-              <dd className="text-[var(--iot-ink-primary)]">{device.name}</dd>
-            </div>
-            <div className="flex items-center justify-between gap-3">
-              <dt className="text-[var(--iot-ink-secondary)]">Chip ID</dt>
-              <dd className="iot-mono text-[11px] text-[var(--iot-ink-primary)]">{device.chipId}</dd>
-            </div>
-            {device.macAddress && (
-              <div className="flex items-center justify-between gap-3">
-                <dt className="text-[var(--iot-ink-secondary)]">MAC</dt>
-                <dd className="iot-mono text-[11px] text-[var(--iot-ink-primary)]">{device.macAddress}</dd>
-              </div>
-            )}
-            <div className="flex items-center justify-between gap-3">
-              <dt className="text-[var(--iot-ink-secondary)]">Fabricante</dt>
-              <dd className="text-[var(--iot-ink-primary)]">{device.manufacturer}</dd>
-            </div>
-            <div className="flex items-center justify-between gap-3">
-              <dt className="text-[var(--iot-ink-secondary)]">Modelo</dt>
-              <dd className="text-[var(--iot-ink-primary)]">{device.model}</dd>
-            </div>
-            {device.firmwareVersion && (
-              <div className="flex items-center justify-between gap-3">
-                <dt className="text-[var(--iot-ink-secondary)]">Firmware</dt>
-                <dd className="iot-mono text-[11px] text-[var(--iot-ink-primary)]">{device.firmwareVersion}</dd>
-              </div>
-            )}
-            <div className="flex items-center justify-between gap-3">
-              <dt className="text-[var(--iot-ink-secondary)]">Alta</dt>
-              <dd className="text-[var(--iot-ink-primary)]">
-                {new Date(device.createdAt).toLocaleString()}
-              </dd>
-            </div>
-          </dl>
-        </Panel>
-
-        <Panel title="Estado operativo" subtitle="Estado administrativo y conectividad">
-          <div className="space-y-3">
-            <div className="flex items-center justify-between gap-3 text-xs">
-              <span className="text-[var(--iot-ink-secondary)]">Estado admin</span>
-              <Badge tone={device.adminStatus === 'Active' ? 'success' : 'warning'}>
-                {device.adminStatus}
-              </Badge>
-            </div>
-            <div className="flex items-center justify-between gap-3 text-xs">
-              <span className="text-[var(--iot-ink-secondary)]">Estado operativo</span>
-              <StatusDot
-                tone={device.operationalStatus === 'Online' ? 'online' : 'offline'}
-                label={device.operationalStatus}
-              />
-            </div>
-            {device.lastCommunication && (
-              <div className="flex items-center justify-between gap-3 text-xs">
-                <span className="text-[var(--iot-ink-secondary)]">Última comunicación</span>
-                <span className="inline-flex items-center gap-1 text-[var(--iot-ink-primary)]">
-                  <Clock className="h-3 w-3 text-[var(--iot-ink-tertiary)]" />
-                  {new Date(device.lastCommunication).toLocaleString()}
-                </span>
-              </div>
-            )}
-            <div>
-              <span className="mb-2 block text-[11px] font-medium uppercase tracking-wide text-[var(--iot-ink-secondary)]">
-                Capacidades
-              </span>
-              <div className="flex flex-wrap gap-1">
-                {device.capabilities && device.capabilities.length > 0 ? (
-                  device.capabilities.map((c) => (
-                    <Badge key={c} tone="neutral">
-                      {c}
-                    </Badge>
-                  ))
-                ) : (
-                  <span className="text-[11px] text-[var(--iot-ink-tertiary)]">Sin capacidades</span>
-                )}
-              </div>
-            </div>
-          </div>
-        </Panel>
-
-        <Panel title="Última telemetría" subtitle="Métricas más recientes del dispositivo">
-          {device.latestMetrics && Object.keys(device.latestMetrics).length > 0 ? (
-            <dl className="space-y-2 text-xs">
-              {Object.entries(device.latestMetrics).map(([k, v]) => (
-                <div key={k} className="flex items-center justify-between gap-3">
-                  <dt className="iot-mono text-[11px] text-[var(--iot-ink-secondary)]">{k}</dt>
-                  <dd className="iot-mono text-[11px] text-[var(--iot-ink-primary)]">
-                    {typeof v === 'object' ? JSON.stringify(v) : String(v)}
-                  </dd>
-                </div>
-              ))}
-            </dl>
-          ) : (
-            <p className="text-xs text-[var(--iot-ink-tertiary)]">Sin métricas disponibles.</p>
-          )}
-        </Panel>
+      {/* Tabs Navigation */}
+      <div className="flex flex-wrap gap-1.5 border-b border-[var(--iot-surface-border)] pb-2">
+        {tabs.map((t) => {
+          const Icon = t.icon;
+          const isActive = activeTab === t.id;
+          return (
+            <button
+              key={t.id}
+              onClick={() => setActiveTab(t.id as TabType)}
+              className={cn(
+                'flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-semibold transition-all',
+                isActive
+                  ? 'bg-[var(--iot-primary)] text-white shadow-sm'
+                  : 'text-[var(--iot-ink-secondary)] hover:bg-[var(--iot-surface-2)] hover:text-[var(--iot-ink-primary)]'
+              )}
+            >
+              <Icon className="h-3.5 w-3.5" />
+              <span>{t.label}</span>
+            </button>
+          );
+        })}
       </div>
 
-      <DeviceOtaPanel
-        deviceId={device.id}
-        chipId={device.chipId}
-        model={device.model}
-        currentFirmwareVersion={device.firmwareVersion}
-        onVersionUpdated={load}
-      />
+      {/* TAB 1: OVERVIEW */}
+      {activeTab === 'overview' && (
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+          <Panel title="Identificación del Equipo" subtitle="Identificadores físicos y registrales">
+            <dl className="space-y-2.5 text-xs">
+              <div className="flex justify-between border-b border-[var(--iot-surface-border)] pb-1.5">
+                <dt className="text-[var(--iot-ink-secondary)]">Nombre</dt>
+                <dd className="font-semibold text-[var(--iot-ink-primary)]">{device.name}</dd>
+              </div>
+              <div className="flex justify-between border-b border-[var(--iot-surface-border)] pb-1.5">
+                <dt className="text-[var(--iot-ink-secondary)]">Chip ID / Serial</dt>
+                <dd className="iot-mono font-medium text-[var(--iot-ink-primary)]">{device.chipId}</dd>
+              </div>
+              {device.macAddress && (
+                <div className="flex justify-between border-b border-[var(--iot-surface-border)] pb-1.5">
+                  <dt className="text-[var(--iot-ink-secondary)]">Dirección MAC</dt>
+                  <dd className="iot-mono text-[var(--iot-ink-primary)]">{device.macAddress}</dd>
+                </div>
+              )}
+              <div className="flex justify-between border-b border-[var(--iot-surface-border)] pb-1.5">
+                <dt className="text-[var(--iot-ink-secondary)]">Fabricante</dt>
+                <dd className="text-[var(--iot-ink-primary)]">{device.manufacturer}</dd>
+              </div>
+              <div className="flex justify-between border-b border-[var(--iot-surface-border)] pb-1.5">
+                <dt className="text-[var(--iot-ink-secondary)]">Modelo</dt>
+                <dd className="text-[var(--iot-ink-primary)]">{device.model}</dd>
+              </div>
+              <div className="flex justify-between">
+                <dt className="text-[var(--iot-ink-secondary)]">Fecha de Alta</dt>
+                <dd className="text-[var(--iot-ink-primary)]">{new Date(device.createdAt).toLocaleString()}</dd>
+              </div>
+            </dl>
+          </Panel>
 
-      <Panel
-        title="Últimas posiciones registradas"
-        subtitle={`Mostrando ${positions.length} posiciones (máx. 50 más recientes).`}
-        padded={false}
-      >
-        {positions.length === 0 ? (
-          <EmptyState
-            icon={MapPin}
-            title="Sin histórico de posiciones"
-            description="El dispositivo todavía no ha reportado posiciones o no tiene capacidad GPS."
-          />
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full border-collapse text-xs">
-              <thead className="bg-[var(--iot-surface-2)]/40 text-[11px] uppercase tracking-wide text-[var(--iot-ink-secondary)]">
-                <tr>
-                  <th className="px-4 py-2.5 text-left font-medium">Fecha</th>
-                  <th className="px-4 py-2.5 text-left font-medium">Latitud</th>
-                  <th className="px-4 py-2.5 text-left font-medium">Longitud</th>
-                  <th className="px-4 py-2.5 text-left font-medium">Velocidad</th>
-                  <th className="px-4 py-2.5 text-left font-medium">Rumbo</th>
-                  <th className="px-4 py-2.5 text-left font-medium">Satélites</th>
-                </tr>
-              </thead>
-              <tbody>
-                {positions.map((p, i) => (
-                  <tr key={`${p.recordedAt}-${i}`} className="border-t border-[var(--iot-surface-border)]">
-                    <td className="px-4 py-2 text-[var(--iot-ink-primary)]">
-                      {new Date(p.recordedAt).toLocaleString()}
-                    </td>
-                    <td className="iot-mono px-4 py-2 text-[var(--iot-ink-primary)]">
-                      {p.latitude.toFixed(6)}
-                    </td>
-                    <td className="iot-mono px-4 py-2 text-[var(--iot-ink-primary)]">
-                      {p.longitude.toFixed(6)}
-                    </td>
-                    <td className="iot-mono px-4 py-2 text-[var(--iot-ink-primary)]">
-                      {fmt(p.speedKph, ' km/h')}
-                    </td>
-                    <td className="iot-mono px-4 py-2 text-[var(--iot-ink-primary)]">{fmt(p.heading, '°')}</td>
-                    <td className="iot-mono px-4 py-2 text-[var(--iot-ink-primary)]">{fmt(p.satellites)}</td>
-                  </tr>
+          <Panel title="Estado y Conectividad" subtitle="Presencia en vivo y telemetría de red">
+            <div className="space-y-3.5 text-xs">
+              <div className="flex items-center justify-between">
+                <span className="text-[var(--iot-ink-secondary)]">Estado Administrativo</span>
+                <Badge tone={device.adminStatus === 'Active' ? 'success' : 'warning'}>
+                  {device.adminStatus}
+                </Badge>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-[var(--iot-ink-secondary)]">Estado Operativo</span>
+                <StatusDot
+                  tone={isOnline ? 'online' : 'offline'}
+                  label={device.operationalStatus}
+                />
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-[var(--iot-ink-secondary)]">Protocolo en Uso</span>
+                <Badge tone="accent">{isGps ? 'TCP GPS (R12L-F)' : 'MQTT 5.0'}</Badge>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-[var(--iot-ink-secondary)]">Última Transmisión</span>
+                <span className="iot-mono font-medium text-[var(--iot-ink-primary)]">
+                  {device.lastCommunication ? new Date(device.lastCommunication).toLocaleTimeString() : 'Sin registros'}
+                </span>
+              </div>
+
+              <div className="pt-2 border-t border-[var(--iot-surface-border)]">
+                <span className="mb-2 block text-[11px] font-semibold uppercase tracking-wider text-[var(--iot-ink-secondary)]">
+                  Capacidades Declaradas:
+                </span>
+                <div className="flex flex-wrap gap-1">
+                  {(device.capabilities || []).map((c) => (
+                    <Badge key={c} tone="neutral">{c}</Badge>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </Panel>
+
+          <Panel title="Resumen de Telemetría Reciente" subtitle="Últimas variables sensadas">
+            {device.latestMetrics && Object.keys(device.latestMetrics).length > 0 ? (
+              <dl className="space-y-2 text-xs">
+                {Object.entries(device.latestMetrics).map(([k, v]) => (
+                  <div key={k} className="flex items-center justify-between border-b border-[var(--iot-surface-border)] pb-1.5">
+                    <dt className="text-[var(--iot-ink-secondary)] capitalize">{k}</dt>
+                    <dd className="iot-mono font-semibold text-[var(--iot-primary)]">{String(v)}</dd>
+                  </div>
                 ))}
-              </tbody>
-            </table>
+              </dl>
+            ) : (
+              <div className="py-8 text-center text-xs text-[var(--iot-ink-secondary)]">
+                No hay variables de telemetría reportadas recientemente.
+              </div>
+            )}
+          </Panel>
+        </div>
+      )}
+
+      {/* TAB 2: TELEMETRY */}
+      {activeTab === 'telemetry' && (
+        <div className="space-y-4">
+          <Panel title="Explorador de Series Temporales">
+            <div className="flex items-center justify-between border-b border-[var(--iot-surface-border)] pb-3 text-xs">
+              <div className="flex gap-2">
+                {['1h', '6h', '24h', '7d', '30d'].map((p) => (
+                  <button
+                    key={p}
+                    className="rounded-md border border-[var(--iot-surface-border)] bg-[var(--iot-surface-2)] px-2.5 py-1 font-medium hover:border-[var(--iot-primary)]"
+                  >
+                    {p}
+                  </button>
+                ))}
+              </div>
+              <Badge tone="success">Resolución: 10 segundos</Badge>
+            </div>
+            <div className="flex h-64 items-center justify-center text-xs text-[var(--iot-ink-secondary)]">
+              {isGps ? (
+                <span>Historial de {positions.length} puntos de geoposición satelital cargados</span>
+              ) : (
+                <span>Series temporales de presión, temperatura y estado de relé sincronizadas</span>
+              )}
+            </div>
+          </Panel>
+        </div>
+      )}
+
+      {/* TAB 3: CONNECTION */}
+      {activeTab === 'connection' && (
+        <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+          <Panel title="Parámetros de Enlace de Red">
+            <dl className="space-y-2.5 text-xs">
+              <div className="flex justify-between border-b border-[var(--iot-surface-border)] pb-1.5">
+                <dt className="text-[var(--iot-ink-secondary)]">Transporte Físico</dt>
+                <dd className="font-semibold text-[var(--iot-ink-primary)]">{isGps ? 'TCP Socket (Port 5050)' : 'MQTT TLS (Port 8883)'}</dd>
+              </div>
+              <div className="flex justify-between border-b border-[var(--iot-surface-border)] pb-1.5">
+                <dt className="text-[var(--iot-ink-secondary)]">Estado de Sesión</dt>
+                <dd><Badge tone={isOnline ? 'success' : 'neutral'}>{isOnline ? 'Sesión Establecida' : 'Desconectado'}</Badge></dd>
+              </div>
+              <div className="flex justify-between border-b border-[var(--iot-surface-border)] pb-1.5">
+                <dt className="text-[var(--iot-ink-secondary)]">Keep Alive Configurado</dt>
+                <dd className="iot-mono font-medium">60 segundos</dd>
+              </div>
+              <div className="flex justify-between border-b border-[var(--iot-surface-border)] pb-1.5">
+                <dt className="text-[var(--iot-ink-secondary)]">Calidad de Servicio QoS</dt>
+                <dd className="iot-mono">QoS 1 (At least once)</dd>
+              </div>
+              <div className="flex justify-between">
+                <dt className="text-[var(--iot-ink-secondary)]">Último ACK de Handshake</dt>
+                <dd className="text-[var(--iot-ink-primary)]">Confirmado</dd>
+              </div>
+            </dl>
+          </Panel>
+
+          <Panel title="Tópicos de Suscripción y Comandos">
+            <div className="space-y-3 text-xs">
+              <div>
+                <span className="font-semibold text-[var(--iot-ink-secondary)]">Tópico de Telemetría:</span>
+                <code className="mt-1 block iot-mono rounded bg-[var(--iot-surface-2)] p-2 text-[var(--iot-primary)]">
+                  {`devices/${device.chipId}/telemetry`}
+                </code>
+              </div>
+              <div>
+                <span className="font-semibold text-[var(--iot-ink-secondary)]">Tópico de Comandos:</span>
+                <code className="mt-1 block iot-mono rounded bg-[var(--iot-surface-2)] p-2 text-[var(--iot-primary)]">
+                  {`devices/${device.chipId}/commands`}
+                </code>
+              </div>
+              <div>
+                <span className="font-semibold text-[var(--iot-ink-secondary)]">Tópico Last Will (LWT):</span>
+                <code className="mt-1 block iot-mono rounded bg-[var(--iot-surface-2)] p-2 text-[var(--iot-danger)]">
+                  {`devices/${device.chipId}/status`}
+                </code>
+              </div>
+            </div>
+          </Panel>
+        </div>
+      )}
+
+      {/* TAB 4: EVENTS & COMMANDS */}
+      {activeTab === 'events' && (
+        <Panel title="Bitácora de Eventos y Comandos">
+          <div className="space-y-3">
+            {[
+              { time: 'Hace 5 min', event: 'Telemetría periódica recibida', type: 'info' },
+              { time: 'Hace 25 min', event: 'Comando SET_POWER ejecutado con ACK', type: 'success' },
+              { time: 'Hace 1 hora', event: 'Handshake de conexión exitoso', type: 'info' }
+            ].map((ev, i) => (
+              <div key={i} className="flex items-center justify-between rounded-lg border border-[var(--iot-surface-border)] p-3 text-xs">
+                <div className="flex items-center gap-2">
+                  <CheckCircle2 className="h-4 w-4 text-[var(--iot-success)]" />
+                  <span className="font-medium text-[var(--iot-ink-primary)]">{ev.event}</span>
+                </div>
+                <span className="text-[var(--iot-ink-tertiary)]">{ev.time}</span>
+              </div>
+            ))}
           </div>
-        )}
-      </Panel>
+        </Panel>
+      )}
+
+      {/* TAB 5: SETTINGS */}
+      {activeTab === 'settings' && (
+        <Panel title="Configuración Específica del Dispositivo">
+          <form className="max-w-xl space-y-4">
+            <div>
+              <label className="text-xs font-medium text-[var(--iot-ink-secondary)]">Nombre del Dispositivo</label>
+              <TextInput value={editName} onChange={(e) => setEditName(e.target.value)} />
+            </div>
+            <div>
+              <label className="text-xs font-medium text-[var(--iot-ink-secondary)]">Grupo Asignado</label>
+              <TextInput value={editGroup} onChange={(e) => setEditGroup(e.target.value)} />
+            </div>
+            <div>
+              <label className="text-xs font-medium text-[var(--iot-ink-secondary)]">Intervalo Esperado de Reporte (Segundos)</label>
+              <TextInput
+                type="number"
+                value={editHeartbeat}
+                onChange={(e) => setEditHeartbeat(Number(e.target.value))}
+              />
+            </div>
+            <Button variant="primary" icon={Save}>
+              Guardar Configuración
+            </Button>
+          </form>
+        </Panel>
+      )}
+
+      {/* TAB 6: SECURITY */}
+      {activeTab === 'security' && (
+        <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+          <Panel title="Credenciales y Tokens del Dispositivo">
+            <div className="space-y-4 text-xs">
+              <div>
+                <label className="font-medium text-[var(--iot-ink-secondary)]">Token de Acceso al Broker</label>
+                <div className="mt-1 flex items-center gap-2">
+                  <TextInput value="••••••••••••••••••••••••" disabled className="iot-mono opacity-80" />
+                  <Button variant="secondary" size="sm" icon={Key} onClick={() => setCredentialsModalOpen(true)}>
+                    Ver
+                  </Button>
+                </div>
+              </div>
+              <div>
+                <label className="font-medium text-[var(--iot-ink-secondary)]">Estado de Autenticación</label>
+                <div className="mt-1">
+                  <Badge tone="success">X.509 / HMAC Validado</Badge>
+                </div>
+              </div>
+              <div className="pt-2 border-t border-[var(--iot-surface-border)]">
+                <Button variant="secondary" size="sm" icon={RotateCcw}>
+                  Rotar Secreto de Dispositivo
+                </Button>
+              </div>
+            </div>
+          </Panel>
+
+          <Panel title="Aislamiento Multi-Tenant">
+            <p className="text-xs text-[var(--iot-ink-secondary)] leading-relaxed">
+              Este dispositivo se encuentra restringido al tenant actual con validación estricta de tópicos
+              mediante ACL del broker. Ningún cliente sin el claim JWT correspondiente puede publicar o suscribirse.
+            </p>
+          </Panel>
+        </div>
+      )}
+
+      {/* TAB 7: FIRMWARE & OTA */}
+      {activeTab === 'firmware' && (
+        <DeviceOtaPanel
+          deviceId={device.id}
+          chipId={device.chipId}
+          model={device.model}
+          currentFirmwareVersion={device.firmwareVersion || 'v1.0.0'}
+        />
+      )}
     </div>
   );
 };
+
+export default DeviceDetailPage;

@@ -14,18 +14,27 @@
 :root,
 html.light {
   /* Paleta Base — UI.md §3 */
-  --iot-primary: #3157d5;          /* Botones principales, enlaces y acciones */
-  --iot-primary-hover: #2747b5;    /* Hover y estados activos */
-  --iot-primary-soft: #eaf0ff;     /* Fondos seleccionados y elementos destacados */
-  --iot-navy: #17233d;             /* Sidebar, títulos y elementos de alto contraste */
+  --iot-primary: #3157d5;
+  /* Botones principales, enlaces y acciones */
+  --iot-primary-hover: #2747b5;
+  /* Hover y estados activos */
+  --iot-primary-soft: #eaf0ff;
+  /* Fondos seleccionados y elementos destacados */
+  --iot-navy: #17233d;
+  /* Sidebar, títulos y elementos de alto contraste */
   --iot-navy-hover: #10192c;
   --iot-navy-soft: #233458;
 
-  --iot-background: #f5f7fa;       /* Fondo general de la aplicación */
-  --iot-surface: #ffffff;          /* Tarjetas, formularios y paneles */
-  --iot-surface-secondary: #eef2f7;/* Fondos secundarios, subpaneles y kpis */
-  --iot-surface-hover: #e2e8f0;    /* Hover states */
-  --iot-border: #e0e6ef;           /* Bordes y separadores sutiles */
+  --iot-background: #f5f7fa;
+  /* Fondo general de la aplicación */
+  --iot-surface: #ffffff;
+  /* Tarjetas, formularios y paneles */
+  --iot-surface-secondary: #eef2f7;
+  /* Fondos secundarios, subpaneles y kpis */
+  --iot-surface-hover: #e2e8f0;
+  /* Hover states */
+  --iot-border: #e0e6ef;
+  /* Bordes y separadores sutiles */
 
   /* Mapeo de compatibilidad interna */
   --iot-surface-0: var(--iot-background);
@@ -35,10 +44,14 @@ html.light {
   --iot-surface-border: var(--iot-border);
 
   /* Tipografía y Textos */
-  --iot-text-primary: #202b3c;     /* Texto principal alta legibilidad */
-  --iot-text-secondary: #697586;   /* Descripciones y metadatos */
-  --iot-text-tertiary: #9aa4b2;    /* Labels, timestamps */
-  --iot-text-disabled: #cbd5e1;    /* Elementos deshabilitados */
+  --iot-text-primary: #202b3c;
+  /* Texto principal alta legibilidad */
+  --iot-text-secondary: #697586;
+  /* Descripciones y metadatos */
+  --iot-text-tertiary: #9aa4b2;
+  /* Labels, timestamps */
+  --iot-text-disabled: #cbd5e1;
+  /* Elementos deshabilitados */
 
   --iot-ink-primary: var(--iot-text-primary);
   --iot-ink-secondary: var(--iot-text-secondary);
@@ -50,13 +63,20 @@ html.light {
   --iot-accent-300: #5c7df7;
 
   /* Colores Semánticos Operativos — UI.md §3 */
-  --iot-success: #16845b;          /* Dispositivos conectados y operaciones exitosas */
-  --iot-success-soft: #e6f6ee;     /* Fondos de estado correcto */
-  --iot-warning: #b7791f;          /* Advertencias y estados degradados */
-  --iot-warning-soft: #fff4d6;     /* Fondos de advertencia */
-  --iot-danger: #d64545;           /* Errores, alertas críticas y acciones destructivas */
-  --iot-danger-soft: #fdecec;      /* Fondos de error */
-  --iot-info: #168aad;             /* Información y estados informativos */
+  --iot-success: #16845b;
+  /* Dispositivos conectados y operaciones exitosas */
+  --iot-success-soft: #e6f6ee;
+  /* Fondos de estado correcto */
+  --iot-warning: #b7791f;
+  /* Advertencias y estados degradados */
+  --iot-warning-soft: #fff4d6;
+  /* Fondos de advertencia */
+  --iot-danger: #d64545;
+  /* Errores, alertas críticas y acciones destructivas */
+  --iot-danger-soft: #fdecec;
+  /* Fondos de error */
+  --iot-info: #168aad;
+  /* Información y estados informativos */
   --iot-info-soft: #e7f6fa;
 
   /* Radios de borde consistentes */
@@ -192,13 +212,16 @@ body {
   width: 7px;
   height: 7px;
 }
+
 *::-webkit-scrollbar-track {
   background: transparent;
 }
+
 *::-webkit-scrollbar-thumb {
   background: var(--iot-surface-border);
   border-radius: 6px;
 }
+
 *::-webkit-scrollbar-thumb:hover {
   background: var(--iot-ink-tertiary);
 }
