@@ -12,7 +12,7 @@ import {
   Loader2
 } from 'lucide-react';
 import { apiClient } from '../shared/api/client';
-import { Badge, Button, Panel, SelectInput, TextInput, cn } from '../shared/ui';
+import { Badge, Button, Panel, FloatingInput, FloatingSelect, cn } from '../shared/ui';
 
 /* ========================================================================== */
 /* Tipos mínimos de Web Bluetooth (no están en lib.dom.d.ts por defecto)       */
@@ -338,29 +338,31 @@ export const BleProvisioningModal: React.FC<BleProvisioningModalProps> = ({
                 </div>
               </div>
 
-              <FieldLabel label="SSID de la red Wi-Fi">
-                <TextInput icon={Wifi} value={ssid} onChange={(e) => setSsid(e.target.value)} required />
-              </FieldLabel>
-              <FieldLabel label="Contraseña de la red">
-                <TextInput
-                  type="password"
-                  autoComplete="off"
-                  value={wifiPassword}
-                  onChange={(e) => setWifiPassword(e.target.value)}
-                  required={security !== 'Open'}
-                  disabled={security === 'Open'}
-                />
-              </FieldLabel>
-              <FieldLabel label="Seguridad">
-                <SelectInput
-                  value={security}
-                  onChange={(e) => setSecurity(e.target.value as 'WPA2' | 'WPA3' | 'Open')}
-                >
-                  <option value="WPA2">WPA2 Personal</option>
-                  <option value="WPA3">WPA3 Personal</option>
-                  <option value="Open">Abierta</option>
-                </SelectInput>
-              </FieldLabel>
+              <FloatingInput
+                icon={Wifi}
+                label="SSID de la red Wi-Fi"
+                value={ssid}
+                onChange={(e) => setSsid(e.target.value)}
+                required
+              />
+              <FloatingInput
+                label="Contraseña de la red"
+                type="password"
+                autoComplete="off"
+                value={wifiPassword}
+                onChange={(e) => setWifiPassword(e.target.value)}
+                required={security !== 'Open'}
+                disabled={security === 'Open'}
+              />
+              <FloatingSelect
+                label="Seguridad"
+                value={security}
+                onChange={(e) => setSecurity(e.target.value as 'WPA2' | 'WPA3' | 'Open')}
+              >
+                <option value="WPA2">WPA2 Personal</option>
+                <option value="WPA3">WPA3 Personal</option>
+                <option value="Open">Abierta</option>
+              </FloatingSelect>
 
               <div className="flex items-center justify-between gap-2 pt-1">
                 <Button type="button" variant="ghost" icon={ArrowLeft} onClick={() => setStep('intro')}>
@@ -381,31 +383,31 @@ export const BleProvisioningModal: React.FC<BleProvisioningModalProps> = ({
               }}
               className="space-y-3"
             >
-              <FieldLabel label="Nombre operativo del dispositivo">
-                <TextInput
-                  icon={Cpu}
-                  value={deviceName}
-                  onChange={(e) => setDeviceName(e.target.value)}
-                  required
-                  maxLength={120}
-                />
-              </FieldLabel>
-              <FieldLabel label="Categoría">
-                <SelectInput
-                  value={category}
-                  onChange={(e) =>
-                    setCategory(e.target.value as 'Switch' | 'Gps' | 'LevelTelemetry' | 'Other')
-                  }
-                >
-                  <option value="Switch">Switch / Relé</option>
-                  <option value="Gps">GPS / Posición</option>
-                  <option value="LevelTelemetry">Telemetría de nivel</option>
-                  <option value="Other">Otro</option>
-                </SelectInput>
-              </FieldLabel>
-              <FieldLabel label="Grupo (opcional)">
-                <TextInput value={groupName} onChange={(e) => setGroupName(e.target.value)} />
-              </FieldLabel>
+              <FloatingInput
+                icon={Cpu}
+                label="Nombre operativo del dispositivo"
+                value={deviceName}
+                onChange={(e) => setDeviceName(e.target.value)}
+                required
+                maxLength={120}
+              />
+              <FloatingSelect
+                label="Categoría"
+                value={category}
+                onChange={(e) =>
+                  setCategory(e.target.value as 'Switch' | 'Gps' | 'LevelTelemetry' | 'Other')
+                }
+              >
+                <option value="Switch">Switch / Relé</option>
+                <option value="Gps">GPS / Posición</option>
+                <option value="LevelTelemetry">Telemetría de nivel</option>
+                <option value="Other">Otro</option>
+              </FloatingSelect>
+              <FloatingInput
+                label="Grupo (opcional)"
+                value={groupName}
+                onChange={(e) => setGroupName(e.target.value)}
+              />
 
               <div className="flex items-center justify-between gap-2 pt-1">
                 <Button
@@ -466,13 +468,6 @@ export const BleProvisioningModal: React.FC<BleProvisioningModalProps> = ({
 /* ========================================================================== */
 /* Helpers                                                                    */
 /* ========================================================================== */
-
-const FieldLabel: React.FC<{ label: string; children: React.ReactNode }> = ({ label, children }) => (
-  <label className="flex flex-col gap-1.5">
-    <span className="text-xs font-medium text-[var(--iot-ink-secondary)]">{label}</span>
-    {children}
-  </label>
-);
 
 const StepProgress: React.FC<{ step: Step }> = ({ step }) => {
   const steps: { key: Step[]; label: string }[] = [

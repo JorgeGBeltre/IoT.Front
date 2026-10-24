@@ -374,18 +374,26 @@ export const DEVICE_CATALOG: DeviceTypeOption[] = [
   }
 ];
 
-interface DeviceTypeSelectProps {
+export interface DeviceTypeSelectProps {
   value: string;
   onChange: (selected: DeviceTypeOption) => void;
   className?: string;
   showWrench?: boolean;
+  label?: string;
+  required?: boolean;
+  error?: string;
+  helperText?: string;
 }
 
 export const DeviceTypeSelect: React.FC<DeviceTypeSelectProps> = ({
   value,
   onChange,
   className,
-  showWrench = false
+  showWrench = false,
+  label,
+  required = false,
+  error,
+  helperText
 }) => {
   const [isOpen, setIsOpen] = useState(false);
   const [search, setSearch] = useState('');
@@ -423,26 +431,41 @@ export const DeviceTypeSelect: React.FC<DeviceTypeSelectProps> = ({
 
   return (
     <div className={cn('relative w-full text-left', className)} ref={dropdownRef}>
-      {/* Campo Select con diseño exacto del screenshot */}
+      {/* Campo Select con diseño exacto del screenshot y soporte para Floating Label */}
       <div
         onClick={() => setIsOpen(!isOpen)}
         className={cn(
-          'relative flex h-10 w-full cursor-pointer items-center justify-between rounded-md border bg-[var(--iot-surface-1)] px-3 text-xs transition-all select-none',
+          'relative flex w-full cursor-pointer items-center justify-between rounded-lg border bg-[var(--iot-surface-2)] px-3.5 text-xs transition-all select-none',
+          label ? 'h-12' : 'h-10',
           isOpen
-            ? 'border-[#3157D5] ring-2 ring-[#3157D5]/20 shadow-sm'
-            : 'border-[var(--iot-surface-border)] hover:border-[#3157D5]'
+            ? 'border-[var(--iot-accent-500)] ring-2 ring-[var(--iot-accent-500)]/15 bg-[var(--iot-surface-1)] shadow-sm'
+            : error
+            ? 'border-[var(--iot-danger)] ring-1 ring-[var(--iot-danger)]/20'
+            : 'border-[var(--iot-surface-border)] hover:border-[var(--iot-surface-border-strong)]'
         )}
       >
-        <span className="font-medium text-[var(--iot-ink-primary)] truncate">
-          {selectedOption.model}
-        </span>
-        <div className="flex items-center gap-1.5 text-[var(--iot-ink-tertiary)]">
+        <div className="flex flex-col flex-1 min-w-0 justify-center">
+          {label && (
+            <span className="pointer-events-none text-[10px] font-semibold text-[var(--iot-ink-secondary)] transition-colors select-none truncate">
+              {label} {required && <span className="text-[var(--iot-danger)]">*</span>}
+            </span>
+          )}
+          <span className={cn('font-medium text-[var(--iot-ink-primary)] truncate', label ? 'text-xs mt-0.5' : 'text-xs')}>
+            {selectedOption.model}
+          </span>
+        </div>
+        <div className="flex items-center gap-1.5 text-[var(--iot-ink-tertiary)] shrink-0 ml-2">
           {showWrench && <Wrench className="h-3.5 w-3.5 text-[var(--iot-ink-tertiary)]" />}
           <ChevronDown
-            className={cn('h-4 w-4 transition-transform duration-200', isOpen && 'rotate-180 text-[#3157D5]')}
+            className={cn('h-4 w-4 transition-transform duration-200', isOpen && 'rotate-180 text-[var(--iot-accent-500)]')}
           />
         </div>
       </div>
+      {error ? (
+        <span className="text-[10px] text-[var(--iot-danger)] pl-1 mt-0.5 block">{error}</span>
+      ) : helperText ? (
+        <span className="text-[10px] text-[var(--iot-ink-tertiary)] pl-1 mt-0.5 block">{helperText}</span>
+      ) : null}
 
       {/* Menú Desplegable con grupos indentados exactos a los screenshots 1 & 2 */}
       {isOpen && (

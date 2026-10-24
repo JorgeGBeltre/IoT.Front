@@ -43,7 +43,6 @@ import { TelemetryDrawer } from '../components/TelemetryDrawer';
 import { BleProvisioningModal } from '../components/BleProvisioningModal';
 import { DeviceCredentialsModal } from '../components/DeviceCredentialsModal';
 import { RegisterDeviceModal } from '../components/RegisterDeviceModal';
-import { HttpTcpProvisioningModal } from '../components/HttpTcpProvisioningModal';
 import { NotificationDrawer } from '../components/NotificationDrawer';
 import { ThemeToggle } from '../components/ui/theme-toggle';
 import { Breadcrumbs, BreadcrumbItem, cn } from '../shared/ui';
@@ -78,8 +77,6 @@ export const RootLayout: React.FC = () => {
     toggleSidebar,
     isBleModalOpen,
     setBleModalOpen,
-    isHttpTcpModalOpen,
-    setHttpTcpModalOpen,
     isCredentialsModalOpen,
     setCredentialsModalOpen,
     isRegisterDeviceModalOpen,
@@ -534,12 +531,6 @@ export const RootLayout: React.FC = () => {
           onClose={() => setBleModalOpen(false)}
           currentTenantId={currentTenantId}
           onDeviceProvisioned={() => setBleModalOpen(false)}
-        />
-      )}
-      {isHttpTcpModalOpen && (
-        <HttpTcpProvisioningModal
-          isOpen={isHttpTcpModalOpen}
-          onClose={() => setHttpTcpModalOpen(false)}
         />
       )}
       {isCredentialsModalOpen && devices.length > 0 && (

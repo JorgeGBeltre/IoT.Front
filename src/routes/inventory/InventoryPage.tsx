@@ -54,8 +54,7 @@ export const InventoryPage: React.FC = () => {
     openTelemetryDrawer,
     setCredentialsModalOpen,
     setRegisterDeviceModalOpen,
-    setBleModalOpen,
-    setHttpTcpModalOpen
+    setBleModalOpen
   } = useUiStore();
 
   const [searchTerm, setSearchTerm] = useState('');
@@ -293,16 +292,6 @@ export const InventoryPage: React.FC = () => {
               title="Aprovisionamiento Bluetooth BLE para ESP32"
             >
               Vincular BLE
-            </Button>
-
-            <Button
-              variant="secondary"
-              size="sm"
-              icon={Radio}
-              onClick={() => setHttpTcpModalOpen(true)}
-              title="Aprovisionamiento especializado de rastreadores GPS por protocolo TCP y dispositivos HTTP"
-            >
-              Aprovisionar HTTP / TCP
             </Button>
 
             <Button

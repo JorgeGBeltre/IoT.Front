@@ -2,22 +2,21 @@ import React, { useState } from 'react';
 import {
   X,
   Navigation,
-  Globe,
+  AlertCircle,
+  Loader2,
+  Check,
   Server,
-  Lock,
   Phone,
+  Lock,
   User,
   Building,
   RotateCcw,
-  Download,
-  AlertCircle,
-  Loader2,
-  Check
+  Download
 } from 'lucide-react';
 import { useAuthStore } from '../shared/store/authStore';
 import { useDeviceStore } from '../shared/store/deviceStore';
 import { api } from '../services/api';
-import { Button, cn } from '../shared/ui';
+import { Button, FloatingInput, FloatingSelect, cn } from '../shared/ui';
 import { DeviceTypeSelect, DEVICE_CATALOG, DeviceTypeOption } from './DeviceTypeSelect';
 import type { Device } from '../types';
 
@@ -39,7 +38,8 @@ const UNIT_TYPES = [
 ];
 
 /**
- * C3. Formulario Profesional de Registro de Rastreador GPS / Unidad Vehicular (Referencia Fligo / Wialon)
+ * Formulario Profesional de Registro de Rastreador GPS / Unidad Vehicular
+ * Con Floating Labels en todos los campos, detección dinámica de Host y validación numérica de IMEI.
  */
 export const RegisterDeviceModal: React.FC<RegisterDeviceModalProps> = ({
   isOpen,
@@ -51,10 +51,10 @@ export const RegisterDeviceModal: React.FC<RegisterDeviceModalProps> = ({
 
   const currentTenant = tenants.find((t) => t.id === currentTenantId);
 
-  // Form Fields principales (Idénticos a la Imagen 4 de referencia)
+  // Form Fields principales con Floating Labels
   const [name, setName] = useState('');
   const [unitType, setUnitType] = useState(UNIT_TYPES[0]);
-  const [selectedDevice, setSelectedDevice] = useState<DeviceTypeOption>(DEVICE_CATALOG[1]); // Seeworld R11 por defecto
+  const [selectedDevice, setSelectedDevice] = useState<DeviceTypeOption>(DEVICE_CATALOG[0]);
   const [uniqueId, setUniqueId] = useState(''); // IMEI numérico obligatorio
   const [phoneNumber, setPhoneNumber] = useState('');
   const [password, setPassword] = useState('123456');
@@ -76,8 +76,16 @@ export const RegisterDeviceModal: React.FC<RegisterDeviceModalProps> = ({
 
   if (!isOpen) return null;
 
-  // Servidor asignado automáticamente según el protocolo del rastreador seleccionado
-  const serverHost = 'us.gpsgsm.org';
+  // Detección dinámica del host real del servidor (no hardcoded a terceros como gpsgsm)
+  const getGatewayHost = () => {
+    if (import.meta.env.VITE_GATEWAY_HOST) return import.meta.env.VITE_GATEWAY_HOST;
+    if (typeof window !== 'undefined' && window.location.hostname) {
+      return window.location.hostname;
+    }
+    return 'localhost';
+  };
+
+  const serverHost = getGatewayHost();
   const serverAddress = `${serverHost}:${selectedDevice.defaultPort}`;
 
   // Manejo de entrada numérica estricta para el IMEI
@@ -92,7 +100,7 @@ export const RegisterDeviceModal: React.FC<RegisterDeviceModalProps> = ({
       return;
     }
     if (!uniqueId || uniqueId.length < 10) {
-      setErrorMsg('El campo "Unique ID: *" (IMEI) es obligatorio y debe ser numérico (10 a 15 dígitos).');
+      setErrorMsg('El campo "Unique ID: *" (IMEI) es obligatorio y debe contener entre 10 y 15 dígitos numéricos.');
       return;
     }
 
@@ -135,12 +143,12 @@ export const RegisterDeviceModal: React.FC<RegisterDeviceModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      <div className="fixed inset-0 bg-black/50 backdrop-blur-sm" onClick={onClose} />
-      <div className="relative w-full max-w-2xl rounded-xl border border-[var(--iot-surface-border)] bg-[var(--iot-surface-1)] shadow-2xl overflow-hidden text-xs">
+      <div className="fixed inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
+      <div className="relative w-full max-w-2xl rounded-2xl border border-[var(--iot-surface-border)] bg-[var(--iot-surface-1)] shadow-2xl overflow-hidden text-xs">
         {/* Header Modal */}
         <div className="flex items-center justify-between border-b border-[var(--iot-surface-border)] px-6 py-3.5 bg-[var(--iot-surface-0)]">
-          <div className="flex items-center gap-2">
-            <div className="flex h-7 w-7 items-center justify-center rounded-md bg-[var(--iot-primary)] text-white">
+          <div className="flex items-center gap-2.5">
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--iot-primary)] text-white shadow-sm">
               <Navigation className="h-4 w-4" />
             </div>
             <div>
@@ -148,19 +156,19 @@ export const RegisterDeviceModal: React.FC<RegisterDeviceModalProps> = ({
                 Propiedades de la unidad / Registrar Rastreador GPS
               </h3>
               <p className="text-[11px] text-[var(--iot-ink-secondary)]">
-                Configuración del dispositivo satelital, IMEI y parámetros telemáticos
+                Configuración del dispositivo satelital, IMEI y enlace con el gateway
               </p>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="text-[var(--iot-ink-tertiary)] hover:text-[var(--iot-ink-primary)] transition-colors"
+            className="text-[var(--iot-ink-tertiary)] hover:text-[var(--iot-ink-primary)] transition-colors p-1 rounded-md"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
-        {/* Form Body - Idéntico a la Imagen 4 */}
+        {/* Form Body con Floating Labels */}
         <div className="max-h-[75vh] overflow-y-auto p-6 space-y-4">
           {errorMsg && (
             <div className="flex items-center gap-2 rounded-lg border border-[var(--iot-danger)]/30 bg-[var(--iot-danger-soft)] p-2.5 text-xs text-[var(--iot-danger)]">
@@ -169,289 +177,237 @@ export const RegisterDeviceModal: React.FC<RegisterDeviceModalProps> = ({
             </div>
           )}
 
-          {/* Bloque Superior de Parámetros */}
-          <div className="space-y-3">
-            {/* Name: * */}
-            <div className="grid grid-cols-1 sm:grid-cols-4 items-center gap-2">
-              <label className="sm:text-right font-medium text-[var(--iot-ink-primary)]">
-                Name: <span className="text-red-500 font-bold">*</span>
-              </label>
-              <div className="sm:col-span-3">
-                <input
-                  type="text"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  placeholder="Ej: Camión Cisterna 04 / Honda CRV 2024"
-                  className={cn(
-                    'h-9 w-full rounded border px-3 text-xs text-[var(--iot-ink-primary)] bg-[var(--iot-surface-1)] transition-colors focus:outline-none',
-                    !name.trim()
-                      ? 'border-red-400 focus:border-red-500 ring-1 ring-red-400/20'
-                      : 'border-[var(--iot-surface-border)] focus:border-[#3157D5]'
-                  )}
-                  autoFocus
-                />
-              </div>
+          {/* Bloque Superior de Parámetros con Floating Labels */}
+          <div className="space-y-3.5">
+            {/* Name: * (Floating Label full width) */}
+            <div>
+              <FloatingInput
+                label="Name"
+                required
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="Ej: Camión Cisterna 04 / Honda CRV 2024"
+                error={!name.trim() && errorMsg ? 'El campo "Name: *" es obligatorio' : undefined}
+                autoFocus
+              />
             </div>
 
-            {/* Unit type */}
-            <div className="grid grid-cols-1 sm:grid-cols-4 items-center gap-2">
-              <label className="sm:text-right font-medium text-[var(--iot-ink-secondary)]">
-                Unit type:
-              </label>
-              <div className="sm:col-span-3">
-                <select
-                  value={unitType}
-                  onChange={(e) => setUnitType(e.target.value)}
-                  className="h-9 w-full rounded border border-[var(--iot-surface-border)] bg-[var(--iot-surface-1)] px-3 text-xs text-[var(--iot-ink-primary)] focus:border-[#3157D5] focus:outline-none"
-                >
-                  {UNIT_TYPES.map((t) => (
-                    <option key={t} value={t}>
-                      {t}
-                    </option>
-                  ))}
-                </select>
-              </div>
+            {/* Grid 2 columnas: Unit type & Device type */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <FloatingSelect
+                label="Unit type"
+                value={unitType}
+                onChange={(e) => setUnitType(e.target.value)}
+              >
+                {UNIT_TYPES.map((t) => (
+                  <option key={t} value={t}>
+                    {t}
+                  </option>
+                ))}
+              </FloatingSelect>
+
+              <DeviceTypeSelect
+                label="Device type"
+                required
+                value={selectedDevice.id}
+                onChange={setSelectedDevice}
+                showWrench={true}
+              />
             </div>
 
-            {/* Device type: * (Dropdown con selector agrupado de rastreadores) */}
-            <div className="grid grid-cols-1 sm:grid-cols-4 items-center gap-2">
-              <label className="sm:text-right font-medium text-[var(--iot-ink-primary)]">
-                Device type: <span className="text-red-500 font-bold">*</span>
-              </label>
-              <div className="sm:col-span-3">
-                <DeviceTypeSelect
-                  value={selectedDevice.id}
-                  onChange={setSelectedDevice}
-                  showWrench={true}
-                />
-              </div>
+            {/* Grid 2 columnas: Server address & Unique ID (IMEI) */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <FloatingInput
+                label="Server address"
+                value={serverAddress}
+                readOnly
+                actionButton={
+                  <span
+                    title={`Puerto TCP: ${selectedDevice.defaultPort}`}
+                    className="flex h-7 px-2.5 items-center justify-center rounded border border-[var(--iot-surface-border)] bg-[var(--iot-surface-1)] text-[10px] font-bold text-[var(--iot-accent-500)] iot-mono shadow-xs"
+                  >
+                    IP :{selectedDevice.defaultPort}
+                  </span>
+                }
+                helperText={`Gateway asignado en el host ${serverHost}`}
+              />
+
+              <FloatingInput
+                label="Unique ID (IMEI)"
+                required
+                inputMode="numeric"
+                pattern="[0-9]*"
+                value={uniqueId}
+                onChange={handleImeiChange}
+                placeholder="351969562721598"
+                error={
+                  (!uniqueId || uniqueId.length < 10) && errorMsg
+                    ? 'IMEI numérico obligatorio (10 a 15 dígitos)'
+                    : undefined
+                }
+                helperText="Identificador numérico exclusivo del hardware (10-15 dígitos)"
+                className="iot-mono font-semibold"
+              />
             </div>
 
-            {/* Server address */}
-            <div className="grid grid-cols-1 sm:grid-cols-4 items-center gap-2">
-              <label className="sm:text-right font-medium text-[var(--iot-ink-secondary)]">
-                Server address:
-              </label>
-              <div className="sm:col-span-3 flex items-center gap-2">
-                <input
-                  type="text"
-                  readOnly
-                  value={serverAddress}
-                  className="h-9 flex-1 rounded border border-[var(--iot-surface-border)] bg-[var(--iot-surface-2)] px-3 iot-mono text-xs text-[var(--iot-ink-primary)] select-all"
-                />
-                <span
-                  title="IP del Gateway TCP"
-                  className="flex h-9 w-9 items-center justify-center rounded border border-[var(--iot-surface-border)] bg-[var(--iot-surface-2)] text-[10px] font-bold text-[var(--iot-ink-secondary)]"
-                >
-                  IP
-                </span>
-              </div>
+            {/* Grid 2 columnas: Phone number & Password */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <FloatingInput
+                icon={Phone}
+                label="Phone number"
+                value={phoneNumber}
+                onChange={(e) => setPhoneNumber(e.target.value)}
+                placeholder="+1 (809) 555-0192"
+                helperText="Número SIM instalado para recepción de comandos SMS/APN"
+              />
+
+              <FloatingInput
+                icon={Lock}
+                label="Password"
+                type="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="123456"
+                helperText="Clave de acceso al rastreador (default: 123456)"
+              />
             </div>
 
-            {/* Unique ID: * (IMEI estrictamente numérico) */}
-            <div className="grid grid-cols-1 sm:grid-cols-4 items-center gap-2">
-              <label className="sm:text-right font-medium text-[var(--iot-ink-primary)]">
-                Unique ID: <span className="text-red-500 font-bold">*</span>
-              </label>
-              <div className="sm:col-span-3">
-                <input
-                  type="text"
-                  inputMode="numeric"
-                  pattern="[0-9]*"
-                  value={uniqueId}
-                  onChange={handleImeiChange}
-                  placeholder="351969562721598 (IMEI de 15 dígitos numéricos)"
-                  className={cn(
-                    'h-9 w-full rounded border px-3 iot-mono text-xs font-semibold text-[var(--iot-ink-primary)] bg-[var(--iot-surface-1)] transition-colors focus:outline-none',
-                    !uniqueId || uniqueId.length < 10
-                      ? 'border-red-400 focus:border-red-500 ring-1 ring-red-400/20'
-                      : 'border-[var(--iot-surface-border)] focus:border-[#3157D5]'
-                  )}
-                />
-                <span className="text-[10px] text-[var(--iot-ink-tertiary)] mt-0.5 block">
-                  Identificador de hardware único (IMEI). Solo valores numéricos sin letras ni guiones.
-                </span>
-              </div>
-            </div>
+            {/* Grid 2 columnas: Creator & Account */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <FloatingInput
+                icon={User}
+                label="Creator"
+                value={user?.fullName || user?.username || 'Jorge Beltre'}
+                disabled
+                readOnly
+              />
 
-            {/* Phone number */}
-            <div className="grid grid-cols-1 sm:grid-cols-4 items-center gap-2">
-              <label className="sm:text-right font-medium text-[var(--iot-ink-secondary)]">
-                Phone number:
-              </label>
-              <div className="sm:col-span-3">
-                <input
-                  type="text"
-                  value={phoneNumber}
-                  onChange={(e) => setPhoneNumber(e.target.value)}
-                  placeholder="+1 (809) 555-0192 (SIM del GPS para comandos SMS)"
-                  className="h-9 w-full rounded border border-[var(--iot-surface-border)] bg-[var(--iot-surface-1)] px-3 text-xs text-[var(--iot-ink-primary)] focus:border-[#3157D5] focus:outline-none"
-                />
-              </div>
-            </div>
-
-            {/* Password */}
-            <div className="grid grid-cols-1 sm:grid-cols-4 items-center gap-2">
-              <label className="sm:text-right font-medium text-[var(--iot-ink-secondary)]">
-                Password:
-              </label>
-              <div className="sm:col-span-3">
-                <input
-                  type="text"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="123456"
-                  className="h-9 w-full rounded border border-[var(--iot-surface-border)] bg-[var(--iot-surface-1)] px-3 text-xs text-[var(--iot-ink-primary)] focus:border-[#3157D5] focus:outline-none"
-                />
-              </div>
-            </div>
-
-            {/* Creator */}
-            <div className="grid grid-cols-1 sm:grid-cols-4 items-center gap-2">
-              <label className="sm:text-right font-medium text-[var(--iot-ink-secondary)]">
-                Creator:
-              </label>
-              <div className="sm:col-span-3">
-                <input
-                  type="text"
-                  readOnly
-                  value={user?.fullName || user?.username || 'Jorge Beltre'}
-                  className="h-9 w-full rounded border border-[var(--iot-surface-border)] bg-[var(--iot-surface-2)] px-3 text-xs text-[var(--iot-ink-secondary)]"
-                />
-              </div>
-            </div>
-
-            {/* Account */}
-            <div className="grid grid-cols-1 sm:grid-cols-4 items-center gap-2">
-              <label className="sm:text-right font-medium text-[var(--iot-ink-secondary)]">
-                Account:
-              </label>
-              <div className="sm:col-span-3">
-                <input
-                  type="text"
-                  readOnly
-                  value={currentTenant?.name || 'LABORATORIO / DESARROLLO'}
-                  className="h-9 w-full rounded border border-[var(--iot-surface-border)] bg-[var(--iot-surface-2)] px-3 text-xs text-[var(--iot-ink-secondary)] uppercase font-medium"
-                />
-              </div>
+              <FloatingInput
+                icon={Building}
+                label="Account"
+                value={currentTenant?.name || 'LABORATORIO / DESARROLLO'}
+                disabled
+                readOnly
+              />
             </div>
           </div>
 
           {/* Línea Divisoria */}
           <div className="border-t border-[var(--iot-surface-border)] pt-4" />
 
-          {/* Sección de Contadores Operativos (Mileage, Engine hours, GPRS traffic) */}
+          {/* Sección de Contadores Operativos (Mileage, Engine hours, GPRS traffic) con Floating Labels */}
           <div className="space-y-3">
+            <h4 className="text-[11px] font-bold uppercase tracking-wider text-[var(--iot-ink-secondary)]">
+              Contadores y Odometría
+            </h4>
+
             {/* Mileage counter */}
-            <div className="grid grid-cols-1 sm:grid-cols-12 items-center gap-2">
-              <label className="sm:col-span-3 sm:text-right font-medium text-[var(--iot-ink-secondary)]">
-                Mileage counter:
-              </label>
-              <div className="sm:col-span-3">
-                <select
+            <div className="grid grid-cols-1 sm:grid-cols-12 items-center gap-2.5">
+              <div className="sm:col-span-5">
+                <FloatingSelect
+                  label="Mileage counter"
                   value={mileageSource}
                   onChange={(e) => setMileageSource(e.target.value)}
-                  className="h-8 w-full rounded border border-[var(--iot-surface-border)] bg-[var(--iot-surface-1)] px-2 text-xs text-[var(--iot-ink-primary)]"
                 >
                   <option value="GPS">GPS</option>
                   <option value="Mileage sensor">Mileage sensor</option>
                   <option value="Relative odometer">Relative odometer</option>
-                </select>
+                </FloatingSelect>
               </div>
-              <div className="sm:col-span-6 flex items-center gap-2">
-                <span className="text-[11px] text-[var(--iot-ink-secondary)] whitespace-nowrap">
-                  Current value: <span className="text-red-500 font-bold">*</span>
-                </span>
-                <input
+
+              <div className="sm:col-span-4">
+                <FloatingInput
+                  label="Current value (km)"
+                  required
                   type="number"
                   value={mileageValue}
                   onChange={(e) => setMileageValue(e.target.value)}
-                  className="h-8 w-20 rounded border border-[var(--iot-surface-border)] bg-[var(--iot-surface-1)] px-2 text-xs iot-mono"
+                  className="iot-mono font-semibold"
                 />
-                <span className="text-xs text-[var(--iot-ink-tertiary)]">km</span>
-                <label className="flex items-center gap-1 text-xs cursor-pointer ml-2">
+              </div>
+
+              <div className="sm:col-span-3 flex items-center justify-end sm:justify-start">
+                <label className="flex items-center gap-2 text-xs cursor-pointer select-none py-2 px-2.5 rounded-lg border border-[var(--iot-surface-border)] bg-[var(--iot-surface-2)] hover:bg-[var(--iot-surface-1)] transition-colors w-full sm:w-auto">
                   <input
                     type="checkbox"
                     checked={mileageAuto}
                     onChange={(e) => setMileageAuto(e.target.checked)}
-                    className="rounded text-[var(--iot-primary)]"
+                    className="rounded text-[var(--iot-primary)] focus:ring-[var(--iot-accent-500)]"
                   />
-                  <span>Auto</span>
+                  <span className="font-medium text-[var(--iot-ink-primary)]">Auto</span>
                 </label>
               </div>
             </div>
 
             {/* Engine hours counter */}
-            <div className="grid grid-cols-1 sm:grid-cols-12 items-center gap-2">
-              <label className="sm:col-span-3 sm:text-right font-medium text-[var(--iot-ink-secondary)]">
-                Engine hours counter:
-              </label>
-              <div className="sm:col-span-3">
-                <select
+            <div className="grid grid-cols-1 sm:grid-cols-12 items-center gap-2.5">
+              <div className="sm:col-span-5">
+                <FloatingSelect
+                  label="Engine hours counter"
                   value={engineHoursSource}
                   onChange={(e) => setEngineHoursSource(e.target.value)}
-                  className="h-8 w-full rounded border border-[var(--iot-surface-border)] bg-[var(--iot-surface-1)] px-2 text-xs text-[var(--iot-ink-primary)]"
                 >
                   <option value="Engine ignition sensor">Engine ignition sensor</option>
                   <option value="Relative engine hours">Relative engine hours</option>
-                </select>
+                </FloatingSelect>
               </div>
-              <div className="sm:col-span-6 flex items-center gap-2">
-                <span className="text-[11px] text-[var(--iot-ink-secondary)] whitespace-nowrap">
-                  Current value: <span className="text-red-500 font-bold">*</span>
-                </span>
-                <input
+
+              <div className="sm:col-span-4">
+                <FloatingInput
+                  label="Current value (h)"
+                  required
                   type="number"
                   value={engineHoursValue}
                   onChange={(e) => setEngineHoursValue(e.target.value)}
-                  className="h-8 w-20 rounded border border-[var(--iot-surface-border)] bg-[var(--iot-surface-1)] px-2 text-xs iot-mono"
+                  className="iot-mono font-semibold"
                 />
-                <span className="text-xs text-[var(--iot-ink-tertiary)]">h</span>
-                <label className="flex items-center gap-1 text-xs cursor-pointer ml-2">
+              </div>
+
+              <div className="sm:col-span-3 flex items-center justify-end sm:justify-start">
+                <label className="flex items-center gap-2 text-xs cursor-pointer select-none py-2 px-2.5 rounded-lg border border-[var(--iot-surface-border)] bg-[var(--iot-surface-2)] hover:bg-[var(--iot-surface-1)] transition-colors w-full sm:w-auto">
                   <input
                     type="checkbox"
                     checked={engineHoursAuto}
                     onChange={(e) => setEngineHoursAuto(e.target.checked)}
-                    className="rounded text-[var(--iot-primary)]"
+                    className="rounded text-[var(--iot-primary)] focus:ring-[var(--iot-accent-500)]"
                   />
-                  <span>Auto</span>
+                  <span className="font-medium text-[var(--iot-ink-primary)]">Auto</span>
                 </label>
               </div>
             </div>
 
             {/* GPRS traffic counter */}
-            <div className="grid grid-cols-1 sm:grid-cols-12 items-center gap-2">
-              <label className="sm:col-span-3 sm:text-right font-medium text-[var(--iot-ink-secondary)]">
-                GPRS traffic counter:
-              </label>
-              <div className="sm:col-span-3">
-                <button
+            <div className="grid grid-cols-1 sm:grid-cols-12 items-center gap-2.5">
+              <div className="sm:col-span-5">
+                <Button
                   type="button"
+                  variant="secondary"
+                  className="w-full h-12 justify-center text-xs"
                   onClick={() => setTrafficValue('0')}
-                  className="h-8 w-full rounded border border-[var(--iot-surface-border)] bg-[var(--iot-surface-2)] px-2 text-xs text-[var(--iot-ink-primary)] hover:bg-[var(--iot-surface-border)]/50 transition-colors"
                 >
                   Reset counter
-                </button>
+                </Button>
               </div>
-              <div className="sm:col-span-6 flex items-center gap-2">
-                <span className="text-[11px] text-[var(--iot-ink-secondary)] whitespace-nowrap">
-                  Current value:
-                </span>
-                <input
+
+              <div className="sm:col-span-4">
+                <FloatingInput
+                  label="Current value (KB)"
                   type="number"
                   value={trafficValue}
                   onChange={(e) => setTrafficValue(e.target.value)}
-                  className="h-8 w-20 rounded border border-[var(--iot-surface-border)] bg-[var(--iot-surface-1)] px-2 text-xs iot-mono"
+                  className="iot-mono font-semibold"
                 />
-                <span className="text-xs text-[var(--iot-ink-tertiary)]">KB</span>
-                <label className="flex items-center gap-1 text-xs cursor-pointer ml-2">
+              </div>
+
+              <div className="sm:col-span-3 flex items-center justify-end sm:justify-start">
+                <label className="flex items-center gap-2 text-xs cursor-pointer select-none py-2 px-2.5 rounded-lg border border-[var(--iot-surface-border)] bg-[var(--iot-surface-2)] hover:bg-[var(--iot-surface-1)] transition-colors w-full sm:w-auto">
                   <input
                     type="checkbox"
                     checked={trafficAuto}
                     onChange={(e) => setTrafficAuto(e.target.checked)}
-                    className="rounded text-[var(--iot-primary)]"
+                    className="rounded text-[var(--iot-primary)] focus:ring-[var(--iot-accent-500)]"
                   />
-                  <span>Auto</span>
+                  <span className="font-medium text-[var(--iot-ink-primary)]">Auto</span>
                 </label>
               </div>
             </div>
@@ -464,12 +420,14 @@ export const RegisterDeviceModal: React.FC<RegisterDeviceModalProps> = ({
             <Button
               variant="secondary"
               size="sm"
+              icon={RotateCcw}
               onClick={() => {
                 setName('');
                 setUniqueId('');
                 setMileageValue('0');
                 setEngineHoursValue('0');
                 setTrafficValue('0');
+                setErrorMsg(null);
               }}
             >
               Restore properties
@@ -477,8 +435,13 @@ export const RegisterDeviceModal: React.FC<RegisterDeviceModalProps> = ({
             <Button
               variant="secondary"
               size="sm"
+              icon={Download}
               onClick={() => {
-                const data = JSON.stringify({ name, uniqueId, model: selectedDevice.model, serverAddress }, null, 2);
+                const data = JSON.stringify(
+                  { name, uniqueId, model: selectedDevice.model, serverAddress },
+                  null,
+                  2
+                );
                 const blob = new Blob([data], { type: 'application/json' });
                 const url = URL.createObjectURL(blob);
                 const a = document.createElement('a');
