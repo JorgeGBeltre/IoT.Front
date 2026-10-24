@@ -642,6 +642,141 @@ export const TextArea: React.FC<TextAreaProps> = ({ className, ...rest }) => (
 );
 
 /* ========================================================================== */
+/* Switch (Toggle Interactivo — Estilo Sonoff / eWeLink)                      */
+/* ========================================================================== */
+export interface SwitchProps {
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+  disabled?: boolean;
+  size?: 'sm' | 'md' | 'lg';
+  label?: string;
+  description?: string;
+  loading?: boolean;
+}
+
+export const Switch: React.FC<SwitchProps> = ({
+  checked,
+  onChange,
+  disabled = false,
+  size = 'md',
+  label,
+  description,
+  loading = false
+}) => {
+  const sizeStyles = {
+    sm: { track: 'w-7 h-4 p-0.5', thumb: 'h-3 w-3', translate: 'translate-x-3' },
+    md: { track: 'w-10 h-6 p-0.5', thumb: 'h-5 w-5', translate: 'translate-x-4' },
+    lg: { track: 'w-13 h-7 p-1', thumb: 'h-5 w-5', translate: 'translate-x-6' }
+  };
+
+  const currentSize = sizeStyles[size];
+
+  return (
+    <label
+      className={cn(
+        'inline-flex items-center gap-2.5 select-none',
+        disabled || loading ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'
+      )}
+    >
+      <button
+        type="button"
+        role="switch"
+        aria-checked={checked}
+        disabled={disabled || loading}
+        onClick={(e) => {
+          e.preventDefault();
+          if (!disabled && !loading) {
+            onChange(!checked);
+          }
+        }}
+        className={cn(
+          'relative inline-flex flex-shrink-0 rounded-full transition-colors duration-200 ease-in-out focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--iot-primary)] focus-visible:ring-offset-2',
+          currentSize.track,
+          checked
+            ? 'bg-[var(--iot-primary)]'
+            : 'bg-[var(--iot-surface-border)]'
+        )}
+      >
+        <span
+          className={cn(
+            'pointer-events-none inline-block rounded-full bg-white shadow-sm ring-0 transition duration-200 ease-in-out flex items-center justify-center',
+            currentSize.thumb,
+            checked ? currentSize.translate : 'translate-x-0'
+          )}
+        >
+          {loading && (
+            <Loader2 className="h-2.5 w-2.5 animate-spin text-[var(--iot-primary)]" />
+          )}
+        </span>
+      </button>
+
+      {(label || description) && (
+        <div className="flex flex-col leading-tight">
+          {label && (
+            <span className="text-xs font-medium text-[var(--iot-ink-primary)]">
+              {label}
+            </span>
+          )}
+          {description && (
+            <span className="text-[10px] text-[var(--iot-ink-tertiary)]">
+              {description}
+            </span>
+          )}
+        </div>
+      )}
+    </label>
+  );
+};
+
+/* ========================================================================== */
+/* Breadcrumbs                                                                */
+/* ========================================================================== */
+export interface BreadcrumbItem {
+  label: string;
+  href?: string;
+  icon?: React.ComponentType<{ className?: string }>;
+}
+
+export interface BreadcrumbsProps {
+  items: BreadcrumbItem[];
+  className?: string;
+}
+
+export const Breadcrumbs: React.FC<BreadcrumbsProps> = ({ items, className }) => (
+  <nav aria-label="Breadcrumb" className={cn('flex items-center gap-1.5 text-xs', className)}>
+    {items.map((item, index) => {
+      const isLast = index === items.length - 1;
+      const Icon = item.icon;
+
+      return (
+        <React.Fragment key={index}>
+          {index > 0 && (
+            <span className="text-[var(--iot-ink-tertiary)] select-none">/</span>
+          )}
+          <div
+            className={cn(
+              'flex items-center gap-1 font-medium transition-colors',
+              isLast
+                ? 'text-[var(--iot-ink-primary)] font-semibold'
+                : 'text-[var(--iot-ink-secondary)] hover:text-[var(--iot-ink-primary)]'
+            )}
+          >
+            {Icon && <Icon className="h-3.5 w-3.5 text-[var(--iot-ink-tertiary)]" />}
+            {item.href && !isLast ? (
+              <a href={item.href} className="hover:underline">
+                {item.label}
+              </a>
+            ) : (
+              <span>{item.label}</span>
+            )}
+          </div>
+        </React.Fragment>
+      );
+    })}
+  </nav>
+);
+
+/* ========================================================================== */
 /* Skeleton                                                                   */
 /* ========================================================================== */
 export const Skeleton: React.FC<{ className?: string }> = ({ className }) => (
@@ -652,5 +787,7 @@ export const Skeleton: React.FC<{ className?: string }> = ({ className }) => (
     )}
   />
 );
+
+
 
 

@@ -5,9 +5,8 @@ import { ThemeProvider } from './shared/theme/theme-provider';
 import { useAuthStore } from './shared/store/authStore';
 
 /**
- * Guard de rutas: exige sesión válida (token no vencido, ver authStore). Sin ella
- * redirige a /login (preservando el destino). Al recargar con el token persistido la
- * sesión sobrevive; si expiró o no hay token, se cae limpiamente al login.
+ * Guard de rutas: exige sesión válida (token no vencido).
+ * Sin sesión redirige a /login (preservando el destino).
  */
 const RequireAuth: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
@@ -20,9 +19,6 @@ const RequireAuth: React.FC<{ children: React.ReactNode }> = ({ children }) => {
 
 /* ========================================================================== */
 /* Lazy-loaded routes                                                         */
-/* --------------------------------------------------------------------------- */
-/* Cada import() crea un chunk independiente.                                  */
-/* En /login el usuario NO descarga map-vendor (~540 KB gzip) ni realtime.    */
 /* ========================================================================== */
 const RootLayout = lazy(() =>
   import('./routes/_layout').then((m) => ({ default: m.RootLayout }))
@@ -30,6 +26,8 @@ const RootLayout = lazy(() =>
 const LoginPage = lazy(() =>
   import('./routes/auth/LoginPage').then((m) => ({ default: m.LoginPage }))
 );
+
+// 14 Módulos Canónicos (UI.md §4)
 const DashboardPage = lazy(() =>
   import('./routes/dashboard/DashboardPage').then((m) => ({ default: m.DashboardPage }))
 );
@@ -39,9 +37,44 @@ const InventoryPage = lazy(() =>
 const DeviceDetailPage = lazy(() =>
   import('./routes/devices/DeviceDetailPage').then((m) => ({ default: m.DeviceDetailPage }))
 );
+const MonitoringPage = lazy(() =>
+  import('./routes/monitoring/MonitoringPage').then((m) => ({ default: m.MonitoringPage }))
+);
+const FleetPage = lazy(() =>
+  import('./routes/fleet/FleetPage').then((m) => ({ default: m.FleetPage }))
+);
+const MapsPage = lazy(() =>
+  import('./routes/maps/MapsPage').then((m) => ({ default: m.MapsPage }))
+);
+const AutomationsPage = lazy(() =>
+  import('./routes/automations/AutomationsPage').then((m) => ({ default: m.AutomationsPage }))
+);
+const AlertsPage = lazy(() =>
+  import('./routes/alerts/AlertsPage').then((m) => ({ default: m.AlertsPage }))
+);
 const TelemetryPage = lazy(() =>
   import('./routes/telemetry/TelemetryPage').then((m) => ({ default: m.TelemetryPage }))
 );
+const GroupsPage = lazy(() =>
+  import('./routes/groups/GroupsPage').then((m) => ({ default: m.GroupsPage }))
+);
+const IntegrationsPage = lazy(() =>
+  import('./routes/integrations/IntegrationsPage').then((m) => ({ default: m.IntegrationsPage }))
+);
+const FirmwarePage = lazy(() =>
+  import('./routes/firmware/FirmwarePage').then((m) => ({ default: m.FirmwarePage }))
+);
+const ReportsPage = lazy(() =>
+  import('./routes/reports/ReportsPage').then((m) => ({ default: m.ReportsPage }))
+);
+const UsersPage = lazy(() =>
+  import('./routes/users/UsersPage').then((m) => ({ default: m.UsersPage }))
+);
+const SettingsPage = lazy(() =>
+  import('./routes/settings/SettingsPage').then((m) => ({ default: m.SettingsPage }))
+);
+
+// Vistas complementarias
 const CommandsPage = lazy(() =>
   import('./routes/commands/CommandsPage').then((m) => ({ default: m.CommandsPage }))
 );
@@ -60,14 +93,8 @@ const HistoryPage = lazy(() =>
 const DiagnosticsPage = lazy(() =>
   import('./routes/diagnostics/DiagnosticsPage').then((m) => ({ default: m.DiagnosticsPage }))
 );
-const UsersPage = lazy(() =>
-  import('./routes/users/UsersPage').then((m) => ({ default: m.UsersPage }))
-);
 const AuditPage = lazy(() =>
   import('./routes/audit/AuditPage').then((m) => ({ default: m.AuditPage }))
-);
-const SettingsPage = lazy(() =>
-  import('./routes/settings/SettingsPage').then((m) => ({ default: m.SettingsPage }))
 );
 
 /* ========================================================================== */
@@ -84,8 +111,8 @@ const RouteLoadingFallback: React.FC<{ fullScreen?: boolean }> = ({ fullScreen }
     aria-live="polite"
   >
     <div className="flex items-center gap-2.5 text-sm text-[var(--iot-ink-secondary)]">
-      <Loader2 className="h-4 w-4 animate-spin text-[var(--iot-accent-500)]" />
-      <span>Cargando…</span>
+      <Loader2 className="h-4 w-4 animate-spin text-[var(--iot-primary)]" />
+      <span>Cargando interfaz…</span>
     </div>
   </div>
 );
@@ -95,7 +122,7 @@ const withSuspense = (node: React.ReactNode) => (
 );
 
 /* ========================================================================== */
-/* App                                                                        */
+/* App Router                                                                 */
 /* ========================================================================== */
 export const App: React.FC = () => {
   return (
@@ -103,28 +130,49 @@ export const App: React.FC = () => {
       <BrowserRouter>
         <Suspense fallback={<RouteLoadingFallback fullScreen />}>
           <Routes>
-            {/* Public auth route */}
+            {/* Ruta pública de autenticación */}
             <Route path="/login" element={<LoginPage />} />
 
-            {/* Protected dashboard shell (requiere sesión válida) */}
-            <Route path="/" element={<RequireAuth><RootLayout /></RequireAuth>}>
+            {/* Shell protegido (requiere sesión válida) */}
+            <Route
+              path="/"
+              element={
+                <RequireAuth>
+                  <RootLayout />
+                </RequireAuth>
+              }
+            >
               <Route index element={<Navigate to="/dashboard" replace />} />
+
+              {/* 14 Módulos canónicos */}
               <Route path="dashboard" element={withSuspense(<DashboardPage />)} />
-              <Route path="inventory" element={withSuspense(<InventoryPage />)} />
+              <Route path="devices" element={withSuspense(<InventoryPage />)} />
+              <Route path="inventory" element={<Navigate to="/devices" replace />} />
               <Route path="devices/:id" element={withSuspense(<DeviceDetailPage />)} />
+              <Route path="monitoring" element={withSuspense(<MonitoringPage />)} />
+              <Route path="fleet" element={withSuspense(<FleetPage />)} />
+              <Route path="maps" element={withSuspense(<MapsPage />)} />
+              <Route path="automations" element={withSuspense(<AutomationsPage />)} />
+              <Route path="alerts" element={withSuspense(<AlertsPage />)} />
               <Route path="telemetry" element={withSuspense(<TelemetryPage />)} />
+              <Route path="groups" element={withSuspense(<GroupsPage />)} />
+              <Route path="integrations" element={withSuspense(<IntegrationsPage />)} />
+              <Route path="firmware" element={withSuspense(<FirmwarePage />)} />
+              <Route path="reports" element={withSuspense(<ReportsPage />)} />
+              <Route path="users" element={withSuspense(<UsersPage />)} />
+              <Route path="settings" element={withSuspense(<SettingsPage />)} />
+
+              {/* Vistas técnicas complementarias */}
               <Route path="commands" element={withSuspense(<CommandsPage />)} />
               <Route path="events" element={withSuspense(<EventsPage />)} />
               <Route path="profiles" element={withSuspense(<ProfilesPage />)} />
               <Route path="brokers" element={withSuspense(<BrokersPage />)} />
               <Route path="history" element={withSuspense(<HistoryPage />)} />
               <Route path="diagnostics" element={withSuspense(<DiagnosticsPage />)} />
-              <Route path="users" element={withSuspense(<UsersPage />)} />
               <Route path="audit" element={withSuspense(<AuditPage />)} />
-              <Route path="settings" element={withSuspense(<SettingsPage />)} />
             </Route>
 
-            {/* Fallback */}
+            {/* Fallback general */}
             <Route path="*" element={<Navigate to="/dashboard" replace />} />
           </Routes>
         </Suspense>

@@ -3,8 +3,9 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 /* ============================================================================
-   DESIGN TOKENS — Sobrio, profesional, modo claro y modo oscuro
-   Patrón de referencia: Ecf.Front (Modo Claro, Oscuro y Según el Sistema)
+   DESIGN TOKENS — PLATAFORMA IoT MULTIPROTOCOLO (UI.md §3)
+   Inspiración: Fligo SaaS visual + Ergonomía Sonoff/eWeLink
+   Paleta: Azul Petróleo (#3157D5), Navy (#17233D), Cálidos Neutros y Semánticos
    ============================================================================ */
 
 /* ----------------------------------------------------------------------------
@@ -12,23 +13,57 @@
    ---------------------------------------------------------------------------- */
 :root,
 html.light {
-  --iot-surface-0: #f8fafc;        /* slate-50 — fondo de la app */
-  --iot-surface-1: #ffffff;        /* blanco puro — paneles y sidebar */
-  --iot-surface-2: #f1f5f9;        /* slate-100 — subpaneles, inputs, kpis */
-  --iot-surface-3: #e2e8f0;        /* slate-200 — hover states */
-  --iot-surface-border: #e2e8f0;   /* slate-200 — bordes limpios */
+  /* Paleta Base — UI.md §3 */
+  --iot-primary: #3157d5;          /* Botones principales, enlaces y acciones */
+  --iot-primary-hover: #2747b5;    /* Hover y estados activos */
+  --iot-primary-soft: #eaf0ff;     /* Fondos seleccionados y elementos destacados */
+  --iot-navy: #17233d;             /* Sidebar, títulos y elementos de alto contraste */
+  --iot-navy-hover: #10192c;
+  --iot-navy-soft: #233458;
 
-  --iot-ink-primary: #0f172a;      /* slate-900 — texto principal alta legibilidad */
-  --iot-ink-secondary: #475569;    /* slate-600 — texto secundario */
-  --iot-ink-tertiary: #94a3b8;     /* slate-400 — labels, timestamps */
-  --iot-ink-disabled: #cbd5e1;     /* slate-300 — deshabilitados */
+  --iot-background: #f5f7fa;       /* Fondo general de la aplicación */
+  --iot-surface: #ffffff;          /* Tarjetas, formularios y paneles */
+  --iot-surface-secondary: #eef2f7;/* Fondos secundarios, subpaneles y kpis */
+  --iot-surface-hover: #e2e8f0;    /* Hover states */
+  --iot-border: #e0e6ef;           /* Bordes y separadores sutiles */
 
-  --iot-accent-500: #2563eb;       /* azul vibrante accesible */
-  --iot-accent-300: #3b82f6;
+  /* Mapeo de compatibilidad interna */
+  --iot-surface-0: var(--iot-background);
+  --iot-surface-1: var(--iot-surface);
+  --iot-surface-2: var(--iot-surface-secondary);
+  --iot-surface-3: var(--iot-surface-hover);
+  --iot-surface-border: var(--iot-border);
 
-  --iot-success: #16a34a;          /* verde semántico */
-  --iot-warning: #d97706;          /* ámbar */
-  --iot-danger: #dc2626;           /* rojo */
+  /* Tipografía y Textos */
+  --iot-text-primary: #202b3c;     /* Texto principal alta legibilidad */
+  --iot-text-secondary: #697586;   /* Descripciones y metadatos */
+  --iot-text-tertiary: #9aa4b2;    /* Labels, timestamps */
+  --iot-text-disabled: #cbd5e1;    /* Elementos deshabilitados */
+
+  --iot-ink-primary: var(--iot-text-primary);
+  --iot-ink-secondary: var(--iot-text-secondary);
+  --iot-ink-tertiary: var(--iot-text-tertiary);
+  --iot-ink-disabled: var(--iot-text-disabled);
+
+  /* Acentos para utilidades */
+  --iot-accent-500: var(--iot-primary);
+  --iot-accent-300: #5c7df7;
+
+  /* Colores Semánticos Operativos — UI.md §3 */
+  --iot-success: #16845b;          /* Dispositivos conectados y operaciones exitosas */
+  --iot-success-soft: #e6f6ee;     /* Fondos de estado correcto */
+  --iot-warning: #b7791f;          /* Advertencias y estados degradados */
+  --iot-warning-soft: #fff4d6;     /* Fondos de advertencia */
+  --iot-danger: #d64545;           /* Errores, alertas críticas y acciones destructivas */
+  --iot-danger-soft: #fdecec;      /* Fondos de error */
+  --iot-info: #168aad;             /* Información y estados informativos */
+  --iot-info-soft: #e7f6fa;
+
+  /* Radios de borde consistentes */
+  --radius-card: 14px;
+  --radius-input: 10px;
+  --radius-button: 10px;
+  --radius-badge: 6px;
 
   color-scheme: light;
 }
@@ -37,23 +72,46 @@ html.light {
    MODO OSCURO (Cuando html tiene la clase .dark)
    ---------------------------------------------------------------------------- */
 html.dark {
-  --iot-surface-0: #080c14;        /* fondo app azul marino noche */
-  --iot-surface-1: #0d1420;        /* paneles elevados */
-  --iot-surface-2: #141c2b;        /* cards, inputs */
-  --iot-surface-3: #1b2535;        /* hover elevado */
-  --iot-surface-border: #1e2a3d;   /* bordes oscuros sutiles */
+  --iot-background: #0b111e;
+  --iot-surface: #121a2a;
+  --iot-surface-secondary: #192438;
+  --iot-surface-hover: #212f48;
+  --iot-border: #24334c;
 
-  --iot-ink-primary: #e6ebf4;      /* texto blanco suave */
-  --iot-ink-secondary: #96a3b8;    /* texto secundario */
-  --iot-ink-tertiary: #5f6d85;     /* labels oscuros */
-  --iot-ink-disabled: #3a4559;     /* deshabilitado */
+  --iot-surface-0: var(--iot-background);
+  --iot-surface-1: var(--iot-surface);
+  --iot-surface-2: var(--iot-surface-secondary);
+  --iot-surface-3: var(--iot-surface-hover);
+  --iot-surface-border: var(--iot-border);
 
-  --iot-accent-500: #3b6fe0;       /* azul acento */
-  --iot-accent-300: #7ea3ef;
+  --iot-navy: #080d17;
+  --iot-navy-hover: #0f1726;
+  --iot-navy-soft: #1b273e;
 
-  --iot-success: #3ba57a;
-  --iot-warning: #c08a2e;
-  --iot-danger: #c25555;
+  --iot-primary: #446df6;
+  --iot-primary-hover: #3157d5;
+  --iot-primary-soft: #18274a;
+  --iot-accent-500: var(--iot-primary);
+  --iot-accent-300: #7394fa;
+
+  --iot-text-primary: #e9eef7;
+  --iot-text-secondary: #9aa7ba;
+  --iot-text-tertiary: #67768c;
+  --iot-text-disabled: #424f64;
+
+  --iot-ink-primary: var(--iot-text-primary);
+  --iot-ink-secondary: var(--iot-text-secondary);
+  --iot-ink-tertiary: var(--iot-text-tertiary);
+  --iot-ink-disabled: var(--iot-text-disabled);
+
+  --iot-success: #27b07d;
+  --iot-success-soft: #0e291f;
+  --iot-warning: #dca339;
+  --iot-warning-soft: #2e220d;
+  --iot-danger: #e25d5d;
+  --iot-danger-soft: #321616;
+  --iot-info: #22b2df;
+  --iot-info-soft: #102633;
 
   color-scheme: dark;
 }
@@ -71,6 +129,12 @@ html.dark {
   --color-surface-3: var(--iot-surface-3);
   --color-surface-border: var(--iot-surface-border);
 
+  /* Primary & Navy */
+  --color-primary: var(--iot-primary);
+  --color-primary-hover: var(--iot-primary-hover);
+  --color-primary-soft: var(--iot-primary-soft);
+  --color-navy: var(--iot-navy);
+
   /* Text */
   --color-ink-primary: var(--iot-ink-primary);
   --color-ink-secondary: var(--iot-ink-secondary);
@@ -83,14 +147,19 @@ html.dark {
 
   /* Semantic */
   --color-success: var(--iot-success);
+  --color-success-soft: var(--iot-success-soft);
   --color-warning: var(--iot-warning);
+  --color-warning-soft: var(--iot-warning-soft);
   --color-danger: var(--iot-danger);
+  --color-danger-soft: var(--iot-danger-soft);
+  --color-info: var(--iot-info);
+  --color-info-soft: var(--iot-info-soft);
 
   /* Radii */
-  --radius-sm: 4px;
-  --radius-md: 6px;
-  --radius-lg: 10px;
-  --radius-xl: 14px;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 18px;
 }
 
 /* Reset base */
@@ -118,10 +187,10 @@ body {
   transition: background-color 0.2s ease, color 0.2s ease;
 }
 
-/* Scrollbar adaptativo */
+/* Scrollbar sutil Fligo-style */
 *::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+  width: 7px;
+  height: 7px;
 }
 *::-webkit-scrollbar-track {
   background: transparent;
@@ -134,13 +203,13 @@ body {
   background: var(--iot-ink-tertiary);
 }
 
-/* Focus visible accesible */
+/* Focus visible accesible con acento Primary */
 :focus-visible {
-  outline: 2px solid var(--iot-accent-500);
+  outline: 2px solid var(--iot-primary);
   outline-offset: 2px;
 }
 
-/* Identificadores monoespaciados */
+/* Identificadores monoespaciados técnicos (IMEI, ChipId, Tópicos) */
 .iot-mono {
   font-family: var(--font-mono);
   font-variant-ligatures: none;

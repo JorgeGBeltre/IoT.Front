@@ -1,24 +1,34 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Outlet, NavLink, useNavigate, useLocation } from 'react-router-dom';
 import {
   LayoutDashboard,
   Cpu,
   Activity,
-  Terminal,
+  Navigation,
+  Map,
+  Workflow,
   Bell,
-  FileCode,
+  LineChart,
+  FolderTree,
   Network,
-  History,
-  ShieldCheck,
+  HardDriveDownload,
+  FileSpreadsheet,
   Users,
   Settings,
   LogOut,
   ChevronLeft,
   ChevronRight,
-  Radio,
+  ChevronDown,
   Layers,
   Wifi,
-  WifiOff
+  WifiOff,
+  Search,
+  Plus,
+  HelpCircle,
+  Menu,
+  X,
+  Building2,
+  Check
 } from 'lucide-react';
 import { useAuthStore } from '../shared/store/authStore';
 import { useUiStore } from '../shared/store/uiStore';
@@ -31,28 +41,33 @@ import { BleProvisioningModal } from '../components/BleProvisioningModal';
 import { DeviceCredentialsModal } from '../components/DeviceCredentialsModal';
 import { RegisterDeviceModal } from '../components/RegisterDeviceModal';
 import { ThemeToggle } from '../components/ui/theme-toggle';
-import { cn } from '../shared/ui';
+import { Breadcrumbs, BreadcrumbItem, cn } from '../shared/ui';
 
+/* ========================================================================== */
+/* 14 MÓDULOS DEL MENÚ PRINCIPAL (UI.md §4)                                   */
+/* ========================================================================== */
 const navItems = [
-  { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
-  { to: '/inventory', label: 'Dispositivos', icon: Cpu },
-  { to: '/telemetry', label: 'Telemetría', icon: Activity },
-  { to: '/commands', label: 'Comandos', icon: Terminal },
-  { to: '/events', label: 'Eventos', icon: Bell },
-  { to: '/history', label: 'Historial', icon: History },
-  { to: '/profiles', label: 'Perfiles', icon: FileCode },
-  { to: '/brokers', label: 'Brokers', icon: Network },
-  { to: '/diagnostics', label: 'Diagnóstico', icon: Radio },
-  { to: '/users', label: 'Usuarios', icon: Users },
-  { to: '/audit', label: 'Auditoría', icon: ShieldCheck },
-  { to: '/settings', label: 'Configuración', icon: Settings }
+  { to: '/dashboard', label: 'Overview', icon: LayoutDashboard },
+  { to: '/devices', label: 'Devices', icon: Cpu },
+  { to: '/monitoring', label: 'Live Monitoring', icon: Activity },
+  { to: '/fleet', label: 'GPS & Fleet', icon: Navigation },
+  { to: '/maps', label: 'Maps', icon: Map },
+  { to: '/automations', label: 'Automations', icon: Workflow },
+  { to: '/alerts', label: 'Alerts & Events', icon: Bell },
+  { to: '/telemetry', label: 'Telemetry', icon: LineChart },
+  { to: '/groups', label: 'Device Groups', icon: FolderTree },
+  { to: '/integrations', label: 'Integrations', icon: Network },
+  { to: '/firmware', label: 'Firmware & OTA', icon: HardDriveDownload },
+  { to: '/reports', label: 'Reports', icon: FileSpreadsheet },
+  { to: '/users', label: 'Users & Access', icon: Users },
+  { to: '/settings', label: 'Settings', icon: Settings }
 ];
 
 export const RootLayout: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
 
-  const { user, currentTenantId, tenants, setTenants, logout } = useAuthStore();
+  const { user, currentTenantId, tenants, setTenants, setTenantId, logout } = useAuthStore();
   const {
     sidebarCollapsed,
     toggleSidebar,
@@ -67,11 +82,14 @@ export const RootLayout: React.FC = () => {
     selectedDeviceIdForDrawer
   } = useUiStore();
 
-
   const { isConnected } = useRealtimeStore();
   const { devices, setDevices, selectDevice, selectedDeviceId } = useDeviceStore();
 
-  // Cargar tenants permitidos al usuario (del backend, no hardcoded)
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [tenantDropdownOpen, setTenantDropdownOpen] = useState(false);
+  const [userMenuOpen, setUserMenuOpen] = useState(false);
+
+  // Cargar tenants autorizados
   useEffect(() => {
     let isMounted = true;
     if (tenants.length === 0) {
@@ -84,7 +102,7 @@ export const RootLayout: React.FC = () => {
     };
   }, []);
 
-  // Cargar dispositivos
+  // Cargar dispositivos del tenant activo
   useEffect(() => {
     let isMounted = true;
     if (!currentTenantId) return;
@@ -99,54 +117,87 @@ export const RootLayout: React.FC = () => {
     };
   }, [currentTenantId]);
 
+  // Cerrar menús al cambiar de ruta
+  useEffect(() => {
+    setMobileMenuOpen(false);
+    setTenantDropdownOpen(false);
+    setUserMenuOpen(false);
+  }, [location.pathname]);
+
   const currentTenant = tenants.find((t) => t.id === currentTenantId);
   const userInitial =
     user?.fullName?.charAt(0).toUpperCase() ??
     user?.email?.charAt(0).toUpperCase() ??
     user?.username?.charAt(0).toUpperCase() ??
-    '?';
+    'U';
 
   const handleLogout = () => {
     logout();
     navigate('/login');
   };
 
+  // Generar breadcrumbs dinámicos
+  const getBreadcrumbs = (): BreadcrumbItem[] => {
+    const path = location.pathname;
+    const currentNav = navItems.find((n) => path.startsWith(n.to));
+
+    const crumbs: BreadcrumbItem[] = [
+      { label: currentTenant?.name || 'Organización', href: '/dashboard' }
+    ];
+
+    if (currentNav) {
+      crumbs.push({ label: currentNav.label, href: currentNav.to, icon: currentNav.icon });
+    } else if (path.startsWith('/inventory')) {
+      crumbs.push({ label: 'Devices', href: '/devices', icon: Cpu });
+    } else if (path.startsWith('/audit')) {
+      crumbs.push({ label: 'Auditoría', href: '/audit' });
+    } else if (path.startsWith('/diagnostics')) {
+      crumbs.push({ label: 'Diagnóstico', href: '/diagnostics' });
+    } else {
+      crumbs.push({ label: 'Detalle' });
+    }
+
+    return crumbs;
+  };
+
   return (
     <div className="flex h-screen w-screen overflow-hidden bg-[var(--iot-surface-0)] text-[var(--iot-ink-primary)]">
       {/* ================================================================== */}
-      {/* SIDEBAR                                                            */}
+      {/* SIDEBAR DESKTOP                                                    */}
       {/* ================================================================== */}
       <aside
         className={cn(
-          'flex flex-col border-r border-[var(--iot-surface-border)] bg-[var(--iot-surface-1)] transition-[width] duration-200',
+          'hidden flex-col border-r border-[var(--iot-surface-border)] bg-[var(--iot-surface-1)] transition-[width] duration-200 md:flex z-20',
           sidebarCollapsed ? 'w-16' : 'w-60'
         )}
       >
-        {/* Brand */}
+        {/* Brand Header */}
         <div className="flex h-14 items-center justify-between border-b border-[var(--iot-surface-border)] px-3">
           <div className="flex items-center gap-2.5 overflow-hidden">
-            <div className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-md border border-[var(--iot-surface-border)] bg-[var(--iot-surface-2)] text-[var(--iot-accent-300)]">
+            <div className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg border border-[var(--iot-surface-border)] bg-[var(--iot-primary)] text-white shadow-sm">
               <Layers className="h-4 w-4" />
             </div>
             {!sidebarCollapsed && (
               <div className="flex min-w-0 flex-col leading-tight">
-                <span className="truncate text-sm font-semibold text-[var(--iot-ink-primary)]">IoT Platform</span>
+                <span className="truncate text-sm font-semibold tracking-tight text-[var(--iot-ink-primary)]">
+                  IoT Nexus
+                </span>
                 <span className="truncate text-[10px] uppercase tracking-wider text-[var(--iot-ink-tertiary)]">
-                  Device Management
+                  Enterprise IoT & GPS
                 </span>
               </div>
             )}
           </div>
           <button
             onClick={toggleSidebar}
-            className="flex h-6 w-6 items-center justify-center rounded text-[var(--iot-ink-tertiary)] hover:bg-[var(--iot-surface-2)] hover:text-[var(--iot-ink-primary)]"
-            title={sidebarCollapsed ? 'Expandir' : 'Colapsar'}
+            className="flex h-6 w-6 items-center justify-center rounded text-[var(--iot-ink-tertiary)] hover:bg-[var(--iot-surface-2)] hover:text-[var(--iot-ink-primary)] transition-colors"
+            title={sidebarCollapsed ? 'Expandir menú' : 'Colapsar menú'}
           >
             {sidebarCollapsed ? <ChevronRight className="h-3.5 w-3.5" /> : <ChevronLeft className="h-3.5 w-3.5" />}
           </button>
         </div>
 
-        {/* Nav */}
+        {/* 14 Main Navigation Links */}
         <nav className="flex-1 overflow-y-auto px-2 py-3">
           <ul className="space-y-0.5">
             {navItems.map((item) => {
@@ -159,10 +210,10 @@ export const RootLayout: React.FC = () => {
                     title={sidebarCollapsed ? item.label : undefined}
                     className={({ isActive }) =>
                       cn(
-                        'group flex items-center gap-2.5 rounded-md px-2.5 py-2 text-[13px] transition-colors',
+                        'group flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13px] font-medium transition-colors',
                         isActive
-                          ? 'bg-[var(--iot-surface-2)] text-[var(--iot-ink-primary)]'
-                          : 'text-[var(--iot-ink-secondary)] hover:bg-[var(--iot-surface-2)]/70 hover:text-[var(--iot-ink-primary)]'
+                          ? 'bg-[var(--iot-primary-soft)] text-[var(--iot-primary)] font-semibold'
+                          : 'text-[var(--iot-ink-secondary)] hover:bg-[var(--iot-surface-2)] hover:text-[var(--iot-ink-primary)]'
                       )
                     }
                   >
@@ -175,12 +226,12 @@ export const RootLayout: React.FC = () => {
           </ul>
         </nav>
 
-        {/* Footer */}
+        {/* Sidebar Footer */}
         <div className="border-t border-[var(--iot-surface-border)] p-2">
           <button
             onClick={handleLogout}
             className={cn(
-              'flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-[13px] text-[var(--iot-ink-secondary)] hover:bg-[var(--iot-surface-2)] hover:text-[var(--iot-ink-primary)]',
+              'flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13px] text-[var(--iot-ink-secondary)] hover:bg-[var(--iot-surface-2)] hover:text-[var(--iot-danger)] transition-colors',
               sidebarCollapsed && 'justify-center'
             )}
             title="Cerrar sesión"
@@ -192,70 +243,241 @@ export const RootLayout: React.FC = () => {
       </aside>
 
       {/* ================================================================== */}
-      {/* MAIN                                                               */}
+      {/* MOBILE DRAWER BACKDROP & SIDEBAR                                   */}
+      {/* ================================================================== */}
+      {mobileMenuOpen && (
+        <div className="fixed inset-0 z-50 flex md:hidden">
+          <div
+            className="fixed inset-0 bg-black/40 backdrop-blur-sm"
+            onClick={() => setMobileMenuOpen(false)}
+          />
+          <div className="relative flex w-72 flex-col bg-[var(--iot-surface-1)] shadow-xl border-r border-[var(--iot-surface-border)]">
+            <div className="flex h-14 items-center justify-between border-b border-[var(--iot-surface-border)] px-4">
+              <div className="flex items-center gap-2.5">
+                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--iot-primary)] text-white">
+                  <Layers className="h-4 w-4" />
+                </div>
+                <span className="font-semibold text-sm">IoT Nexus</span>
+              </div>
+              <button
+                onClick={() => setMobileMenuOpen(false)}
+                className="p-1 text-[var(--iot-ink-secondary)]"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            <nav className="flex-1 overflow-y-auto px-3 py-4">
+              <ul className="space-y-1">
+                {navItems.map((item) => {
+                  const Icon = item.icon;
+                  return (
+                    <li key={item.to}>
+                      <NavLink
+                        to={item.to}
+                        onClick={() => setMobileMenuOpen(false)}
+                        className={({ isActive }) =>
+                          cn(
+                            'flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors',
+                            isActive
+                              ? 'bg-[var(--iot-primary-soft)] text-[var(--iot-primary)]'
+                              : 'text-[var(--iot-ink-secondary)] hover:bg-[var(--iot-surface-2)]'
+                          )
+                        }
+                      >
+                        <Icon className="h-4 w-4" />
+                        <span>{item.label}</span>
+                      </NavLink>
+                    </li>
+                  );
+                })}
+              </ul>
+            </nav>
+            <div className="border-t border-[var(--iot-surface-border)] p-3">
+              <button
+                onClick={handleLogout}
+                className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-[var(--iot-danger)] hover:bg-[var(--iot-surface-2)]"
+              >
+                <LogOut className="h-4 w-4" />
+                <span>Cerrar sesión</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ================================================================== */}
+      {/* MAIN CONTENT AREA                                                  */}
       {/* ================================================================== */}
       <div className="flex min-w-0 flex-1 flex-col">
-        {/* Topbar */}
-        <header className="flex h-14 flex-shrink-0 items-center justify-between border-b border-[var(--iot-surface-border)] bg-[var(--iot-surface-1)] px-6">
-          <div className="flex min-w-0 flex-col leading-tight">
-            <span className="truncate text-sm font-medium text-[var(--iot-ink-primary)]">
-              {currentTenant?.name ?? 'Sin tenant'}
-            </span>
-            <span className="truncate text-[11px] text-[var(--iot-ink-tertiary)]">
-              {devices.length} {devices.length === 1 ? 'dispositivo registrado' : 'dispositivos registrados'}
-              {currentTenant?.code && (
-                <>
-                  {' · '}
-                  <span className="iot-mono">{currentTenant.code}</span>
-                </>
-              )}
-            </span>
-          </div>
-
+        {/* ================================================================ */}
+        {/* TOPBAR INTERACTIVO (UI.md §4)                                     */}
+        {/* ================================================================ */}
+        <header className="flex h-14 flex-shrink-0 items-center justify-between border-b border-[var(--iot-surface-border)] bg-[var(--iot-surface-1)] px-4 sm:px-6 z-10">
           <div className="flex items-center gap-3">
-            {/* Theme toggle: Claro, Oscuro, Sistema (patrón Ecf.Front) */}
-            <ThemeToggle />
-
-            {/* Realtime indicator — honesto, sin pulsos neón */}
-            <div
-              className={cn(
-                'flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-[11px]',
-                isConnected
-                  ? 'border-[color:var(--iot-success)]/30 bg-[color:var(--iot-success)]/10 text-[var(--iot-success)]'
-                  : 'border-[color:var(--iot-warning)]/30 bg-[color:var(--iot-warning)]/10 text-[var(--iot-warning)]'
-              )}
-              title={isConnected ? 'Suscripción SignalR activa' : 'SignalR desconectado — datos en polling'}
+            {/* Mobile Hamburger Button */}
+            <button
+              onClick={() => setMobileMenuOpen(true)}
+              className="flex h-8 w-8 items-center justify-center rounded-md border border-[var(--iot-surface-border)] text-[var(--iot-ink-secondary)] md:hidden hover:bg-[var(--iot-surface-2)]"
             >
-              {isConnected ? <Wifi className="h-3 w-3" /> : <WifiOff className="h-3 w-3" />}
-              <span>{isConnected ? 'En vivo' : 'Reconectando'}</span>
+              <Menu className="h-4 w-4" />
+            </button>
+
+            {/* Breadcrumbs dinámicos */}
+            <div className="hidden sm:block">
+              <Breadcrumbs items={getBreadcrumbs()} />
             </div>
 
-            {/* User identity (desde claim JWT — no editable aquí) */}
-            <div className="flex items-center gap-2">
-              <div className="flex h-7 w-7 items-center justify-center rounded-full border border-[var(--iot-surface-border)] bg-[var(--iot-surface-2)] text-xs font-semibold text-[var(--iot-ink-primary)]">
-                {userInitial}
-              </div>
-              <div className="hidden flex-col leading-tight sm:flex">
-                <span className="text-xs font-medium text-[var(--iot-ink-primary)]">
-                  {user?.fullName ?? user?.username ?? user?.email ?? 'Sesión'}
+            {/* Selector de Tenant / Organización */}
+            <div className="relative">
+              <button
+                onClick={() => setTenantDropdownOpen(!tenantDropdownOpen)}
+                className="flex items-center gap-1.5 rounded-lg border border-[var(--iot-surface-border)] bg-[var(--iot-surface-2)] px-2.5 py-1.5 text-xs font-medium text-[var(--iot-ink-primary)] hover:border-[var(--iot-primary)] transition-colors"
+              >
+                <Building2 className="h-3.5 w-3.5 text-[var(--iot-primary)]" />
+                <span className="max-w-[130px] truncate sm:max-w-[180px]">
+                  {currentTenant?.name || 'Seleccionar Org'}
                 </span>
-                <span className="text-[10px] uppercase tracking-wide text-[var(--iot-ink-tertiary)]">
-                  {user?.role ?? '—'}
-                </span>
-              </div>
+                <ChevronDown className="h-3 w-3 text-[var(--iot-ink-tertiary)]" />
+              </button>
+
+              {tenantDropdownOpen && (
+                <div className="absolute left-0 mt-1 w-56 rounded-lg border border-[var(--iot-surface-border)] bg-[var(--iot-surface-1)] p-1 shadow-lg z-50">
+                  <div className="px-2 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-[var(--iot-ink-tertiary)]">
+                    Espacios de Trabajo
+                  </div>
+                  {tenants.map((t) => (
+                    <button
+                      key={t.id}
+                      onClick={() => {
+                        setTenantId(t.id);
+                        setTenantDropdownOpen(false);
+                      }}
+                      className={cn(
+                        'flex w-full items-center justify-between rounded-md px-2 py-1.5 text-left text-xs transition-colors',
+                        t.id === currentTenantId
+                          ? 'bg-[var(--iot-primary-soft)] text-[var(--iot-primary)] font-medium'
+                          : 'text-[var(--iot-ink-primary)] hover:bg-[var(--iot-surface-2)]'
+                      )}
+                    >
+                      <span className="truncate">{t.name}</span>
+                      {t.id === currentTenantId && <Check className="h-3.5 w-3.5 text-[var(--iot-primary)]" />}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Topbar Right Actions */}
+          <div className="flex items-center gap-2.5">
+            {/* Buscador global con atajo */}
+            <div className="relative hidden lg:block">
+              <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--iot-ink-tertiary)]" />
+              <input
+                type="text"
+                placeholder="Buscar dispositivo o activo... (⌘K)"
+                className="h-8 w-60 rounded-lg border border-[var(--iot-surface-border)] bg-[var(--iot-surface-2)] pl-8 pr-2.5 text-xs text-[var(--iot-ink-primary)] placeholder-[var(--iot-ink-tertiary)] focus:border-[var(--iot-primary)] focus:outline-none transition-colors"
+              />
+            </div>
+
+            {/* Quick Action: Registrar Dispositivo */}
+            <button
+              onClick={() => setRegisterDeviceModalOpen(true)}
+              className="flex items-center gap-1.5 rounded-lg bg-[var(--iot-primary)] px-3 py-1.5 text-xs font-semibold text-white shadow-sm hover:bg-[var(--iot-primary-hover)] transition-colors"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">Registrar</span>
+            </button>
+
+            {/* Indicador de conexión de la plataforma */}
+            <div
+              className={cn(
+                'flex items-center gap-1.5 rounded-lg border px-2 py-1 text-[11px] font-medium transition-colors',
+                isConnected
+                  ? 'border-[var(--iot-success)]/30 bg-[var(--iot-success-soft)] text-[var(--iot-success)]'
+                  : 'border-[var(--iot-warning)]/30 bg-[var(--iot-warning-soft)] text-[var(--iot-warning)]'
+              )}
+              title={isConnected ? 'SignalR conectado en tiempo real' : 'Reconectando con el broker...'}
+            >
+              {isConnected ? <Wifi className="h-3 w-3" /> : <WifiOff className="h-3 w-3" />}
+              <span className="hidden xl:inline">{isConnected ? 'En Vivo' : 'Reconectando'}</span>
+            </div>
+
+            {/* Theme Toggle (Claro / Oscuro) */}
+            <ThemeToggle />
+
+            {/* Botón Centro de Notificaciones */}
+            <button
+              onClick={() => navigate('/alerts')}
+              className="relative flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--iot-surface-border)] text-[var(--iot-ink-secondary)] hover:bg-[var(--iot-surface-2)] transition-colors"
+              title="Centro de alertas"
+            >
+              <Bell className="h-4 w-4" />
+              <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-[var(--iot-danger)] ring-2 ring-[var(--iot-surface-1)]" />
+            </button>
+
+            {/* Menú de Perfil de Usuario */}
+            <div className="relative">
+              <button
+                onClick={() => setUserMenuOpen(!userMenuOpen)}
+                className="flex items-center gap-2 rounded-lg border border-[var(--iot-surface-border)] p-1 hover:border-[var(--iot-primary)] transition-colors"
+              >
+                <div className="flex h-7 w-7 items-center justify-center rounded-md bg-[var(--iot-primary-soft)] text-xs font-bold text-[var(--iot-primary)]">
+                  {userInitial}
+                </div>
+                <div className="hidden flex-col text-left leading-tight sm:flex">
+                  <span className="max-w-[100px] truncate text-xs font-medium text-[var(--iot-ink-primary)]">
+                    {user?.fullName || user?.username || 'Usuario'}
+                  </span>
+                  <span className="text-[10px] text-[var(--iot-ink-tertiary)]">
+                    {user?.role || 'Admin'}
+                  </span>
+                </div>
+                <ChevronDown className="hidden h-3 w-3 text-[var(--iot-ink-tertiary)] sm:block" />
+              </button>
+
+              {userMenuOpen && (
+                <div className="absolute right-0 mt-1 w-48 rounded-lg border border-[var(--iot-surface-border)] bg-[var(--iot-surface-1)] p-1 shadow-lg z-50">
+                  <div className="border-b border-[var(--iot-surface-border)] px-3 py-2 text-xs">
+                    <p className="font-semibold text-[var(--iot-ink-primary)]">{user?.fullName || 'Usuario'}</p>
+                    <p className="truncate text-[10px] text-[var(--iot-ink-tertiary)]">{user?.email}</p>
+                  </div>
+                  <button
+                    onClick={() => {
+                      setUserMenuOpen(false);
+                      navigate('/settings');
+                    }}
+                    className="flex w-full items-center gap-2 rounded-md px-3 py-1.5 text-xs text-[var(--iot-ink-secondary)] hover:bg-[var(--iot-surface-2)]"
+                  >
+                    <Settings className="h-3.5 w-3.5" />
+                    <span>Configuración</span>
+                  </button>
+                  <button
+                    onClick={handleLogout}
+                    className="flex w-full items-center gap-2 rounded-md px-3 py-1.5 text-xs text-[var(--iot-danger)] hover:bg-[var(--iot-danger-soft)]"
+                  >
+                    <LogOut className="h-3.5 w-3.5" />
+                    <span>Cerrar sesión</span>
+                  </button>
+                </div>
+              )}
             </div>
           </div>
         </header>
 
-        {/* Content */}
+        {/* ================================================================ */}
+        {/* MAIN BODY ROUTE CONTAINER                                         */}
+        {/* ================================================================ */}
         <main className="flex-1 overflow-y-auto bg-[var(--iot-surface-0)]">
-          <div className="mx-auto max-w-[1400px] px-6 py-6">
+          <div className="mx-auto max-w-[1440px] px-4 py-6 sm:px-6">
             <Outlet />
           </div>
         </main>
       </div>
 
-      {/* Modales / Drawer globales */}
+      {/* ================================================================== */}
+      {/* GLOBAL MODALS & DRAWERS                                            */}
+      {/* ================================================================== */}
       {isRegisterDeviceModalOpen && (
         <RegisterDeviceModal
           isOpen={isRegisterDeviceModalOpen}
@@ -271,7 +493,6 @@ export const RootLayout: React.FC = () => {
         />
       )}
       {isCredentialsModalOpen && devices.length > 0 && (
-
         <DeviceCredentialsModal
           device={devices.find((d) => d.id === selectedDeviceIdForDrawer) || devices[0]}
           onClose={() => setCredentialsModalOpen(false)}
