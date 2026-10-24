@@ -6,6 +6,7 @@ interface UiState {
   activeCategory: string;
   searchQuery: string;
   isBleModalOpen: boolean;
+  isHttpTcpModalOpen: boolean;
   isCredentialsModalOpen: boolean;
   isRegisterDeviceModalOpen: boolean;
   isAuthModalOpen: boolean;
@@ -18,6 +19,7 @@ interface UiState {
   setActiveCategory: (cat: string) => void;
   setSearchQuery: (query: string) => void;
   setBleModalOpen: (open: boolean) => void;
+  setHttpTcpModalOpen: (open: boolean) => void;
   setCredentialsModalOpen: (open: boolean) => void;
   setRegisterDeviceModalOpen: (open: boolean) => void;
   setAuthModalOpen: (open: boolean) => void;
@@ -31,6 +33,7 @@ export const useUiStore = create<UiState>((set) => ({
   activeCategory: 'all',
   searchQuery: '',
   isBleModalOpen: false,
+  isHttpTcpModalOpen: false,
   isCredentialsModalOpen: false,
   isRegisterDeviceModalOpen: false,
   isAuthModalOpen: false,
@@ -43,6 +46,7 @@ export const useUiStore = create<UiState>((set) => ({
   setActiveCategory: (activeCategory) => set({ activeCategory }),
   setSearchQuery: (searchQuery) => set({ searchQuery }),
   setBleModalOpen: (isBleModalOpen) => set({ isBleModalOpen }),
+  setHttpTcpModalOpen: (isHttpTcpModalOpen) => set({ isHttpTcpModalOpen }),
   setCredentialsModalOpen: (isCredentialsModalOpen) => set({ isCredentialsModalOpen }),
   setRegisterDeviceModalOpen: (isRegisterDeviceModalOpen) => set({ isRegisterDeviceModalOpen }),
   setAuthModalOpen: (isAuthModalOpen) => set({ isAuthModalOpen }),

@@ -24,6 +24,7 @@ import { useAuthStore } from '../shared/store/authStore';
 import { useDeviceStore } from '../shared/store/deviceStore';
 import { api } from '../services/api';
 import { Button, TextInput, Badge, cn } from '../shared/ui';
+import { DeviceTypeSelect } from './DeviceTypeSelect';
 import type { Device } from '../types';
 
 interface RegisterDeviceModalProps {
@@ -194,39 +195,80 @@ export const RegisterDeviceModal: React.FC<RegisterDeviceModalProps> = ({
         <div className="min-h-[280px] py-2">
           {/* PASO 1: TIPO DE DISPOSITIVO */}
           {step === 1 && (
-            <div className="space-y-3">
-              <span className="text-xs font-semibold text-[var(--iot-ink-secondary)] uppercase tracking-wider">
-                Selecciona la categoría del equipo:
-              </span>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {DEVICE_TYPES.map((dt) => {
-                  const Icon = dt.icon;
-                  return (
-                    <div
-                      key={dt.id}
-                      onClick={() => {
-                        setDeviceCategory(dt.id);
-                        if (dt.id === 'relay') setModel('ESP32_RELAY_WIFI');
-                        if (dt.id === 'gps') setModel('Seeworld R12L-F');
-                        if (dt.id === 'sensor') setModel('ESP32_GLP_PRESSURE');
-                      }}
-                      className={cn(
-                        'flex cursor-pointer items-start gap-3 rounded-xl border p-3.5 transition-all',
-                        deviceCategory === dt.id
-                          ? 'border-[var(--iot-primary)] bg-[var(--iot-primary-soft)]/50 ring-1 ring-[var(--iot-primary)]'
-                          : 'border-[var(--iot-surface-border)] bg-[var(--iot-surface-2)] hover:border-[var(--iot-primary)]/40'
-                      )}
-                    >
-                      <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[var(--iot-surface-1)] text-[var(--iot-primary)] shadow-sm">
-                        <Icon className="h-4 w-4" />
+            <div className="space-y-4">
+              <div>
+                <DeviceTypeSelect
+                  value={model}
+                  onChange={(opt) => {
+                    setModel(opt.model);
+                    setManufacturer(opt.group);
+                    setDeviceCategory(opt.category);
+                    setName(opt.suggestedName);
+                    if (opt.transport === 'TCP') {
+                      setProtocol('tcp_gps');
+                      setBrokerPort(opt.defaultPort);
+                    } else if (opt.transport === 'HTTP') {
+                      setProtocol('http');
+                      setBrokerPort(opt.defaultPort);
+                    } else {
+                      setProtocol('mqtt5');
+                      setBrokerPort(opt.defaultPort);
+                    }
+                  }}
+                />
+              </div>
+
+              <div className="pt-2 border-t border-[var(--iot-surface-border)]">
+                <span className="text-[11px] font-semibold text-[var(--iot-ink-secondary)] uppercase tracking-wider block mb-2">
+                  O filtrar por categoría de hardware:
+                </span>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                  {DEVICE_TYPES.map((dt) => {
+                    const Icon = dt.icon;
+                    return (
+                      <div
+                        key={dt.id}
+                        onClick={() => {
+                          setDeviceCategory(dt.id);
+                          if (dt.id === 'relay') {
+                            setModel('Sonoff Dual R2/R3');
+                            setManufacturer('Sonoff / eWeLink');
+                            setName('Sonoff Dual R3 - 2 Canales');
+                            setProtocol('mqtt5');
+                            setBrokerPort(1883);
+                          } else if (dt.id === 'gps') {
+                            setModel('Seeworld R12L-F');
+                            setManufacturer('SEEWORLD');
+                            setName('Seeworld R12L-F - Vehicular');
+                            setProtocol('tcp_gps');
+                            setBrokerPort(5023);
+                          } else if (dt.id === 'sensor') {
+                            setModel('ESP32 GLP Sensor Node');
+                            setManufacturer('ESP32 / Industrial');
+                            setName('Sensor Tanque GLP #01');
+                            setProtocol('mqtt5');
+                            setBrokerPort(1883);
+                          } else {
+                            setModel('Generic HTTP Ingest Node');
+                            setManufacturer('HTTP / REST Webhook');
+                            setName('HTTP Dispositivo Ingesta');
+                            setProtocol('http');
+                            setBrokerPort(443);
+                          }
+                        }}
+                        className={cn(
+                          'flex flex-col items-center justify-center p-2.5 rounded-lg border cursor-pointer text-center transition-all',
+                          deviceCategory === dt.id
+                            ? 'border-[var(--iot-primary)] bg-[var(--iot-primary-soft)] text-[var(--iot-primary)] font-semibold'
+                            : 'border-[var(--iot-surface-border)] bg-[var(--iot-surface-2)] text-[var(--iot-ink-secondary)] hover:border-[var(--iot-primary)]/40'
+                        )}
+                      >
+                        <Icon className="h-4 w-4 mb-1" />
+                        <span className="text-[11px]">{dt.name}</span>
                       </div>
-                      <div>
-                        <h4 className="text-xs font-semibold text-[var(--iot-ink-primary)]">{dt.name}</h4>
-                        <p className="mt-0.5 text-[10px] text-[var(--iot-ink-secondary)]">{dt.desc}</p>
-                      </div>
-                    </div>
-                  );
-                })}
+                    );
+                  })}
+                </div>
               </div>
             </div>
           )}
