@@ -68,15 +68,13 @@ export const HttpTcpProvisioningModal: React.FC<HttpTcpProvisioningModalProps> =
       return `adminip123456 ${serverHost} ${serverPort}`;
     } else if (selectedProfile.protocol === 'iStartek') {
       return `1111,IP:${serverHost}:${serverPort}#`;
-    } else if (selectedProfile.transport === 'HTTP') {
-      return `POST https://${serverHost}:${serverPort}/api/v1/ingest/telemetry\nHeader: Authorization: Bearer <API_KEY>`;
     }
     return `CONNECT -> ${serverHost}:${serverPort} [${selectedProfile.transport}]`;
   };
 
   const handleProvision = async () => {
     if (!identifier.trim()) {
-      setErrorMsg(`Por favor ingresa el ${selectedProfile.idLabel}`);
+      setErrorMsg('Por favor ingresa el Unique ID / IMEI (15 dígitos)');
       return;
     }
 
@@ -183,12 +181,12 @@ export const HttpTcpProvisioningModal: React.FC<HttpTcpProvisioningModalProps> =
 
               <div>
                 <label className="font-medium text-[var(--iot-ink-secondary)] block mb-1">
-                  {selectedProfile.idLabel} <span className="text-red-500 font-bold">*</span>
+                  Unique ID / IMEI (15 dígitos) <span className="text-red-500 font-bold">*</span>
                 </label>
                 <TextInput
                   value={identifier}
-                  onChange={(e) => setIdentifier(e.target.value)}
-                  placeholder="Ej: 864501029384756"
+                  onChange={(e) => setIdentifier(e.target.value.replace(/\D/g, '').slice(0, 15))}
+                  placeholder="351969562721598"
                   className="iot-mono font-semibold"
                   autoFocus
                 />

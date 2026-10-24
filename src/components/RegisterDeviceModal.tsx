@@ -1,30 +1,24 @@
 import React, { useState } from 'react';
 import {
   X,
-  Radio,
-  CheckCircle2,
-  AlertTriangle,
-  Server,
-  Key,
-  Shield,
-  Clock,
-  Wifi,
-  Cpu,
-  Power,
   Navigation,
-  Gauge,
-  Layers,
-  ArrowRight,
-  ArrowLeft,
-  Loader2,
+  Globe,
+  Server,
+  Lock,
+  Phone,
+  User,
   Building,
-  Tag
+  RotateCcw,
+  Download,
+  AlertCircle,
+  Loader2,
+  Check
 } from 'lucide-react';
 import { useAuthStore } from '../shared/store/authStore';
 import { useDeviceStore } from '../shared/store/deviceStore';
 import { api } from '../services/api';
-import { Button, TextInput, Badge, cn } from '../shared/ui';
-import { DeviceTypeSelect } from './DeviceTypeSelect';
+import { Button, cn } from '../shared/ui';
+import { DeviceTypeSelect, DEVICE_CATALOG, DeviceTypeOption } from './DeviceTypeSelect';
 import type { Device } from '../types';
 
 interface RegisterDeviceModalProps {
@@ -33,94 +27,97 @@ interface RegisterDeviceModalProps {
   onDeviceRegistered?: (device: Device) => void;
 }
 
-const DEVICE_TYPES = [
-  { id: 'relay', name: 'Interruptor / Relé', desc: 'Control de encendido/apagado remoto', icon: Power },
-  { id: 'gps', name: 'Rastreador GPS', desc: 'Rastreo vehicular y flotas satelitales', icon: Navigation },
-  { id: 'sensor', name: 'Sensor de Presión / Nivel', desc: 'Monitoreo de tanques GLP e industrial', icon: Gauge },
-  { id: 'generic', name: 'IoT Genérico / ESP32', desc: 'Microcontroladores multipropósito', icon: Cpu }
-];
-
-const PROTOCOLS = [
-  { id: 'mqtt5', name: 'MQTT 5.0 (Recomendado)', desc: 'User properties y session expiry', port: 1883 },
-  { id: 'mqtt311', name: 'MQTT 3.1.1', desc: 'Estándar para microcontroladores legados', port: 1883 },
-  { id: 'tcp_gps', name: 'TCP Binario GPS (R12L-F)', desc: 'Gateway TCP especializado con CRC-ITU', port: 5050 },
-  { id: 'http', name: 'HTTP / REST Webhook', desc: 'Transmisión periódica vía endpoints REST', port: 443 }
+const UNIT_TYPES = [
+  'Auto / Vehículo ligero',
+  'Camión / Carga pesada',
+  'Autobús / Transporte público',
+  'Motocicleta / Delivery',
+  'Maquinaria / Construcción',
+  'Remolque / Plataforma',
+  'Contenedor / Carga marina',
+  'Persona / Seguridad'
 ];
 
 /**
- * C3. Asistente Visual de Registro en 8 Pasos (UI.md §5 C3)
+ * C3. Formulario Profesional de Registro de Rastreador GPS / Unidad Vehicular (Referencia Fligo / Wialon)
  */
 export const RegisterDeviceModal: React.FC<RegisterDeviceModalProps> = ({
   isOpen,
   onClose,
   onDeviceRegistered
 }) => {
-  const { currentTenantId } = useAuthStore();
+  const { currentTenantId, tenants, user } = useAuthStore();
   const { addDevice, selectDevice } = useDeviceStore();
 
-  const [step, setStep] = useState(1);
+  const currentTenant = tenants.find((t) => t.id === currentTenantId);
+
+  // Form Fields principales (Idénticos a la Imagen 4 de referencia)
+  const [name, setName] = useState('');
+  const [unitType, setUnitType] = useState(UNIT_TYPES[0]);
+  const [selectedDevice, setSelectedDevice] = useState<DeviceTypeOption>(DEVICE_CATALOG[1]); // Seeworld R11 por defecto
+  const [uniqueId, setUniqueId] = useState(''); // IMEI numérico obligatorio
+  const [phoneNumber, setPhoneNumber] = useState('');
+  const [password, setPassword] = useState('123456');
+
+  // Metadatos de Contadores (Odómetro y Horas de motor)
+  const [mileageSource, setMileageSource] = useState('GPS');
+  const [mileageValue, setMileageValue] = useState('0');
+  const [mileageAuto, setMileageAuto] = useState(true);
+
+  const [engineHoursSource, setEngineHoursSource] = useState('Engine ignition sensor');
+  const [engineHoursValue, setEngineHoursValue] = useState('0');
+  const [engineHoursAuto, setEngineHoursAuto] = useState(true);
+
+  const [trafficValue, setTrafficValue] = useState('0');
+  const [trafficAuto, setTrafficAuto] = useState(true);
+
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  // Form State por paso
-  const [deviceCategory, setDeviceCategory] = useState('relay');
-  const [name, setName] = useState('');
-  const [chipId, setChipId] = useState('');
-  const [macAddress, setMacAddress] = useState('');
-  const [model, setModel] = useState('ESP32_RELAY_WIFI');
-  const [manufacturer, setManufacturer] = useState('Espressif / Nexus');
-  const [protocol, setProtocol] = useState('mqtt5');
-  const [brokerHost, setBrokerHost] = useState('broker.iot.internal');
-  const [brokerPort, setBrokerPort] = useState(1883);
-  const [authMethod, setAuthMethod] = useState<'token' | 'userpass' | 'cert'>('token');
-  const [group, setGroup] = useState('Zona Central');
-  const [tags, setTags] = useState('ESP32, Relé');
-
-  // Connection Test State
-  const [testingConnection, setTestingConnection] = useState(false);
-  const [testSuccess, setTestSuccess] = useState(false);
-
   if (!isOpen) return null;
 
-  const runTest = () => {
-    setTestingConnection(true);
-    setTestSuccess(false);
-    setTimeout(() => {
-      setTestingConnection(false);
-      setTestSuccess(true);
-    }, 1800);
+  // Servidor asignado automáticamente según el protocolo del rastreador seleccionado
+  const serverHost = 'us.gpsgsm.org';
+  const serverAddress = `${serverHost}:${selectedDevice.defaultPort}`;
+
+  // Manejo de entrada numérica estricta para el IMEI
+  const handleImeiChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const numericOnly = e.target.value.replace(/\D/g, '').slice(0, 15);
+    setUniqueId(numericOnly);
   };
 
   const handleFinish = async () => {
+    if (!name.trim()) {
+      setErrorMsg('El campo "Name: *" es obligatorio.');
+      return;
+    }
+    if (!uniqueId || uniqueId.length < 10) {
+      setErrorMsg('El campo "Unique ID: *" (IMEI) es obligatorio y debe ser numérico (10 a 15 dígitos).');
+      return;
+    }
+
     setLoading(true);
     setErrorMsg(null);
     try {
-      const caps = deviceCategory === 'relay'
-        ? [1, 2] // Switch, Actuator
-        : deviceCategory === 'gps'
-        ? [3, 4] // GPS, Accident
-        : [5];   // LevelTelemetry
-
       const res = await api.registerDevice({
-        chipId: chipId.trim() || `DEV-${Date.now().toString(36).toUpperCase()}`,
-        name: name.trim() || 'Nuevo Dispositivo',
-        model,
-        manufacturer,
-        macAddress: macAddress.trim() || undefined,
-        capabilities: caps
+        chipId: uniqueId.trim(),
+        name: name.trim(),
+        model: selectedDevice.model,
+        manufacturer: selectedDevice.group,
+        capabilities: [3, 4] // GPS, GpsAccident
       });
 
       const newDev: Device = {
         id: res.id,
         tenantId: currentTenantId || 'default',
-        name: name.trim() || 'Nuevo Dispositivo',
-        chipId: chipId.trim() || `DEV-${Date.now().toString(36).toUpperCase()}`,
-        model,
-        manufacturer,
-        macAddress: macAddress.trim() || '00:00:00:00:00:00',
+        name: name.trim(),
+        chipId: uniqueId.trim(),
+        model: selectedDevice.model,
+        manufacturer: selectedDevice.group,
+        macAddress: '00:00:00:00:00:00',
         operationalStatus: 'Online',
         adminStatus: 'Active',
-        capabilities: deviceCategory === 'relay' ? ['Switch'] : deviceCategory === 'gps' ? ['GpsAccident'] : ['LevelTelemetry'],
+        capabilities: ['GPS', 'Accident', 'Overspeed'],
         lastCommunication: new Date().toISOString(),
         createdAt: new Date().toISOString()
       };
@@ -130,396 +127,384 @@ export const RegisterDeviceModal: React.FC<RegisterDeviceModalProps> = ({
       onDeviceRegistered?.(newDev);
       onClose();
     } catch (err: any) {
-      setErrorMsg(err?.message || 'Error al registrar dispositivo');
+      setErrorMsg(err?.message || 'Error al registrar la unidad');
     } finally {
       setLoading(false);
     }
   };
 
-  const steps = [
-    'Tipo',
-    'Identificación',
-    'Protocolo',
-    'Conexión',
-    'Seguridad',
-    'Grupo',
-    'Prueba Enlace',
-    'Confirmación'
-  ];
-
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      <div className="fixed inset-0 bg-black/40 backdrop-blur-sm" onClick={onClose} />
-      <div className="relative w-full max-w-2xl rounded-2xl border border-[var(--iot-surface-border)] bg-[var(--iot-surface-1)] p-6 shadow-2xl">
-        {/* Header */}
-        <div className="flex items-center justify-between border-b border-[var(--iot-surface-border)] pb-3">
-          <div className="flex items-center gap-2.5">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--iot-primary)] text-white">
-              <Cpu className="h-4 w-4" />
+      <div className="fixed inset-0 bg-black/50 backdrop-blur-sm" onClick={onClose} />
+      <div className="relative w-full max-w-2xl rounded-xl border border-[var(--iot-surface-border)] bg-[var(--iot-surface-1)] shadow-2xl overflow-hidden text-xs">
+        {/* Header Modal */}
+        <div className="flex items-center justify-between border-b border-[var(--iot-surface-border)] px-6 py-3.5 bg-[var(--iot-surface-0)]">
+          <div className="flex items-center gap-2">
+            <div className="flex h-7 w-7 items-center justify-center rounded-md bg-[var(--iot-primary)] text-white">
+              <Navigation className="h-4 w-4" />
             </div>
             <div>
               <h3 className="text-sm font-semibold text-[var(--iot-ink-primary)]">
-                Asistente de Registro de Dispositivo
+                Propiedades de la unidad / Registrar Rastreador GPS
               </h3>
               <p className="text-[11px] text-[var(--iot-ink-secondary)]">
-                Paso {step} de 8: {steps[step - 1]}
+                Configuración del dispositivo satelital, IMEI y parámetros telemáticos
               </p>
             </div>
           </div>
-          <button onClick={onClose} className="text-[var(--iot-ink-tertiary)] hover:text-[var(--iot-ink-primary)]">
+          <button
+            onClick={onClose}
+            className="text-[var(--iot-ink-tertiary)] hover:text-[var(--iot-ink-primary)] transition-colors"
+          >
             <X className="h-4 w-4" />
           </button>
         </div>
 
-        {/* Stepper Dots */}
-        <div className="my-4 flex items-center justify-between px-2">
-          {steps.map((st, idx) => (
-            <div key={st} className="flex flex-col items-center">
-              <div
-                className={cn(
-                  'flex h-6 w-6 items-center justify-center rounded-full text-[10px] font-bold transition-all',
-                  step === idx + 1
-                    ? 'bg-[var(--iot-primary)] text-white ring-2 ring-[var(--iot-primary-soft)]'
-                    : step > idx + 1
-                    ? 'bg-[var(--iot-success)] text-white'
-                    : 'bg-[var(--iot-surface-2)] text-[var(--iot-ink-tertiary)]'
-                )}
-              >
-                {step > idx + 1 ? '✓' : idx + 1}
-              </div>
-            </div>
-          ))}
-        </div>
-
-        {/* Step Body */}
-        <div className="min-h-[280px] py-2">
-          {/* PASO 1: TIPO DE DISPOSITIVO */}
-          {step === 1 && (
-            <div className="space-y-4">
-              <div>
-                <DeviceTypeSelect
-                  value={model}
-                  onChange={(opt) => {
-                    setModel(opt.model);
-                    setManufacturer(opt.group);
-                    setDeviceCategory(opt.category);
-                    setName(opt.suggestedName);
-                    if (opt.transport === 'TCP') {
-                      setProtocol('tcp_gps');
-                      setBrokerPort(opt.defaultPort);
-                    } else if (opt.transport === 'HTTP') {
-                      setProtocol('http');
-                      setBrokerPort(opt.defaultPort);
-                    } else {
-                      setProtocol('mqtt5');
-                      setBrokerPort(opt.defaultPort);
-                    }
-                  }}
-                />
-              </div>
-
-              <div className="pt-2 border-t border-[var(--iot-surface-border)]">
-                <span className="text-[11px] font-semibold text-[var(--iot-ink-secondary)] uppercase tracking-wider block mb-2">
-                  O filtrar por categoría de hardware:
-                </span>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                  {DEVICE_TYPES.map((dt) => {
-                    const Icon = dt.icon;
-                    return (
-                      <div
-                        key={dt.id}
-                        onClick={() => {
-                          setDeviceCategory(dt.id);
-                          if (dt.id === 'relay') {
-                            setModel('Sonoff Dual R2/R3');
-                            setManufacturer('Sonoff / eWeLink');
-                            setName('Sonoff Dual R3 - 2 Canales');
-                            setProtocol('mqtt5');
-                            setBrokerPort(1883);
-                          } else if (dt.id === 'gps') {
-                            setModel('Seeworld R12L-F');
-                            setManufacturer('SEEWORLD');
-                            setName('Seeworld R12L-F - Vehicular');
-                            setProtocol('tcp_gps');
-                            setBrokerPort(5023);
-                          } else if (dt.id === 'sensor') {
-                            setModel('ESP32 GLP Sensor Node');
-                            setManufacturer('ESP32 / Industrial');
-                            setName('Sensor Tanque GLP #01');
-                            setProtocol('mqtt5');
-                            setBrokerPort(1883);
-                          } else {
-                            setModel('Generic HTTP Ingest Node');
-                            setManufacturer('HTTP / REST Webhook');
-                            setName('HTTP Dispositivo Ingesta');
-                            setProtocol('http');
-                            setBrokerPort(443);
-                          }
-                        }}
-                        className={cn(
-                          'flex flex-col items-center justify-center p-2.5 rounded-lg border cursor-pointer text-center transition-all',
-                          deviceCategory === dt.id
-                            ? 'border-[var(--iot-primary)] bg-[var(--iot-primary-soft)] text-[var(--iot-primary)] font-semibold'
-                            : 'border-[var(--iot-surface-border)] bg-[var(--iot-surface-2)] text-[var(--iot-ink-secondary)] hover:border-[var(--iot-primary)]/40'
-                        )}
-                      >
-                        <Icon className="h-4 w-4 mb-1" />
-                        <span className="text-[11px]">{dt.name}</span>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
+        {/* Form Body - Idéntico a la Imagen 4 */}
+        <div className="max-h-[75vh] overflow-y-auto p-6 space-y-4">
+          {errorMsg && (
+            <div className="flex items-center gap-2 rounded-lg border border-[var(--iot-danger)]/30 bg-[var(--iot-danger-soft)] p-2.5 text-xs text-[var(--iot-danger)]">
+              <AlertCircle className="h-4 w-4 shrink-0" />
+              <span>{errorMsg}</span>
             </div>
           )}
 
-          {/* PASO 2: IDENTIFICACIÓN */}
-          {step === 2 && (
-            <div className="space-y-3">
-              <div>
-                <label className="text-xs font-medium text-[var(--iot-ink-secondary)]">Nombre del Dispositivo</label>
-                <TextInput
-                  placeholder="Ej. Relé Bomba de Riego Central"
+          {/* Bloque Superior de Parámetros */}
+          <div className="space-y-3">
+            {/* Name: * */}
+            <div className="grid grid-cols-1 sm:grid-cols-4 items-center gap-2">
+              <label className="sm:text-right font-medium text-[var(--iot-ink-primary)]">
+                Name: <span className="text-red-500 font-bold">*</span>
+              </label>
+              <div className="sm:col-span-3">
+                <input
+                  type="text"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
+                  placeholder="Ej: Camión Cisterna 04 / Honda CRV 2024"
+                  className={cn(
+                    'h-9 w-full rounded border px-3 text-xs text-[var(--iot-ink-primary)] bg-[var(--iot-surface-1)] transition-colors focus:outline-none',
+                    !name.trim()
+                      ? 'border-red-400 focus:border-red-500 ring-1 ring-red-400/20'
+                      : 'border-[var(--iot-surface-border)] focus:border-[#3157D5]'
+                  )}
                   autoFocus
                 />
               </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label className="text-xs font-medium text-[var(--iot-ink-secondary)]">Chip ID / IMEI / Serial</label>
-                  <TextInput
-                    placeholder="ESP32-84F3EB ó IMEI 86450..."
-                    value={chipId}
-                    onChange={(e) => setChipId(e.target.value)}
-                    className="iot-mono"
-                  />
-                </div>
-                <div>
-                  <label className="text-xs font-medium text-[var(--iot-ink-secondary)]">Dirección MAC (Opcional)</label>
-                  <TextInput
-                    placeholder="24:0A:C4:84:F3:EB"
-                    value={macAddress}
-                    onChange={(e) => setMacAddress(e.target.value)}
-                    className="iot-mono"
-                  />
-                </div>
+            </div>
+
+            {/* Unit type */}
+            <div className="grid grid-cols-1 sm:grid-cols-4 items-center gap-2">
+              <label className="sm:text-right font-medium text-[var(--iot-ink-secondary)]">
+                Unit type:
+              </label>
+              <div className="sm:col-span-3">
+                <select
+                  value={unitType}
+                  onChange={(e) => setUnitType(e.target.value)}
+                  className="h-9 w-full rounded border border-[var(--iot-surface-border)] bg-[var(--iot-surface-1)] px-3 text-xs text-[var(--iot-ink-primary)] focus:border-[#3157D5] focus:outline-none"
+                >
+                  {UNIT_TYPES.map((t) => (
+                    <option key={t} value={t}>
+                      {t}
+                    </option>
+                  ))}
+                </select>
               </div>
             </div>
-          )}
 
-          {/* PASO 3: PROTOCOLO */}
-          {step === 3 && (
-            <div className="space-y-3">
-              <span className="text-xs font-semibold text-[var(--iot-ink-secondary)] uppercase tracking-wider">
-                Protocolo y Transporte de Comunicación:
-              </span>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {PROTOCOLS.map((pr) => (
-                  <div
-                    key={pr.id}
-                    onClick={() => {
-                      setProtocol(pr.id);
-                      setBrokerPort(pr.port);
-                    }}
-                    className={cn(
-                      'cursor-pointer rounded-xl border p-3.5 transition-all',
-                      protocol === pr.id
-                        ? 'border-[var(--iot-primary)] bg-[var(--iot-primary-soft)]/50 ring-1 ring-[var(--iot-primary)]'
-                        : 'border-[var(--iot-surface-border)] bg-[var(--iot-surface-2)] hover:border-[var(--iot-primary)]/40'
-                    )}
-                  >
-                    <h4 className="text-xs font-semibold text-[var(--iot-ink-primary)]">{pr.name}</h4>
-                    <p className="mt-0.5 text-[10px] text-[var(--iot-ink-secondary)]">{pr.desc}</p>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {/* PASO 4: CONFIGURACIÓN DE CONEXIÓN */}
-          {step === 4 && (
-            <div className="space-y-3">
-              <div>
-                <label className="text-xs font-medium text-[var(--iot-ink-secondary)]">Host del Servidor / Broker</label>
-                <TextInput
-                  value={brokerHost}
-                  onChange={(e) => setBrokerHost(e.target.value)}
-                  className="iot-mono"
+            {/* Device type: * (Dropdown con selector agrupado de rastreadores) */}
+            <div className="grid grid-cols-1 sm:grid-cols-4 items-center gap-2">
+              <label className="sm:text-right font-medium text-[var(--iot-ink-primary)]">
+                Device type: <span className="text-red-500 font-bold">*</span>
+              </label>
+              <div className="sm:col-span-3">
+                <DeviceTypeSelect
+                  value={selectedDevice.id}
+                  onChange={setSelectedDevice}
+                  showWrench={true}
                 />
               </div>
-              <div>
-                <label className="text-xs font-medium text-[var(--iot-ink-secondary)]">Puerto de Red</label>
-                <TextInput
+            </div>
+
+            {/* Server address */}
+            <div className="grid grid-cols-1 sm:grid-cols-4 items-center gap-2">
+              <label className="sm:text-right font-medium text-[var(--iot-ink-secondary)]">
+                Server address:
+              </label>
+              <div className="sm:col-span-3 flex items-center gap-2">
+                <input
+                  type="text"
+                  readOnly
+                  value={serverAddress}
+                  className="h-9 flex-1 rounded border border-[var(--iot-surface-border)] bg-[var(--iot-surface-2)] px-3 iot-mono text-xs text-[var(--iot-ink-primary)] select-all"
+                />
+                <span
+                  title="IP del Gateway TCP"
+                  className="flex h-9 w-9 items-center justify-center rounded border border-[var(--iot-surface-border)] bg-[var(--iot-surface-2)] text-[10px] font-bold text-[var(--iot-ink-secondary)]"
+                >
+                  IP
+                </span>
+              </div>
+            </div>
+
+            {/* Unique ID: * (IMEI estrictamente numérico) */}
+            <div className="grid grid-cols-1 sm:grid-cols-4 items-center gap-2">
+              <label className="sm:text-right font-medium text-[var(--iot-ink-primary)]">
+                Unique ID: <span className="text-red-500 font-bold">*</span>
+              </label>
+              <div className="sm:col-span-3">
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  pattern="[0-9]*"
+                  value={uniqueId}
+                  onChange={handleImeiChange}
+                  placeholder="351969562721598 (IMEI de 15 dígitos numéricos)"
+                  className={cn(
+                    'h-9 w-full rounded border px-3 iot-mono text-xs font-semibold text-[var(--iot-ink-primary)] bg-[var(--iot-surface-1)] transition-colors focus:outline-none',
+                    !uniqueId || uniqueId.length < 10
+                      ? 'border-red-400 focus:border-red-500 ring-1 ring-red-400/20'
+                      : 'border-[var(--iot-surface-border)] focus:border-[#3157D5]'
+                  )}
+                />
+                <span className="text-[10px] text-[var(--iot-ink-tertiary)] mt-0.5 block">
+                  Identificador de hardware único (IMEI). Solo valores numéricos sin letras ni guiones.
+                </span>
+              </div>
+            </div>
+
+            {/* Phone number */}
+            <div className="grid grid-cols-1 sm:grid-cols-4 items-center gap-2">
+              <label className="sm:text-right font-medium text-[var(--iot-ink-secondary)]">
+                Phone number:
+              </label>
+              <div className="sm:col-span-3">
+                <input
+                  type="text"
+                  value={phoneNumber}
+                  onChange={(e) => setPhoneNumber(e.target.value)}
+                  placeholder="+1 (809) 555-0192 (SIM del GPS para comandos SMS)"
+                  className="h-9 w-full rounded border border-[var(--iot-surface-border)] bg-[var(--iot-surface-1)] px-3 text-xs text-[var(--iot-ink-primary)] focus:border-[#3157D5] focus:outline-none"
+                />
+              </div>
+            </div>
+
+            {/* Password */}
+            <div className="grid grid-cols-1 sm:grid-cols-4 items-center gap-2">
+              <label className="sm:text-right font-medium text-[var(--iot-ink-secondary)]">
+                Password:
+              </label>
+              <div className="sm:col-span-3">
+                <input
+                  type="text"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="123456"
+                  className="h-9 w-full rounded border border-[var(--iot-surface-border)] bg-[var(--iot-surface-1)] px-3 text-xs text-[var(--iot-ink-primary)] focus:border-[#3157D5] focus:outline-none"
+                />
+              </div>
+            </div>
+
+            {/* Creator */}
+            <div className="grid grid-cols-1 sm:grid-cols-4 items-center gap-2">
+              <label className="sm:text-right font-medium text-[var(--iot-ink-secondary)]">
+                Creator:
+              </label>
+              <div className="sm:col-span-3">
+                <input
+                  type="text"
+                  readOnly
+                  value={user?.fullName || user?.username || 'Jorge Beltre'}
+                  className="h-9 w-full rounded border border-[var(--iot-surface-border)] bg-[var(--iot-surface-2)] px-3 text-xs text-[var(--iot-ink-secondary)]"
+                />
+              </div>
+            </div>
+
+            {/* Account */}
+            <div className="grid grid-cols-1 sm:grid-cols-4 items-center gap-2">
+              <label className="sm:text-right font-medium text-[var(--iot-ink-secondary)]">
+                Account:
+              </label>
+              <div className="sm:col-span-3">
+                <input
+                  type="text"
+                  readOnly
+                  value={currentTenant?.name || 'LABORATORIO / DESARROLLO'}
+                  className="h-9 w-full rounded border border-[var(--iot-surface-border)] bg-[var(--iot-surface-2)] px-3 text-xs text-[var(--iot-ink-secondary)] uppercase font-medium"
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* Línea Divisoria */}
+          <div className="border-t border-[var(--iot-surface-border)] pt-4" />
+
+          {/* Sección de Contadores Operativos (Mileage, Engine hours, GPRS traffic) */}
+          <div className="space-y-3">
+            {/* Mileage counter */}
+            <div className="grid grid-cols-1 sm:grid-cols-12 items-center gap-2">
+              <label className="sm:col-span-3 sm:text-right font-medium text-[var(--iot-ink-secondary)]">
+                Mileage counter:
+              </label>
+              <div className="sm:col-span-3">
+                <select
+                  value={mileageSource}
+                  onChange={(e) => setMileageSource(e.target.value)}
+                  className="h-8 w-full rounded border border-[var(--iot-surface-border)] bg-[var(--iot-surface-1)] px-2 text-xs text-[var(--iot-ink-primary)]"
+                >
+                  <option value="GPS">GPS</option>
+                  <option value="Mileage sensor">Mileage sensor</option>
+                  <option value="Relative odometer">Relative odometer</option>
+                </select>
+              </div>
+              <div className="sm:col-span-6 flex items-center gap-2">
+                <span className="text-[11px] text-[var(--iot-ink-secondary)] whitespace-nowrap">
+                  Current value: <span className="text-red-500 font-bold">*</span>
+                </span>
+                <input
                   type="number"
-                  value={brokerPort}
-                  onChange={(e) => setBrokerPort(Number(e.target.value))}
-                  className="iot-mono"
+                  value={mileageValue}
+                  onChange={(e) => setMileageValue(e.target.value)}
+                  className="h-8 w-20 rounded border border-[var(--iot-surface-border)] bg-[var(--iot-surface-1)] px-2 text-xs iot-mono"
                 />
-              </div>
-              <p className="text-[11px] text-[var(--iot-ink-tertiary)]">
-                Los tópicos base se generarán automáticamente bajo el prefijo seguro: <code>devices/{chipId || '{chipId}'}/*</code>.
-              </p>
-            </div>
-          )}
-
-          {/* PASO 5: SEGURIDAD */}
-          {step === 5 && (
-            <div className="space-y-3">
-              <span className="text-xs font-semibold text-[var(--iot-ink-secondary)] uppercase tracking-wider">
-                Mecanismo de Autenticación del Dispositivo:
-              </span>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                {[
-                  { id: 'token', name: 'Token API Secret', desc: 'Pre-compartido por dispositivo' },
-                  { id: 'userpass', name: 'Usuario / Password', desc: 'Credenciales dedicadas' },
-                  { id: 'cert', name: 'Certificado mTLS', desc: 'Criptografía X.509' }
-                ].map((sec) => (
-                  <div
-                    key={sec.id}
-                    onClick={() => setAuthMethod(sec.id as any)}
-                    className={cn(
-                      'cursor-pointer rounded-xl border p-3 transition-all',
-                      authMethod === sec.id
-                        ? 'border-[var(--iot-primary)] bg-[var(--iot-primary-soft)]/50 ring-1 ring-[var(--iot-primary)]'
-                        : 'border-[var(--iot-surface-border)] bg-[var(--iot-surface-2)]'
-                    )}
-                  >
-                    <h4 className="text-xs font-semibold text-[var(--iot-ink-primary)]">{sec.name}</h4>
-                    <p className="mt-0.5 text-[10px] text-[var(--iot-ink-secondary)]">{sec.desc}</p>
-                  </div>
-                ))}
+                <span className="text-xs text-[var(--iot-ink-tertiary)]">km</span>
+                <label className="flex items-center gap-1 text-xs cursor-pointer ml-2">
+                  <input
+                    type="checkbox"
+                    checked={mileageAuto}
+                    onChange={(e) => setMileageAuto(e.target.checked)}
+                    className="rounded text-[var(--iot-primary)]"
+                  />
+                  <span>Auto</span>
+                </label>
               </div>
             </div>
-          )}
 
-          {/* PASO 6: ASOCIACIÓN CON GRUPO */}
-          {step === 6 && (
-            <div className="space-y-3">
-              <div>
-                <label className="text-xs font-medium text-[var(--iot-ink-secondary)]">Grupo / Planta / Sitio</label>
-                <TextInput
-                  value={group}
-                  onChange={(e) => setGroup(e.target.value)}
-                  placeholder="Ej. Planta Central, Sucursal Norte"
+            {/* Engine hours counter */}
+            <div className="grid grid-cols-1 sm:grid-cols-12 items-center gap-2">
+              <label className="sm:col-span-3 sm:text-right font-medium text-[var(--iot-ink-secondary)]">
+                Engine hours counter:
+              </label>
+              <div className="sm:col-span-3">
+                <select
+                  value={engineHoursSource}
+                  onChange={(e) => setEngineHoursSource(e.target.value)}
+                  className="h-8 w-full rounded border border-[var(--iot-surface-border)] bg-[var(--iot-surface-1)] px-2 text-xs text-[var(--iot-ink-primary)]"
+                >
+                  <option value="Engine ignition sensor">Engine ignition sensor</option>
+                  <option value="Relative engine hours">Relative engine hours</option>
+                </select>
+              </div>
+              <div className="sm:col-span-6 flex items-center gap-2">
+                <span className="text-[11px] text-[var(--iot-ink-secondary)] whitespace-nowrap">
+                  Current value: <span className="text-red-500 font-bold">*</span>
+                </span>
+                <input
+                  type="number"
+                  value={engineHoursValue}
+                  onChange={(e) => setEngineHoursValue(e.target.value)}
+                  className="h-8 w-20 rounded border border-[var(--iot-surface-border)] bg-[var(--iot-surface-1)] px-2 text-xs iot-mono"
                 />
+                <span className="text-xs text-[var(--iot-ink-tertiary)]">h</span>
+                <label className="flex items-center gap-1 text-xs cursor-pointer ml-2">
+                  <input
+                    type="checkbox"
+                    checked={engineHoursAuto}
+                    onChange={(e) => setEngineHoursAuto(e.target.checked)}
+                    className="rounded text-[var(--iot-primary)]"
+                  />
+                  <span>Auto</span>
+                </label>
               </div>
-              <div>
-                <label className="text-xs font-medium text-[var(--iot-ink-secondary)]">Etiquetas Separadas por Comas</label>
-                <TextInput
-                  value={tags}
-                  onChange={(e) => setTags(e.target.value)}
-                  placeholder="Ej. GLP, Tanque, PrioridadAlta"
+            </div>
+
+            {/* GPRS traffic counter */}
+            <div className="grid grid-cols-1 sm:grid-cols-12 items-center gap-2">
+              <label className="sm:col-span-3 sm:text-right font-medium text-[var(--iot-ink-secondary)]">
+                GPRS traffic counter:
+              </label>
+              <div className="sm:col-span-3">
+                <button
+                  type="button"
+                  onClick={() => setTrafficValue('0')}
+                  className="h-8 w-full rounded border border-[var(--iot-surface-border)] bg-[var(--iot-surface-2)] px-2 text-xs text-[var(--iot-ink-primary)] hover:bg-[var(--iot-surface-border)]/50 transition-colors"
+                >
+                  Reset counter
+                </button>
+              </div>
+              <div className="sm:col-span-6 flex items-center gap-2">
+                <span className="text-[11px] text-[var(--iot-ink-secondary)] whitespace-nowrap">
+                  Current value:
+                </span>
+                <input
+                  type="number"
+                  value={trafficValue}
+                  onChange={(e) => setTrafficValue(e.target.value)}
+                  className="h-8 w-20 rounded border border-[var(--iot-surface-border)] bg-[var(--iot-surface-1)] px-2 text-xs iot-mono"
                 />
+                <span className="text-xs text-[var(--iot-ink-tertiary)]">KB</span>
+                <label className="flex items-center gap-1 text-xs cursor-pointer ml-2">
+                  <input
+                    type="checkbox"
+                    checked={trafficAuto}
+                    onChange={(e) => setTrafficAuto(e.target.checked)}
+                    className="rounded text-[var(--iot-primary)]"
+                  />
+                  <span>Auto</span>
+                </label>
               </div>
             </div>
-          )}
-
-          {/* PASO 7: PRUEBA DE CONECTIVIDAD */}
-          {step === 7 && (
-            <div className="flex flex-col items-center justify-center gap-3 py-6 text-center">
-              <div
-                className={cn(
-                  'flex h-14 w-14 items-center justify-center rounded-full transition-all',
-                  testSuccess
-                    ? 'bg-[var(--iot-success-soft)] text-[var(--iot-success)]'
-                    : testingConnection
-                    ? 'bg-[var(--iot-primary-soft)] text-[var(--iot-primary)] animate-pulse'
-                    : 'bg-[var(--iot-surface-2)] text-[var(--iot-ink-tertiary)]'
-                )}
-              >
-                {testingConnection ? (
-                  <Loader2 className="h-7 w-7 animate-spin" />
-                ) : testSuccess ? (
-                  <CheckCircle2 className="h-7 w-7" />
-                ) : (
-                  <Wifi className="h-7 w-7" />
-                )}
-              </div>
-              <div>
-                <h4 className="text-sm font-semibold text-[var(--iot-ink-primary)]">
-                  {testSuccess ? 'Enlace Validado Correctamente' : 'Validar Canal de Comunicación'}
-                </h4>
-                <p className="mt-0.5 text-xs text-[var(--iot-ink-secondary)]">
-                  {testSuccess
-                    ? 'El broker reconoció la trama de registro.'
-                    : 'Envía un paquete de prueba antes de confirmar el alta.'}
-                </p>
-              </div>
-              {!testSuccess && (
-                <Button variant="secondary" size="sm" onClick={runTest} loading={testingConnection}>
-                  Probar Conexión
-                </Button>
-              )}
-            </div>
-          )}
-
-          {/* PASO 8: CONFIRMACIÓN */}
-          {step === 8 && (
-            <div className="space-y-3">
-              <div className="rounded-xl border border-[var(--iot-surface-border)] bg-[var(--iot-surface-2)] p-4 text-xs space-y-2">
-                <div className="flex justify-between">
-                  <span className="text-[var(--iot-ink-secondary)]">Nombre:</span>
-                  <span className="font-semibold text-[var(--iot-ink-primary)]">{name || 'Sin nombre'}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-[var(--iot-ink-secondary)]">Chip ID / Serial:</span>
-                  <span className="iot-mono font-medium text-[var(--iot-ink-primary)]">{chipId || 'Auto-generado'}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-[var(--iot-ink-secondary)]">Modelo:</span>
-                  <span>{model}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-[var(--iot-ink-secondary)]">Protocolo:</span>
-                  <Badge tone="accent">{protocol.toUpperCase()}</Badge>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-[var(--iot-ink-secondary)]">Grupo:</span>
-                  <span>{group}</span>
-                </div>
-              </div>
-
-              {errorMsg && (
-                <div className="rounded-lg bg-[var(--iot-danger-soft)] p-2.5 text-xs text-[var(--iot-danger)]">
-                  {errorMsg}
-                </div>
-              )}
-            </div>
-          )}
+          </div>
         </div>
 
-        {/* Modal Actions */}
-        <div className="mt-4 flex items-center justify-between border-t border-[var(--iot-surface-border)] pt-3">
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => setStep(step - 1)}
-            disabled={step === 1 || loading}
-            icon={ArrowLeft}
-          >
-            Atrás
-          </Button>
+        {/* Footer Actions (Idéntico a la Imagen 4) */}
+        <div className="flex items-center justify-between border-t border-[var(--iot-surface-border)] px-6 py-3.5 bg-[var(--iot-surface-0)]">
+          <div className="flex items-center gap-2">
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => {
+                setName('');
+                setUniqueId('');
+                setMileageValue('0');
+                setEngineHoursValue('0');
+                setTrafficValue('0');
+              }}
+            >
+              Restore properties
+            </Button>
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => {
+                const data = JSON.stringify({ name, uniqueId, model: selectedDevice.model, serverAddress }, null, 2);
+                const blob = new Blob([data], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `${name || 'unit'}-properties.json`;
+                a.click();
+              }}
+            >
+              Export properties
+            </Button>
+          </div>
 
-          {step < 8 ? (
-            <Button
-              variant="primary"
-              size="sm"
-              onClick={() => setStep(step + 1)}
-            >
-              <span>Siguiente</span>
-              <ArrowRight className="h-3.5 w-3.5 ml-1" />
+          <div className="flex items-center gap-2">
+            <Button variant="secondary" size="sm" onClick={onClose}>
+              Cancel
             </Button>
-          ) : (
             <Button
               variant="primary"
               size="sm"
-              onClick={handleFinish}
+              icon={loading ? Loader2 : Check}
               loading={loading}
+              onClick={handleFinish}
             >
-              Finalizar Registro
+              OK
             </Button>
-          )}
+          </div>
         </div>
       </div>
     </div>
