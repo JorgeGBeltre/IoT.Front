@@ -51,7 +51,43 @@ interface FirmwareVersion {
   isActive: boolean;
 }
 
+// Formas CRUDAS que devuelve FirmwareController (JSON camelCase por defecto de ASP.NET Core).
+// El panel conserva su propio modelo interno (OtaStatus / FirmwareVersion) y adapta aquí, en el
+// borde de cada request, en vez de renombrar todos los render sites: la plataforma se adapta al
+// contrato real del backend endurecido (MEDIUM-16), no al revés.
+interface DeviceOtaStatusResponse {
+  deviceId: string;
+  chipId: string;
+  deviceName: string;
+  currentFirmwareVersion?: string | null;
+  otaInProgress: boolean;
+  otaTargetVersion?: string | null;
+  otaLastChunkSent: number;
+  otaTotalChunks: number;
+  percentage: number;
+  otaCompleted: boolean;
+  otaErrorMessage?: string | null;
+  otaUpdatedAt?: string | null;
+}
+
+interface FirmwareVersionRecordResponse {
+  id: string;
+  tenantId: string;
+  firmwareVersion: string;
+  src: string;
+  targetModel?: string | null;
+  featureDescription?: string | null;
+  fileSizeBytes: number;
+  sha256: string;
+  totalChunks: number;
+  chunkSizeBytes: number;
+  isActive: boolean;
+  updatedFromIp?: string | null;
+  createdAt: string;
+}
+
 export const DeviceOtaPanel: React.FC<DeviceOtaPanelProps> = ({
+  deviceId,
   chipId,
   model,
   currentFirmwareVersion,
@@ -82,19 +118,48 @@ export const DeviceOtaPanel: React.FC<DeviceOtaPanelProps> = ({
 
   const fetchStatus = useCallback(async () => {
     try {
-      const res = await apiClient.get<OtaStatus>(`/firmware/status/${chipId}`);
-      setStatus(res.data);
+      // Backend: GET devices/{deviceId:guid}/status → DeviceOtaStatusDto. Se adapta al modelo
+      // interno OtaStatus (nombres sin el prefijo "ota" que usa el render y el handler SignalR).
+      const res = await apiClient.get<DeviceOtaStatusResponse>(`/firmware/devices/${deviceId}/status`);
+      const d = res.data;
+      setStatus({
+        chipId: d.chipId,
+        inProgress: d.otaInProgress,
+        targetVersion: d.otaTargetVersion,
+        lastChunkSent: d.otaLastChunkSent,
+        totalChunks: d.otaTotalChunks,
+        completed: d.otaCompleted,
+        errorMessage: d.otaErrorMessage,
+        updatedAt: d.otaUpdatedAt ?? '',
+        currentVersion: d.currentFirmwareVersion
+      });
     } catch {
-      // Endpoint puede devolver 404 si el equipo aún no tiene registros de OTA
+      // El endpoint puede fallar si el dispositivo aún no tiene historial OTA; no es error de UI.
     }
-  }, [chipId]);
+  }, [deviceId]);
 
   const fetchVersions = useCallback(async () => {
     try {
-      const res = await apiClient.get<FirmwareVersion[]>(`/firmware/versions?model=${encodeURIComponent(model || '')}`);
-      setAvailableVersions(res.data || []);
-      if (res.data && res.data.length > 0 && !selectedVersion) {
-        setSelectedVersion(res.data[0].version);
+      // Backend: GET records?targetModel=... → FirmwareVersionRecordDto[]. Sólo se envía el filtro
+      // de modelo cuando hay uno (evita mandar targetModel= vacío). Se adapta cada registro al
+      // modelo interno FirmwareVersion que consume la tabla.
+      const query = model ? `?targetModel=${encodeURIComponent(model)}` : '';
+      const res = await apiClient.get<FirmwareVersionRecordResponse[]>(`/firmware/records${query}`);
+      const mapped: FirmwareVersion[] = (res.data || []).map((d) => ({
+        id: d.id,
+        version: d.firmwareVersion,
+        model: d.targetModel ?? '',
+        filename: d.src?.split(/[\\/]/).pop() ?? d.src ?? '',
+        fileSizeBytes: d.fileSizeBytes,
+        sha256Hex: d.sha256,
+        description: d.featureDescription ?? null,
+        notes: null,
+        uploadedAt: d.createdAt,
+        isActive: d.isActive
+      }));
+      setAvailableVersions(mapped);
+      if (mapped.length > 0 && !selectedVersion) {
+        setSelectedVersion(mapped[0].version);
       }
     } catch {
       // Ignorar fallo de listado
@@ -160,14 +225,14 @@ export const DeviceOtaPanel: React.FC<DeviceOtaPanelProps> = ({
     setSuccessNotice(null);
 
     try {
-      const res = await apiClient.post('/firmware/trigger', {
-        chipId,
-        firmwareVersion: ver,
-        chunkSizeBytes,
-        chunkDelayMs
+      // Backend: POST devices/{deviceId:guid}/start-ota con { firmwareVersion }. El troceado
+      // (chunkSize/totalChunks) es propiedad del binario fijada al subirlo, no del arranque, así
+      // que start-ota sólo recibe la versión y responde { message }.
+      const res = await apiClient.post(`/firmware/devices/${deviceId}/start-ota`, {
+        firmwareVersion: ver
       });
       setShowTriggerModal(false);
-      setSuccessNotice(`Iniciada transmisión OTA de v${ver} (${res.data.totalChunks} trozos de ${res.data.chunkSizeBytes}B)`);
+      setSuccessNotice(res.data?.message ?? `Actualización OTA iniciada para v${ver}.`);
       await fetchStatus();
     } catch (err: unknown) {
       const msg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message
@@ -189,8 +254,12 @@ export const DeviceOtaPanel: React.FC<DeviceOtaPanelProps> = ({
     setSuccessNotice(null);
 
     try {
-      const res = await apiClient.post(`/firmware/rollback/${chipId}`);
-      setSuccessNotice(`Rollback solicitado: ${res.data.status} (v${res.data.firmwareVersion})`);
+      // El rollback vive en el backend como POST devices/{deviceId:guid}/rollback (ruta
+      // endurecida en MEDIUM-16). El panel ya recibe el deviceId (GUID) desde DeviceDetailPage,
+      // así que se resuelve aquí en vez de mandar el chipId. Sin cuerpo = rollback a la versión
+      // anterior; el backend responde { message }.
+      const res = await apiClient.post(`/firmware/devices/${deviceId}/rollback`);
+      setSuccessNotice(res.data?.message ?? 'Rollback de firmware iniciado.');
       await fetchStatus();
     } catch (err: unknown) {
       const msg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message
@@ -216,9 +285,11 @@ export const DeviceOtaPanel: React.FC<DeviceOtaPanelProps> = ({
     try {
       const formData = new FormData();
       formData.append('file', uploadFile);
-      formData.append('version', uploadVersion);
-      formData.append('model', uploadModel);
-      if (uploadDescription) formData.append('description', uploadDescription);
+      // Nombres de campo EXACTOS que lee FirmwareController.UploadFirmware desde el form
+      // (firmwareVersion/targetModel/featureDescription), no version/model/description.
+      formData.append('firmwareVersion', uploadVersion);
+      formData.append('targetModel', uploadModel);
+      if (uploadDescription) formData.append('featureDescription', uploadDescription);
 
       await apiClient.post('/firmware/upload', formData, {
         headers: { 'Content-Type': 'multipart/form-data' }
