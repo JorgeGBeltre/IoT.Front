@@ -360,7 +360,7 @@ export const DeviceOtaPanel: React.FC<DeviceOtaPanelProps> = ({
         )}
 
         {successNotice && (
-          <div className="flex items-center justify-between rounded-md border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-2.5 text-xs text-emerald-400">
+          <div className="flex items-center justify-between rounded-md border border-[color:var(--iot-success)]/30 bg-[color:var(--iot-success)]/10 px-3.5 py-2.5 text-xs text-[var(--iot-success)]">
             <div className="flex items-center gap-2">
               <CheckCircle2 className="h-4 w-4 flex-shrink-0" />
               <span>{successNotice}</span>
@@ -413,20 +413,20 @@ export const DeviceOtaPanel: React.FC<DeviceOtaPanelProps> = ({
 
         {/* Barra de progreso de transmisión */}
         {status?.inProgress && (
-          <div className="rounded-md border border-amber-500/30 bg-amber-500/5 p-4">
+          <div className="rounded-md border border-[color:var(--iot-warning)]/30 bg-[color:var(--iot-warning)]/5 p-4">
             <div className="flex items-center justify-between text-xs">
               <div className="flex items-center gap-2">
-                <RefreshCw className="h-4 w-4 animate-spin text-amber-400" />
+                <RefreshCw className="h-4 w-4 animate-spin text-[var(--iot-warning)]" />
                 <span className="font-medium text-[var(--iot-ink-primary)]">
                   Transmitiendo imagen OTA a {chipId}
                 </span>
               </div>
-              <span className="iot-mono font-semibold text-amber-400">{progressPercent}%</span>
+              <span className="iot-mono font-semibold text-[var(--iot-warning)]">{progressPercent}%</span>
             </div>
 
             <div className="mt-2.5 h-2.5 w-full overflow-hidden rounded-full bg-[var(--iot-surface-3)]">
               <div
-                className="h-full bg-gradient-to-r from-amber-500 to-emerald-400 transition-all duration-300"
+                className="h-full bg-gradient-to-r from-[var(--iot-warning)] to-[var(--iot-success)] transition-all duration-300"
                 style={{ width: `${progressPercent}%` }}
               />
             </div>
@@ -512,7 +512,7 @@ export const DeviceOtaPanel: React.FC<DeviceOtaPanelProps> = ({
                           title="Copiar SHA-256 completo"
                         >
                           {copiedHash === v.sha256Hex ? (
-                            <Check className="h-3 w-3 text-emerald-400" />
+                            <Check className="h-3 w-3 text-[var(--iot-success)]" />
                           ) : (
                             <Copy className="h-3 w-3" />
                           )}

@@ -221,7 +221,7 @@ export const AutomationsPage: React.FC = () => {
           <ArrowRight className="h-3 w-3 text-[var(--iot-text-tertiary)]" />
 
           {/* Condition */}
-          <div className="flex items-center gap-1 rounded-md bg-amber-500/10 px-2 py-0.5 text-amber-700 dark:text-amber-300 font-medium">
+          <div className="flex items-center gap-1 rounded-md bg-[color:var(--iot-warning)]/10 px-2 py-0.5 text-[var(--iot-warning)] font-medium">
             <span className="font-bold">Y:</span>
             <span>{r.conditionText}</span>
           </div>
@@ -229,7 +229,7 @@ export const AutomationsPage: React.FC = () => {
           <ArrowRight className="h-3 w-3 text-[var(--iot-text-tertiary)]" />
 
           {/* Action */}
-          <div className="flex items-center gap-1 rounded-md bg-emerald-500/10 px-2 py-0.5 text-emerald-700 dark:text-emerald-300 font-medium">
+          <div className="flex items-center gap-1 rounded-md bg-[color:var(--iot-success)]/10 px-2 py-0.5 text-[var(--iot-success)] font-medium">
             <span className="font-bold">ENTONCES:</span>
             <span>{r.actionText}</span>
           </div>
@@ -301,7 +301,7 @@ export const AutomationsPage: React.FC = () => {
       />
 
       {testNotification && (
-        <div className="flex items-center gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs text-emerald-700 dark:text-emerald-300 shadow-xs">
+        <div className="flex items-center gap-2 rounded-xl border border-[color:var(--iot-success)]/30 bg-[color:var(--iot-success)]/10 p-3 text-xs text-[var(--iot-success)] shadow-xs">
           <CheckCircle2 className="h-4 w-4 flex-shrink-0" />
           <span>{testNotification}</span>
         </div>
@@ -327,21 +327,21 @@ export const AutomationsPage: React.FC = () => {
 
         <div className="rounded-xl border border-[var(--iot-border)] bg-[var(--iot-surface)] p-4 shadow-xs">
           <div className="flex items-center gap-2">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-600">
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[color:var(--iot-success)]/10 text-[var(--iot-success)]">
               <CheckCircle2 className="h-4 w-4" />
             </div>
             <div>
               <span className="block text-xs font-semibold text-[var(--iot-text-primary)]">
                 Disparos Hoy
               </span>
-              <span className="iot-mono text-xl font-bold text-emerald-600">59</span>
+              <span className="iot-mono text-xl font-bold text-[var(--iot-success)]">59</span>
             </div>
           </div>
         </div>
 
         <div className="rounded-xl border border-[var(--iot-border)] bg-[var(--iot-surface)] p-4 shadow-xs">
           <div className="flex items-center gap-2">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-amber-500/10 text-amber-600">
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[color:var(--iot-warning)]/10 text-[var(--iot-warning)]">
               <Clock className="h-4 w-4" />
             </div>
             <div>
@@ -355,14 +355,14 @@ export const AutomationsPage: React.FC = () => {
 
         <div className="rounded-xl border border-[var(--iot-border)] bg-[var(--iot-surface)] p-4 shadow-xs">
           <div className="flex items-center gap-2">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-purple-500/10 text-purple-600">
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[color:var(--iot-primary)]/10 text-[var(--iot-primary)]">
               <ExternalLink className="h-4 w-4" />
             </div>
             <div>
               <span className="block text-xs font-semibold text-[var(--iot-text-primary)]">
                 Integraciones
               </span>
-              <span className="iot-mono text-xl font-bold text-purple-600">Webhooks & Relé</span>
+              <span className="iot-mono text-xl font-bold text-[var(--iot-primary)]">Webhooks & Relé</span>
             </div>
           </div>
         </div>
@@ -433,7 +433,7 @@ export const AutomationsPage: React.FC = () => {
               {/* Step 2: Condición */}
               {triggerType === 'TELEMETRY_THRESHOLD' && (
                 <div className="rounded-xl border border-[var(--iot-border)] bg-[var(--iot-surface-secondary)]/50 p-3.5 space-y-2">
-                  <span className="font-bold text-amber-600 uppercase tracking-wider text-[10px]">
+                  <span className="font-bold text-[var(--iot-warning)] uppercase tracking-wider text-[10px]">
                     2. Condición (Si se cumple...)
                   </span>
                   <div className="grid grid-cols-3 gap-2">
@@ -465,7 +465,7 @@ export const AutomationsPage: React.FC = () => {
 
               {/* Step 3: Acción */}
               <div className="rounded-xl border border-[var(--iot-border)] bg-[var(--iot-surface-secondary)]/50 p-3.5 space-y-2">
-                <span className="font-bold text-emerald-600 uppercase tracking-wider text-[10px]">
+                <span className="font-bold text-[var(--iot-success)] uppercase tracking-wider text-[10px]">
                   3. Acción (Entonces ejecutar...)
                 </span>
                 <SelectInput

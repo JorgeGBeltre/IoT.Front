@@ -201,7 +201,7 @@ export const FirmwarePage: React.FC = () => {
       header: 'Firma Criptográfica SHA-256',
       render: (f) => (
         <div className="flex items-center gap-1.5">
-          <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" />
+          <ShieldCheck className="h-3.5 w-3.5 text-[var(--iot-success)]" />
           <span className="iot-mono text-[11px] text-[var(--iot-text-secondary)]" title={f.sha256}>
             {f.sha256.slice(0, 16)}...
           </span>
@@ -264,7 +264,7 @@ export const FirmwarePage: React.FC = () => {
       />
 
       {/* Security notice */}
-      <div className="flex items-start gap-2.5 rounded-xl border border-sky-500/20 bg-sky-500/10 p-3.5 text-xs text-sky-800 dark:text-sky-300">
+      <div className="flex items-start gap-2.5 rounded-xl border border-[color:var(--iot-info)]/20 bg-[color:var(--iot-info)]/10 p-3.5 text-xs text-[var(--iot-info)]">
         <ShieldCheck className="h-4 w-4 flex-shrink-0 mt-0.5" />
         <div>
           <span className="font-semibold">Seguridad Criptográfica OTA:</span> Todo firmware transmitido al hardware debe coincidir bit a bit con el checksum SHA-256 declarado. El bootloader receptor descarta cualquier binario no verificado antes de la escritura en memoria Flash.
@@ -344,11 +344,11 @@ export const FirmwarePage: React.FC = () => {
                   <div className="mt-3 flex items-center justify-between text-[11px] text-[var(--iot-text-tertiary)] border-t border-[var(--iot-border)] pt-2.5">
                     <span>Iniciado: {camp.startedAt}</span>
                     {camp.failedDevices > 0 ? (
-                      <span className="text-rose-600 font-medium">
+                      <span className="text-[var(--iot-danger)] font-medium">
                         {camp.failedDevices} nodo(s) fallaron (Rollback preventivo)
                       </span>
                     ) : (
-                      <span className="text-emerald-600 font-medium">0 fallos registrados</span>
+                      <span className="text-[var(--iot-success)] font-medium">0 fallos registrados</span>
                     )}
                   </div>
                 </div>

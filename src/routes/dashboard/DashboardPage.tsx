@@ -105,7 +105,7 @@ export const DashboardPage: React.FC = () => {
               <span
                 className={cn(
                   'h-2 w-2 rounded-full',
-                  isConnected ? 'bg-emerald-500 animate-pulse' : 'bg-rose-500'
+                  isConnected ? 'bg-[var(--iot-success)] animate-pulse' : 'bg-[var(--iot-danger)]'
                 )}
               />
               {isConnected ? 'SignalR Telemetry Conectado' : 'Reconectando Enlace'}
@@ -135,15 +135,15 @@ export const DashboardPage: React.FC = () => {
             <span className="iot-mono text-2xl font-bold text-[var(--iot-text-primary)]">
               {devices.length}
             </span>
-            <span className="text-xs text-emerald-600 dark:text-emerald-400 font-medium">
+            <span className="text-xs text-[var(--iot-success)] font-medium">
               {onlineCount} en línea
             </span>
           </div>
           <div className="mt-2 flex items-center gap-1.5 text-[11px] text-[var(--iot-text-tertiary)]">
-            <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+            <span className="h-1.5 w-1.5 rounded-full bg-[var(--iot-success)]" />
             <span>{onlineCount} activos</span>
             <span className="mx-1">·</span>
-            <span className="h-1.5 w-1.5 rounded-full bg-slate-400" />
+            <span className="h-1.5 w-1.5 rounded-full bg-[var(--iot-ink-tertiary)]" />
             <span>{offlineCount} offline</span>
           </div>
         </div>
@@ -154,12 +154,12 @@ export const DashboardPage: React.FC = () => {
             <span className="text-xs font-semibold text-[var(--iot-text-secondary)]">
               Telemetría en Vivo
             </span>
-            <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-600">
+            <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[color:var(--iot-success)]/10 text-[var(--iot-success)]">
               <Activity className="h-4 w-4" />
             </div>
           </div>
           <div className="mt-2 flex items-baseline justify-between">
-            <span className="iot-mono text-2xl font-bold text-emerald-600">
+            <span className="iot-mono text-2xl font-bold text-[var(--iot-success)]">
               {activePositionFeeds > 0 ? `${activePositionFeeds} activos` : (isConnected ? 'En espera' : 'Desconectado')}
             </span>
             <span className="text-xs text-[var(--iot-text-tertiary)] font-medium">
@@ -167,7 +167,7 @@ export const DashboardPage: React.FC = () => {
             </span>
           </div>
           <div className="mt-2 flex items-center gap-1.5 text-[11px] text-[var(--iot-text-tertiary)]">
-            <span className="text-emerald-600 font-semibold">{isConnected ? 'Canal bidireccional' : 'Canal inactivo'}</span>
+            <span className="text-[var(--iot-success)] font-semibold">{isConnected ? 'Canal bidireccional' : 'Canal inactivo'}</span>
             <span>· QoS 1</span>
           </div>
         </div>
@@ -178,12 +178,12 @@ export const DashboardPage: React.FC = () => {
             <span className="text-xs font-semibold text-[var(--iot-text-secondary)]">
               Alertas Activas
             </span>
-            <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-amber-500/10 text-amber-600">
+            <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[color:var(--iot-warning)]/10 text-[var(--iot-warning)]">
               <AlertTriangle className="h-4 w-4" />
             </div>
           </div>
           <div className="mt-2 flex items-baseline justify-between">
-            <span className="iot-mono text-2xl font-bold text-amber-600">
+            <span className="iot-mono text-2xl font-bold text-[var(--iot-warning)]">
               {alerts.length}
             </span>
             <Link to="/alerts" className="text-xs text-[var(--iot-primary)] font-medium hover:underline">
@@ -209,7 +209,7 @@ export const DashboardPage: React.FC = () => {
             <span className="text-xs font-semibold text-[var(--iot-text-secondary)]">
               Enlace de Transporte
             </span>
-            <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-purple-500/10 text-purple-600">
+            <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[color:var(--iot-primary)]/10 text-[var(--iot-primary)]">
               <CheckCircle2 className="h-4 w-4" />
             </div>
           </div>
@@ -360,7 +360,7 @@ export const DashboardPage: React.FC = () => {
           >
             <div className="space-y-3 text-xs">
               <div className="flex items-start gap-2.5">
-                <span className="h-2 w-2 rounded-full bg-emerald-500 mt-1 flex-shrink-0" />
+                <span className="h-2 w-2 rounded-full bg-[var(--iot-success)] mt-1 flex-shrink-0" />
                 <div>
                   <span className="font-semibold text-[var(--iot-text-primary)] block">
                     Conexión Handshake Establecida
@@ -390,7 +390,7 @@ export const DashboardPage: React.FC = () => {
               </div>
 
               <div className="flex items-start gap-2.5 border-t border-[var(--iot-border)] pt-2.5">
-                <span className="h-2 w-2 rounded-full bg-amber-500 mt-1 flex-shrink-0" />
+                <span className="h-2 w-2 rounded-full bg-[var(--iot-warning)] mt-1 flex-shrink-0" />
                 <div>
                   <span className="font-semibold text-[var(--iot-text-primary)] block">
                     Advertencia de Geocerca

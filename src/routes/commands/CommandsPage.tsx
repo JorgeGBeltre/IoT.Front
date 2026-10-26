@@ -399,7 +399,7 @@ export const CommandsPage: React.FC = () => {
                   <Icon className="h-4 w-4" />
                 </div>
                 {preset.riskLevel === 'high' && (
-                  <span className="rounded bg-rose-500/10 px-1.5 py-0.5 text-[9px] font-semibold text-rose-600 dark:text-rose-400">
+                  <span className="rounded bg-[color:var(--iot-danger)]/10 px-1.5 py-0.5 text-[9px] font-semibold text-[var(--iot-danger)]">
                     Avanzado
                   </span>
                 )}
@@ -471,12 +471,12 @@ export const CommandsPage: React.FC = () => {
 
               {/* Capability Warning */}
               {capabilityMissing && (
-                <div className="flex items-start gap-2.5 rounded-lg border border-amber-500/20 bg-amber-500/10 p-3 text-xs text-amber-700 dark:text-amber-300">
+                <div className="flex items-start gap-2.5 rounded-lg border border-[color:var(--iot-warning)]/20 bg-[color:var(--iot-warning)]/10 p-3 text-xs text-[var(--iot-warning)]">
                   <AlertCircle className="mt-0.5 h-4 w-4 flex-shrink-0" />
                   <div>
                     <span className="font-semibold">Capacidad no declarada:</span> El dispositivo{' '}
                     <span className="font-medium">{device?.name}</span> no declara explícitamente{' '}
-                    <code className="iot-mono rounded bg-amber-500/20 px-1 py-0.5">
+                    <code className="iot-mono rounded bg-[color:var(--iot-warning)]/20 px-1 py-0.5">
                       {activePreset?.requiredCapability}
                     </code>
                     . El comando podría ser rechazado por el firmware receptor.
@@ -724,7 +724,7 @@ export const CommandsPage: React.FC = () => {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs">
           <div className="w-full max-w-lg rounded-xl border border-[var(--iot-border)] bg-[var(--iot-surface)] p-6 shadow-2xl">
             <div className="flex items-start gap-3">
-              <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full bg-amber-500/10 text-amber-600">
+              <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full bg-[color:var(--iot-warning)]/10 text-[var(--iot-warning)]">
                 <AlertCircle className="h-5 w-5" />
               </div>
               <div>

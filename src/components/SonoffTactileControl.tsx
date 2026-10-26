@@ -89,7 +89,7 @@ export const SonoffTactileControl: React.FC<SonoffTactileControlProps> = ({
                 <span
                   className={cn(
                     'transition-colors',
-                    isOn ? 'text-[#3157d5] dark:text-[#38bdf8]' : 'text-slate-500 dark:text-slate-400'
+                    isOn ? 'text-[var(--iot-primary)]' : 'text-[var(--iot-ink-tertiary)]'
                   )}
                 >
                   {isOn ? 'Encendido' : 'Apagado'}
@@ -146,9 +146,9 @@ export const SonoffTactileControl: React.FC<SonoffTactileControlProps> = ({
               type="button"
               disabled={isToggling}
               onClick={() => onTurnAll(true)}
-              className="flex flex-col items-center gap-1.5 text-xs text-emerald-600 hover:text-emerald-700 transition-all hover:scale-105"
+              className="flex flex-col items-center gap-1.5 text-xs text-[var(--iot-success)] hover:opacity-80 transition-all hover:scale-105"
             >
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-600">
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[color:var(--iot-success)]/10 text-[var(--iot-success)]">
                 <Lightbulb className="h-5 w-5" />
               </div>
               <span className="font-semibold">All ON</span>
@@ -158,9 +158,9 @@ export const SonoffTactileControl: React.FC<SonoffTactileControlProps> = ({
               type="button"
               disabled={isToggling}
               onClick={() => onTurnAll(false)}
-              className="flex flex-col items-center gap-1.5 text-xs text-slate-500 hover:text-slate-700 dark:hover:text-slate-300 transition-all hover:scale-105"
+              className="flex flex-col items-center gap-1.5 text-xs text-[var(--iot-ink-tertiary)] hover:text-[var(--iot-ink-secondary)] transition-all hover:scale-105"
             >
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--iot-surface-secondary)] text-slate-400">
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--iot-surface-secondary)] text-[var(--iot-ink-tertiary)]">
                 <Power className="h-5 w-5" />
               </div>
               <span className="font-semibold">All OFF</span>

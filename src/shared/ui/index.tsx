@@ -1,7 +1,7 @@
 /**
  * Design-system primitives — sobrio, profesional, consistente.
  * Reglas:
- *   - Un único acento (azul marino #3b6fe0). Semánticos (success/warning/danger) sólo cuando significan algo.
+ *   - Un único acento (azul petróleo #3157d5, var(--iot-primary)). Semánticos (success/warning/danger) sólo cuando significan algo.
  *   - Bordes moderados (6-10px), sin glassmorphism, sin pulsos excesivos.
  *   - Tipografía Inter + mono para identificadores.
  */

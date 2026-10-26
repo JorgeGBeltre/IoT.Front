@@ -194,7 +194,7 @@ export const AlertsPage: React.FC = () => {
         <div className="flex flex-col gap-0.5">
           <span className="text-xs text-[var(--iot-text-primary)] font-medium">{a.message}</span>
           {a.resolutionNote && (
-            <span className="text-[11px] text-emerald-600 dark:text-emerald-400">
+            <span className="text-[11px] text-[var(--iot-success)]">
               Nota de Cierre: {a.resolutionNote}
             </span>
           )}
@@ -292,7 +292,7 @@ export const AlertsPage: React.FC = () => {
             <Badge tone="danger">Nuevas</Badge>
           </div>
           <div className="mt-2 flex items-baseline justify-between">
-            <span className="iot-mono text-2xl font-bold text-rose-600">{newCount}</span>
+            <span className="iot-mono text-2xl font-bold text-[var(--iot-danger)]">{newCount}</span>
             <span className="text-xs text-[var(--iot-text-tertiary)]">Requieren acción inmediata</span>
           </div>
         </div>
@@ -305,7 +305,7 @@ export const AlertsPage: React.FC = () => {
             <Badge tone="danger">Peligro</Badge>
           </div>
           <div className="mt-2 flex items-baseline justify-between">
-            <span className="iot-mono text-2xl font-bold text-rose-600">{criticalCount}</span>
+            <span className="iot-mono text-2xl font-bold text-[var(--iot-danger)]">{criticalCount}</span>
             <span className="text-xs text-[var(--iot-text-tertiary)]">SLA &lt; 15 min</span>
           </div>
         </div>
@@ -318,7 +318,7 @@ export const AlertsPage: React.FC = () => {
             <Badge tone="warning">En Proceso</Badge>
           </div>
           <div className="mt-2 flex items-baseline justify-between">
-            <span className="iot-mono text-2xl font-bold text-amber-600">
+            <span className="iot-mono text-2xl font-bold text-[var(--iot-warning)]">
               {alerts.filter((a) => a.status === 'in_progress' || a.status === 'acknowledged').length}
             </span>
             <span className="text-xs text-[var(--iot-text-tertiary)]">Operadores asignados</span>
@@ -333,7 +333,7 @@ export const AlertsPage: React.FC = () => {
             <Badge tone="success">Al Día</Badge>
           </div>
           <div className="mt-2 flex items-baseline justify-between">
-            <span className="iot-mono text-2xl font-bold text-emerald-600">{resolvedCount}</span>
+            <span className="iot-mono text-2xl font-bold text-[var(--iot-success)]">{resolvedCount}</span>
             <span className="text-xs text-[var(--iot-text-tertiary)]">MTTR Promedio: 18 min</span>
           </div>
         </div>

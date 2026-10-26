@@ -140,7 +140,7 @@ export const SonoffSwitchCard: React.FC<SonoffSwitchCardProps> = ({
                 'flex h-11 w-11 items-center justify-center rounded-xl transition-all',
                 isPowerActive
                   ? 'bg-[#3157d5] text-white shadow-md shadow-[#3157d5]/25'
-                  : 'bg-[var(--iot-surface-secondary)] text-slate-400 dark:text-slate-500'
+                  : 'bg-[var(--iot-surface-secondary)] text-[var(--iot-ink-tertiary)]'
               )}
             >
               <Power className="h-5 w-5" />
@@ -188,13 +188,13 @@ export const SonoffSwitchCard: React.FC<SonoffSwitchCardProps> = ({
             <span
               className={cn(
                 'h-2 w-2 rounded-full',
-                isPowerActive ? 'bg-emerald-500 shadow-sm shadow-emerald-500' : 'bg-slate-400'
+                isPowerActive ? 'bg-[var(--iot-success)] shadow-sm shadow-[var(--iot-success)]' : 'bg-[var(--iot-ink-tertiary)]'
               )}
             />
             <span
               className={cn(
                 'font-semibold text-xs',
-                isPowerActive ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-500'
+                isPowerActive ? 'text-[var(--iot-success)]' : 'text-[var(--iot-ink-tertiary)]'
               )}
             >
               {layout.summaryLabel}
@@ -222,7 +222,7 @@ export const SonoffSwitchCard: React.FC<SonoffSwitchCardProps> = ({
                       'flex h-7 w-7 items-center justify-center rounded-lg text-xs font-bold transition-all',
                       ch.state
                         ? 'bg-[#3157d5] text-white shadow-xs'
-                        : 'bg-[var(--iot-surface-secondary)] text-slate-400 hover:text-slate-600'
+                        : 'bg-[var(--iot-surface-secondary)] text-[var(--iot-ink-tertiary)] hover:text-[var(--iot-ink-secondary)]'
                     )}
                     title={`${ch.name}: ${ch.state ? 'ON' : 'OFF'}`}
                   >
@@ -242,7 +242,7 @@ export const SonoffSwitchCard: React.FC<SonoffSwitchCardProps> = ({
         </div>
 
         {feedbackMsg && (
-          <div className="absolute -bottom-2 left-4 right-4 rounded-md bg-emerald-600 text-white text-[10px] font-semibold py-0.5 px-2 text-center shadow-md animate-fade-in">
+          <div className="absolute -bottom-2 left-4 right-4 rounded-md bg-[var(--iot-success)] text-white text-[10px] font-semibold py-0.5 px-2 text-center shadow-md animate-fade-in">
             {feedbackMsg}
           </div>
         )}
@@ -270,7 +270,7 @@ export const SonoffSwitchCard: React.FC<SonoffSwitchCardProps> = ({
                 <button
                   type="button"
                   onClick={() => setShowDetailModal(false)}
-                  className="rounded-lg p-1.5 text-slate-400 hover:bg-[var(--iot-surface-secondary)] hover:text-slate-600"
+                  className="rounded-lg p-1.5 text-[var(--iot-ink-tertiary)] hover:bg-[var(--iot-surface-secondary)] hover:text-[var(--iot-ink-secondary)]"
                 >
                   ✕
                 </button>
@@ -288,7 +288,7 @@ export const SonoffSwitchCard: React.FC<SonoffSwitchCardProps> = ({
             {/* Modal Footer */}
             <div className="flex items-center justify-between pt-4 border-t border-[var(--iot-border)] text-xs text-[var(--iot-text-secondary)]">
               <span className="flex items-center gap-1.5">
-                <Radio className="h-3.5 w-3.5 text-emerald-500" />
+                <Radio className="h-3.5 w-3.5 text-[var(--iot-success)]" />
                 <span>Enlace MQTT 5.0 (QoS 1)</span>
               </span>
               <Button variant="secondary" size="sm" onClick={() => setShowDetailModal(false)}>

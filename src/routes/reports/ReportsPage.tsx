@@ -226,7 +226,7 @@ export const ReportsPage: React.FC = () => {
       />
 
       {downloadSuccess && (
-        <div className="flex items-center gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs text-emerald-700 dark:text-emerald-300 shadow-xs">
+        <div className="flex items-center gap-2 rounded-xl border border-[color:var(--iot-success)]/30 bg-[color:var(--iot-success)]/10 p-3 text-xs text-[var(--iot-success)] shadow-xs">
           <CheckCircle2 className="h-4 w-4 flex-shrink-0" />
           <span>El informe se generó y descargó exitosamente en formato CSV.</span>
         </div>

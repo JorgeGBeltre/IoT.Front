@@ -785,7 +785,7 @@ export const FleetPage: React.FC = () => {
             </div>
             <div className="rounded-xl border border-[var(--iot-border)] bg-[var(--iot-surface)] p-3 text-center">
               <span className="block text-[11px] text-[var(--iot-text-secondary)]">Velocidad Máxima</span>
-              <span className="iot-mono text-lg font-bold text-rose-600">
+              <span className="iot-mono text-lg font-bold text-[var(--iot-danger)]">
                 {routeMetrics.maxSpeed} km/h
               </span>
             </div>
@@ -797,7 +797,7 @@ export const FleetPage: React.FC = () => {
             </div>
             <div className="rounded-xl border border-[var(--iot-border)] bg-[var(--iot-surface)] p-3 text-center">
               <span className="block text-[11px] text-[var(--iot-text-secondary)]">Paradas Realizadas</span>
-              <span className="iot-mono text-lg font-bold text-amber-600">
+              <span className="iot-mono text-lg font-bold text-[var(--iot-warning)]">
                 {routeStops.length}
               </span>
             </div>

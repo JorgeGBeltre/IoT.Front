@@ -433,7 +433,7 @@ export const TelemetryPage: React.FC = () => {
                           </td>
                         ))}
                         <td className="px-4 py-2">
-                          <span className="inline-flex items-center gap-1 rounded bg-emerald-500/10 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-600 dark:text-emerald-400">
+                          <span className="inline-flex items-center gap-1 rounded bg-[color:var(--iot-success)]/10 px-1.5 py-0.5 text-[10px] font-semibold text-[var(--iot-success)]">
                             <CheckCircle2 className="h-3 w-3" />
                             {s.quality || 'GOOD'}
                           </span>
@@ -505,7 +505,7 @@ export const TelemetryPage: React.FC = () => {
                         {selectedTrace.transport}
                       </span>
                     </div>
-                    <pre className="iot-mono overflow-x-auto rounded-lg bg-[var(--iot-surface)] p-3 text-xs text-amber-600 dark:text-amber-400">
+                    <pre className="iot-mono overflow-x-auto rounded-lg bg-[var(--iot-surface)] p-3 text-xs text-[var(--iot-warning)]">
                       {selectedTrace.rawPayload}
                     </pre>
                   </div>
