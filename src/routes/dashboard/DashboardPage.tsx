@@ -358,52 +358,49 @@ export const DashboardPage: React.FC = () => {
             title="Actividad Reciente del Sistema"
             subtitle="Conexiones, desconexiones y eventos de telemetría"
           >
-            <div className="space-y-3 text-xs">
-              <div className="flex items-start gap-2.5">
-                <span className="h-2 w-2 rounded-full bg-[var(--iot-success)] mt-1 flex-shrink-0" />
-                <div>
-                  <span className="font-semibold text-[var(--iot-text-primary)] block">
-                    Conexión Handshake Establecida
-                  </span>
-                  <span className="text-[11px] text-[var(--iot-text-secondary)]">
-                    ESP32 Relay Controller Pro negoció sesión MQTT 5.0 limpia.
-                  </span>
-                  <span className="block iot-mono text-[10px] text-[var(--iot-text-tertiary)] mt-0.5">
-                    Hace 2 minutos
-                  </span>
-                </div>
+            {alerts.length === 0 ? (
+              <EmptyState
+                icon={Activity}
+                title="Sin actividad reciente"
+                description="Las alertas y eventos recibidos en tiempo real vía SignalR aparecerán aquí."
+              />
+            ) : (
+              <div className="space-y-3 text-xs">
+                {alerts.slice(0, 6).map((a, i) => (
+                  <div
+                    key={a.id}
+                    className={cn(
+                      'flex items-start gap-2.5',
+                      i > 0 && 'border-t border-[var(--iot-border)] pt-2.5'
+                    )}
+                  >
+                    <span
+                      className={cn(
+                        'h-2 w-2 rounded-full mt-1 flex-shrink-0',
+                        a.severity === 'critical'
+                          ? 'bg-[var(--iot-danger)]'
+                          : a.severity === 'warning'
+                          ? 'bg-[var(--iot-warning)]'
+                          : a.severity === 'info'
+                          ? 'bg-[var(--iot-info)]'
+                          : 'bg-[var(--iot-success)]'
+                      )}
+                    />
+                    <div className="min-w-0">
+                      <span className="font-semibold text-[var(--iot-text-primary)] block">
+                        {a.deviceName || a.alertType}
+                      </span>
+                      <span className="text-[11px] text-[var(--iot-text-secondary)]">
+                        {a.message}
+                      </span>
+                      <span className="block iot-mono text-[10px] text-[var(--iot-text-tertiary)] mt-0.5">
+                        {a.timestamp}
+                      </span>
+                    </div>
+                  </div>
+                ))}
               </div>
-
-              <div className="flex items-start gap-2.5 border-t border-[var(--iot-border)] pt-2.5">
-                <span className="h-2 w-2 rounded-full bg-[var(--iot-primary)] mt-1 flex-shrink-0" />
-                <div>
-                  <span className="font-semibold text-[var(--iot-text-primary)] block">
-                    Comando Confirmado (ACK)
-                  </span>
-                  <span className="text-[11px] text-[var(--iot-text-secondary)]">
-                    SET_POWER (ON) ejecutado con éxito en canal 1.
-                  </span>
-                  <span className="block iot-mono text-[10px] text-[var(--iot-text-tertiary)] mt-0.5">
-                    Hace 12 minutos
-                  </span>
-                </div>
-              </div>
-
-              <div className="flex items-start gap-2.5 border-t border-[var(--iot-border)] pt-2.5">
-                <span className="h-2 w-2 rounded-full bg-[var(--iot-warning)] mt-1 flex-shrink-0" />
-                <div>
-                  <span className="font-semibold text-[var(--iot-text-primary)] block">
-                    Advertencia de Geocerca
-                  </span>
-                  <span className="text-[11px] text-[var(--iot-text-secondary)]">
-                    Camión Cisterna #14 próximo al límite perimetral de Caucedo.
-                  </span>
-                  <span className="block iot-mono text-[10px] text-[var(--iot-text-tertiary)] mt-0.5">
-                    Hace 25 minutos
-                  </span>
-                </div>
-              </div>
-            </div>
+            )}
           </Panel>
         </div>
       </div>
