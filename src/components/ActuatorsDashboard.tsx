@@ -80,7 +80,7 @@ export const ActuatorsDashboard: React.FC<ActuatorsDashboardProps> = ({ devices,
 
     try {
       await api.sendCommand(tenantId, device.id, 'SET_POWER_STATE', { state: next ? 1 : 0 });
-      setActionFeedback(prev => ({ ...prev, [device.id]: 'Comando confirmado por el dispositivo (MQTT QoS 1) ✓' }));
+      setActionFeedback(prev => ({ ...prev, [device.id]: 'Comando confirmado por el dispositivo ✓' }));
     } catch {
       setActionFeedback(prev => ({ ...prev, [device.id]: 'Fallo en la comunicación.' }));
     }
@@ -146,7 +146,7 @@ export const ActuatorsDashboard: React.FC<ActuatorsDashboardProps> = ({ devices,
                         </div>
 
                         {/* Online LED indicator */}
-                        <div className="led-indicator online" title="Conectado vía MQTT 5.0 (Keep-Alive Activo)">
+                        <div className="led-indicator online" title="Conectado en tiempo real">
                           <div className="led-dot" />
                           <span>Online</span>
                         </div>

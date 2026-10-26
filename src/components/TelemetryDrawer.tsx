@@ -196,7 +196,7 @@ export const TelemetryDrawer: React.FC<TelemetryDrawerProps> = ({ device, onClos
             subtitle={
               metricsRecordedAt
                 ? `Reportado ${new Date(metricsRecordedAt).toLocaleString()}`
-                : 'Snapshot cacheado por SignalR'
+                : 'Último dato recibido'
             }
             actions={
               metricsState === 'loading' ? (

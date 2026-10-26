@@ -37,6 +37,7 @@ import {
 } from '../../shared/ui';
 import { Link } from 'react-router-dom';
 import { apiClient } from '../../shared/api/client';
+import { describeConnectivity } from '../../shared/presentation/connectivity';
 
 export const DashboardPage: React.FC = () => {
   const { devices, selectedDeviceId, selectDevice } = useDeviceStore();
@@ -108,7 +109,7 @@ export const DashboardPage: React.FC = () => {
                   isConnected ? 'bg-[var(--iot-success)] animate-pulse' : 'bg-[var(--iot-danger)]'
                 )}
               />
-              {isConnected ? 'SignalR Telemetry Conectado' : 'Reconectando Enlace'}
+              {isConnected ? 'Conectado en tiempo real' : 'Reconectando…'}
             </span>
             <Link to="/commands">
               <Button size="sm" variant="secondary" icon={Terminal}>
@@ -163,12 +164,11 @@ export const DashboardPage: React.FC = () => {
               {activePositionFeeds > 0 ? `${activePositionFeeds} activos` : (isConnected ? 'En espera' : 'Desconectado')}
             </span>
             <span className="text-xs text-[var(--iot-text-tertiary)] font-medium">
-              {isConnected ? 'SignalR OK' : 'Reconectando'}
+              {isConnected ? 'En vivo' : 'Reconectando'}
             </span>
           </div>
           <div className="mt-2 flex items-center gap-1.5 text-[11px] text-[var(--iot-text-tertiary)]">
-            <span className="text-[var(--iot-success)] font-semibold">{isConnected ? 'Canal bidireccional' : 'Canal inactivo'}</span>
-            <span>· QoS 1</span>
+            <span className="text-[var(--iot-success)] font-semibold">{isConnected ? 'Recepción activa' : 'Recepción en pausa'}</span>
           </div>
         </div>
 
@@ -207,7 +207,7 @@ export const DashboardPage: React.FC = () => {
         <div className="rounded-xl border border-[var(--iot-border)] bg-[var(--iot-surface)] p-4 shadow-xs">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold text-[var(--iot-text-secondary)]">
-              Enlace de Transporte
+              Disponibilidad en Vivo
             </span>
             <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[color:var(--iot-primary)]/10 text-[var(--iot-primary)]">
               <CheckCircle2 className="h-4 w-4" />
@@ -220,7 +220,7 @@ export const DashboardPage: React.FC = () => {
             <Badge tone={isConnected ? 'success' : 'warning'}>{isConnected ? 'En Línea' : 'Offline'}</Badge>
           </div>
           <div className="mt-2 flex items-center gap-1.5 text-[11px] text-[var(--iot-text-tertiary)]">
-            <span>Transporte: WebSockets / LongPolling</span>
+            <span>{isConnected ? 'Servicio en línea' : 'Servicio reconectando'}</span>
           </div>
         </div>
       </div>
@@ -228,8 +228,8 @@ export const DashboardPage: React.FC = () => {
       {/* Sonoff Direct Interactive Switches Strip */}
       {relayDevices.length > 0 && (
         <Panel
-          title="Interruptores & Actuadores Rápidos (Control Sonoff / eWeLink)"
-          subtitle="Conmutación instantánea con automapper de canales (1 vs 2+ canales) y control táctil interactivo"
+          title="Interruptores y Actuadores Rápidos"
+          subtitle="Encendido y apagado instantáneo de tus equipos con control táctil"
         >
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {relayDevices.map((dev) => (
@@ -326,10 +326,10 @@ export const DashboardPage: React.FC = () => {
 
                   <div className="rounded-lg border border-[var(--iot-border)] bg-[var(--iot-surface-secondary)]/50 p-2.5">
                     <span className="block text-[10px] text-[var(--iot-text-secondary)]">
-                      Protocolo
+                      Conexión
                     </span>
-                    <span className="iot-mono font-semibold text-[var(--iot-primary)]">
-                      MQTT 5.0
+                    <span className="font-semibold text-[var(--iot-primary)]">
+                      {describeConnectivity(selectedDevice.model).label}
                     </span>
                   </div>
                 </div>
@@ -362,7 +362,7 @@ export const DashboardPage: React.FC = () => {
               <EmptyState
                 icon={Activity}
                 title="Sin actividad reciente"
-                description="Las alertas y eventos recibidos en tiempo real vía SignalR aparecerán aquí."
+                description="Las alertas y eventos recibidos en tiempo real aparecerán aquí."
               />
             ) : (
               <div className="space-y-3 text-xs">

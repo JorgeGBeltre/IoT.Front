@@ -21,7 +21,7 @@ import { getActiveMapboxToken } from './FleetMap';
 export const MAP_STYLES: Record<string, { url: string; label: string }> = {
   streets: {
     url: 'mapbox://styles/mapbox/streets-v12',
-    label: 'Calles Mapbox (Estándar)',
+    label: 'Calles (Estándar)',
   },
   dark: {
     url: 'mapbox://styles/mapbox/dark-v11',

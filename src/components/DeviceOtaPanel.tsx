@@ -323,8 +323,8 @@ export const DeviceOtaPanel: React.FC<DeviceOtaPanelProps> = ({
 
   return (
     <Panel
-      title="Actualización de Firmware (MQTT OTA)"
-      subtitle="Distribución segura por bloques MQTT (QoS 1, SHA-256) adaptada a microcontroladores ESP32 y gateways"
+      title="Actualización de Firmware (OTA)"
+      subtitle="Distribución segura y verificada de nuevas versiones de firmware a tus equipos"
       actions={
         <div className="flex items-center gap-2">
           <Button variant="ghost" size="sm" icon={RefreshCw} loading={loading} onClick={refreshAll}>
@@ -435,7 +435,7 @@ export const DeviceOtaPanel: React.FC<DeviceOtaPanelProps> = ({
               <span>
                 Bloque {status.lastChunkSent} de {status.totalChunks}
               </span>
-              <span>Chunk size: 2048 B · QoS 1</span>
+              <span>Entrega segura</span>
             </div>
           </div>
         )}
@@ -587,7 +587,7 @@ export const DeviceOtaPanel: React.FC<DeviceOtaPanelProps> = ({
                     max={4096}
                   />
                   <span className="mt-0.5 block text-[10px] text-[var(--iot-ink-tertiary)]">
-                    Estándar ESP32: 2048 B
+                    Valor recomendado: 2048 B
                   </span>
                 </div>
 
@@ -641,7 +641,7 @@ export const DeviceOtaPanel: React.FC<DeviceOtaPanelProps> = ({
               Subir Imagen de Firmware (.bin)
             </h3>
             <p className="mt-1 text-xs text-[var(--iot-ink-secondary)]">
-              Se validará la cabecera mágica ESP32 (0xE9) y se calculará su SHA-256 automáticamente.
+              Se verificará automáticamente la integridad del archivo de firmware.
             </p>
 
             <div className="mt-4 space-y-3 text-xs">

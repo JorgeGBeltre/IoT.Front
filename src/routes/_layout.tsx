@@ -60,7 +60,7 @@ const navItems = [
   { to: '/alerts', label: 'Alerts & Events', icon: Bell },
   { to: '/telemetry', label: 'Telemetry', icon: LineChart },
   { to: '/groups', label: 'Device Groups', icon: FolderTree },
-  { to: '/integrations', label: 'Integrations', icon: Network },
+  { to: '/integrations', label: 'Connections', icon: Network },
   { to: '/firmware', label: 'Firmware & OTA', icon: HardDriveDownload },
   { to: '/reports', label: 'Reports', icon: FileSpreadsheet },
   { to: '/users', label: 'Users & Access', icon: Users },
@@ -403,7 +403,7 @@ export const RootLayout: React.FC = () => {
                   ? 'border-[var(--iot-success)]/30 bg-[var(--iot-success-soft)] text-[var(--iot-success)]'
                   : 'border-[var(--iot-warning)]/30 bg-[var(--iot-warning-soft)] text-[var(--iot-warning)]'
               )}
-              title={isConnected ? 'SignalR conectado en tiempo real' : 'Reconectando con el broker...'}
+              title={isConnected ? 'Conectado en tiempo real' : 'Reconectando con la plataforma…'}
             >
               {isConnected ? <Wifi className="h-3 w-3" /> : <WifiOff className="h-3 w-3" />}
               <span className="hidden xl:inline">{isConnected ? 'En Vivo' : 'Reconectando'}</span>

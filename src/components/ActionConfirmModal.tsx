@@ -49,7 +49,7 @@ export const ActionConfirmModal: React.FC<ActionConfirmModalProps> = ({
             <div>
               <h4 className="act-confirm-title">{title}</h4>
               <p className="act-confirm-desc">
-                Esta orden se transmitirá por telemetría <strong>MQTT (QoS 1)</strong> directamente a los actuadores físicos en campo.
+                Esta orden se transmitirá <strong>de inmediato</strong> a los actuadores físicos en campo.
               </p>
             </div>
           </div>

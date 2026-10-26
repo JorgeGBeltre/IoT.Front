@@ -162,13 +162,13 @@ export const InventoryPage: React.FC = () => {
     },
     {
       key: 'protocol',
-      header: 'Protocolo / Transporte',
+      header: 'Conexión',
       render: (d) => {
         const caps = (d.capabilities || []).map((c) => c.toLowerCase());
         const isGps = caps.some((c) => c.includes('gps') || c.includes('accident'));
         return (
           <Badge tone="accent">
-            {isGps ? 'TCP GPS (R12L-F)' : 'MQTT 5.0'}
+            {isGps ? 'Rastreo GPS' : 'En tiempo real'}
           </Badge>
         );
       }

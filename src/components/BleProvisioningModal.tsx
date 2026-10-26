@@ -441,7 +441,7 @@ export const BleProvisioningModal: React.FC<BleProvisioningModalProps> = ({
               </div>
               <p className="max-w-xs text-xs text-[var(--iot-ink-secondary)]">
                 Dispositivo aprovisionado. En unos segundos aparecerá en el inventario con su primera
-                telemetría cuando se conecte al broker.
+                telemetría cuando se conecte a la plataforma.
               </p>
               <Button variant="primary" onClick={close}>
                 Cerrar

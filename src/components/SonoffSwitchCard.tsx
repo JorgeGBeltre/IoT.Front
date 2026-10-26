@@ -289,7 +289,7 @@ export const SonoffSwitchCard: React.FC<SonoffSwitchCardProps> = ({
             <div className="flex items-center justify-between pt-4 border-t border-[var(--iot-border)] text-xs text-[var(--iot-text-secondary)]">
               <span className="flex items-center gap-1.5">
                 <Radio className="h-3.5 w-3.5 text-[var(--iot-success)]" />
-                <span>Enlace MQTT 5.0 (QoS 1)</span>
+                <span>Conexión en tiempo real</span>
               </span>
               <Button variant="secondary" size="sm" onClick={() => setShowDetailModal(false)}>
                 Cerrar

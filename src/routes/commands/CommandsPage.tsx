@@ -572,19 +572,19 @@ export const CommandsPage: React.FC = () => {
                 <div className="grid grid-cols-4 gap-2 text-center text-xs">
                   <div className="rounded-lg border border-[var(--iot-primary)] bg-[var(--iot-primary-soft)] p-2.5">
                     <span className="block font-semibold text-[var(--iot-primary)]">1. Solicitud</span>
-                    <span className="text-[10px] text-[var(--iot-text-secondary)]">Idempotente</span>
+                    <span className="text-[10px] text-[var(--iot-text-secondary)]">Registrada</span>
                   </div>
                   <div className="rounded-lg border border-[var(--iot-primary)] bg-[var(--iot-primary-soft)] p-2.5">
-                    <span className="block font-semibold text-[var(--iot-primary)]">2. Publicado</span>
-                    <span className="text-[10px] text-[var(--iot-text-secondary)]">QoS 1 Broker</span>
+                    <span className="block font-semibold text-[var(--iot-primary)]">2. Enviada</span>
+                    <span className="text-[10px] text-[var(--iot-text-secondary)]">A la plataforma</span>
                   </div>
                   <div className="rounded-lg border border-[var(--iot-primary)] bg-[var(--iot-primary-soft)] p-2.5">
                     <span className="block font-semibold text-[var(--iot-primary)]">3. Entregado</span>
-                    <span className="text-[10px] text-[var(--iot-text-secondary)]">TCP / MQTT</span>
+                    <span className="text-[10px] text-[var(--iot-text-secondary)]">Al dispositivo</span>
                   </div>
                   <div className="animate-pulse rounded-lg border border-[var(--iot-border)] bg-[var(--iot-surface-secondary)] p-2.5">
                     <span className="block font-semibold text-[var(--iot-text-secondary)]">4. Ejecución</span>
-                    <span className="text-[10px] text-[var(--iot-text-tertiary)]">ACK Semántico</span>
+                    <span className="text-[10px] text-[var(--iot-text-tertiary)]">Confirmado</span>
                   </div>
                 </div>
               </div>

@@ -223,13 +223,13 @@ export const RegisterDeviceModal: React.FC<RegisterDeviceModalProps> = ({
                 readOnly
                 actionButton={
                   <span
-                    title={`Puerto TCP: ${selectedDevice.defaultPort}`}
+                    title={`Puerto de conexión: ${selectedDevice.defaultPort}`}
                     className="flex h-7 px-2.5 items-center justify-center rounded border border-[var(--iot-surface-border)] bg-[var(--iot-surface-1)] text-[10px] font-bold text-[var(--iot-accent-500)] iot-mono shadow-xs"
                   >
                     IP :{selectedDevice.defaultPort}
                   </span>
                 }
-                helperText={`Gateway asignado en el host ${serverHost}`}
+                helperText={`Dirección a la que debe apuntar el dispositivo`}
               />
 
               <FloatingInput

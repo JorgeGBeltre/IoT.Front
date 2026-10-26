@@ -119,12 +119,12 @@ export const MonitoringPage: React.FC = () => {
     <div className="space-y-6">
       <PageHeader
         title="Live Monitoring & Control Remoto"
-        subtitle="Supervisión en tiempo real organizada por Salas y Zonas. Conmutadores táctiles estilo Sonoff / eWeLink con automapper de canales (1 vs 2+ canales) y conmutación con 1 clic."
+        subtitle="Supervisión y control en tiempo real de tus equipos, organizados por Salas y Zonas, con conmutación táctil en 1 clic."
         icon={Activity}
         actions={
           <div className="flex items-center gap-2">
             <Badge tone={isConnected ? 'success' : 'warning'}>
-              {isConnected ? 'SignalR: En Vivo' : 'Reconectando...'}
+              {isConnected ? 'En Vivo' : 'Reconectando...'}
             </Badge>
           </div>
         }

@@ -2,19 +2,8 @@ import React, { useEffect, useMemo, useState } from 'react';
 import {
   Activity,
   RefreshCw,
-  AlertCircle,
   Download,
-  Filter,
-  Layers,
-  ArrowRight,
-  Database,
-  CheckCircle2,
-  Clock,
-  Sparkles,
-  TrendingUp,
-  FileCode,
-  Search,
-  Eye
+  CheckCircle2
 } from 'lucide-react';
 import { apiClient } from '../../shared/api/client';
 import { useDeviceStore } from '../../shared/store/deviceStore';
@@ -36,18 +25,6 @@ interface TelemetrySample {
   quality?: 'GOOD' | 'INTERPOLATED' | 'UNCERTAIN';
 }
 
-interface IngestionTraceItem {
-  id: string;
-  receivedAt: string;
-  transport: 'MQTT 5.0' | 'TCP Binary GT06' | 'HTTP Webhook';
-  topicOrEndpoint: string;
-  rawPayload: string;
-  adapterUsed: string;
-  normalizedData: Record<string, unknown>;
-  processingLatencyMs: number;
-  status: 'SUCCESS' | 'SCHEMA_WARNING' | 'VALIDATION_ERROR';
-}
-
 type LoadState = 'idle' | 'loading' | 'ready' | 'error';
 type RangeKey = '1h' | '6h' | '24h' | '7d';
 
@@ -61,16 +38,12 @@ const rangeOptions: Record<RangeKey, { label: string; ms: number }> = {
 export const TelemetryPage: React.FC = () => {
   const { devices, selectedDeviceId, selectDevice } = useDeviceStore();
 
-  const [activeTab, setActiveTab] = useState<'charts' | 'pipeline'>('charts');
   const [state, setState] = useState<LoadState>('idle');
   const [samples, setSamples] = useState<TelemetrySample[]>([]);
   const [range, setRange] = useState<RangeKey>('24h');
   const [error, setError] = useState<string>('');
   const [selectedMetrics, setSelectedMetrics] = useState<string[]>([]);
   const [hoveredPoint, setHoveredPoint] = useState<{ t: number; v: number; metric: string } | null>(null);
-
-  // Ingestion trace items for pipeline inspector
-  const [selectedTrace, setSelectedTrace] = useState<IngestionTraceItem | null>(null);
 
   const device = devices.find((d) => d.id === selectedDeviceId) ?? devices[0];
 
@@ -182,93 +155,14 @@ export const TelemetryPage: React.FC = () => {
     document.body.removeChild(link);
   };
 
-  // Simulated traces for Ingestion Pipeline tab
-  const sampleTraces: IngestionTraceItem[] = useMemo(() => {
-    return [
-      {
-        id: 'trace_01',
-        receivedAt: new Date(Date.now() - 30 * 1000).toISOString(),
-        transport: 'MQTT 5.0',
-        topicOrEndpoint: `devices/${device?.chipId || 'ESP32_01'}/telemetry`,
-        rawPayload: '{"temp":24.6,"hum":58.2,"rssi":-67,"state":"ON"}',
-        adapterUsed: 'SonoffRelayMqttAdapter v2',
-        normalizedData: {
-          temperature_c: 24.6,
-          humidity_pct: 58.2,
-          signal_rssi_dbm: -67,
-          power_relay_state: true
-        },
-        processingLatencyMs: 4,
-        status: 'SUCCESS'
-      },
-      {
-        id: 'trace_02',
-        receivedAt: new Date(Date.now() - 90 * 1000).toISOString(),
-        transport: 'TCP Binary GT06',
-        topicOrEndpoint: 'tcp://0.0.0.0:5050/seeworld_r12lf',
-        rawPayload: '78 78 1F 12 1A 0A 17 0E 25 1B C7 02 7C 05 E3 00 23 14 00 12 00 01 03 E8 0D 0A',
-        adapterUsed: 'SeeworldR12LfAdapter',
-        normalizedData: {
-          latitude: 18.48612,
-          longitude: -69.93125,
-          speed_kmh: 42,
-          heading: 84,
-          ignition: true,
-          satellites: 14
-        },
-        processingLatencyMs: 6,
-        status: 'SUCCESS'
-      },
-      {
-        id: 'trace_03',
-        receivedAt: new Date(Date.now() - 180 * 1000).toISOString(),
-        transport: 'MQTT 5.0',
-        topicOrEndpoint: `devices/${device?.chipId || 'ESP32_01'}/telemetry`,
-        rawPayload: '{"press_bar":4.82,"tank":76.5,"v":3.65}',
-        adapterUsed: 'GlpPressureAdapter',
-        normalizedData: {
-          pressure_bar: 4.82,
-          tank_level_pct: 76.5,
-          battery_voltage_v: 3.65
-        },
-        processingLatencyMs: 3,
-        status: 'SUCCESS'
-      }
-    ];
-  }, [device]);
-
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Explorador de Telemetría & Ingesta"
-        subtitle="Visualización de series temporales multi-variable, estadísticas de muestreo e inspección técnica de normalización de payloads sin procesar."
+        title="Telemetría"
+        subtitle="Visualización de series temporales multi-variable y estadísticas de las mediciones recibidas de tus equipos."
         icon={Activity}
         actions={
           <div className="flex items-center gap-2">
-            <div className="flex rounded-lg border border-[var(--iot-border)] bg-[var(--iot-surface-secondary)] p-1 text-xs">
-              <button
-                onClick={() => setActiveTab('charts')}
-                className={cn(
-                  'rounded-md px-3 py-1 font-medium transition-colors',
-                  activeTab === 'charts'
-                    ? 'bg-[var(--iot-surface)] text-[var(--iot-primary)] shadow-sm'
-                    : 'text-[var(--iot-text-secondary)] hover:text-[var(--iot-text-primary)]'
-                )}
-              >
-                Gráficos & Series
-              </button>
-              <button
-                onClick={() => setActiveTab('pipeline')}
-                className={cn(
-                  'rounded-md px-3 py-1 font-medium transition-colors',
-                  activeTab === 'pipeline'
-                    ? 'bg-[var(--iot-surface)] text-[var(--iot-primary)] shadow-sm'
-                    : 'text-[var(--iot-text-secondary)] hover:text-[var(--iot-text-primary)]'
-                )}
-              >
-                Pipeline & Payloads ({sampleTraces.length})
-              </button>
-            </div>
             <Button variant="secondary" size="sm" icon={Download} onClick={exportCsv}>
               Exportar CSV
             </Button>
@@ -350,8 +244,7 @@ export const TelemetryPage: React.FC = () => {
         </div>
       </div>
 
-      {activeTab === 'charts' ? (
-        <div className="space-y-6">
+      <div className="space-y-6">
           {/* Metric KPI Stats Ribbon */}
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             {selectedMetrics.map((metricKey) => {
@@ -445,121 +338,6 @@ export const TelemetryPage: React.FC = () => {
             </div>
           </Panel>
         </div>
-      ) : (
-        /* ========================================================= */
-        /* TAB 2: INGESTION PIPELINE & PAYLOAD INSPECTOR             */
-        /* ========================================================= */
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-          {/* Traces List */}
-          <div className="space-y-3 lg:col-span-5">
-            <Panel title="Eventos de Ingesta Recientes" subtitle="Trazabilidad paso a paso del pipeline">
-              <div className="space-y-2">
-                {sampleTraces.map((trace) => {
-                  const isSelected = selectedTrace?.id === trace.id;
-                  return (
-                    <div
-                      key={trace.id}
-                      onClick={() => setSelectedTrace(trace)}
-                      className={cn(
-                        'cursor-pointer rounded-xl border p-3 text-xs transition-colors',
-                        isSelected
-                          ? 'border-[var(--iot-primary)] bg-[var(--iot-primary-soft)]/50'
-                          : 'border-[var(--iot-border)] bg-[var(--iot-surface)] hover:bg-[var(--iot-surface-secondary)]'
-                      )}
-                    >
-                      <div className="flex items-center justify-between">
-                        <span className="iot-mono font-semibold text-[var(--iot-text-primary)]">
-                          {trace.transport}
-                        </span>
-                        <Badge tone="success">{trace.status}</Badge>
-                      </div>
-                      <div className="mt-1 iot-mono text-[11px] text-[var(--iot-text-secondary)] truncate">
-                        {trace.topicOrEndpoint}
-                      </div>
-                      <div className="mt-2 flex items-center justify-between text-[10px] text-[var(--iot-text-tertiary)]">
-                        <span>Adaptador: {trace.adapterUsed}</span>
-                        <span>{trace.processingLatencyMs} ms</span>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </Panel>
-          </div>
-
-          {/* Pipeline Transformation Inspector */}
-          <div className="space-y-4 lg:col-span-7">
-            <Panel
-              title="Transformación: Raw Payload → Normalizado"
-              subtitle="Desglose del procesamiento antes de persistir en base de datos"
-            >
-              {selectedTrace ? (
-                <div className="space-y-4 text-xs">
-                  {/* Step 1: Raw Bytes or JSON */}
-                  <div className="rounded-xl border border-[var(--iot-border)] bg-[var(--iot-surface-secondary)]/60 p-3.5">
-                    <div className="flex items-center justify-between mb-2">
-                      <span className="font-semibold text-[var(--iot-text-primary)]">
-                        1. Payload Original Recibido (Transport Ingest)
-                      </span>
-                      <span className="iot-mono text-[10px] text-[var(--iot-text-tertiary)]">
-                        {selectedTrace.transport}
-                      </span>
-                    </div>
-                    <pre className="iot-mono overflow-x-auto rounded-lg bg-[var(--iot-surface)] p-3 text-xs text-[var(--iot-warning)]">
-                      {selectedTrace.rawPayload}
-                    </pre>
-                  </div>
-
-                  {/* Flow Arrow */}
-                  <div className="flex justify-center text-[var(--iot-primary)]">
-                    <ArrowRight className="h-5 w-5 rotate-90" />
-                  </div>
-
-                  {/* Step 2: Protocol Decoder Adapter */}
-                  <div className="rounded-xl border border-[var(--iot-border)] bg-[var(--iot-surface-secondary)]/60 p-3.5">
-                    <div className="flex items-center justify-between mb-2">
-                      <span className="font-semibold text-[var(--iot-text-primary)]">
-                        2. Adaptador de Protocolo Aplicado
-                      </span>
-                      <span className="iot-mono text-[10px] text-[var(--iot-text-primary)] font-medium">
-                        {selectedTrace.adapterUsed}
-                      </span>
-                    </div>
-                    <div className="flex items-center gap-2 text-[11px] text-[var(--iot-text-secondary)]">
-                      <CheckCircle2 className="h-4 w-4 text-[var(--iot-success)]" />
-                      <span>Framing correcto · Checksum CRC validado · Parsing de esquema completado</span>
-                    </div>
-                  </div>
-
-                  {/* Flow Arrow */}
-                  <div className="flex justify-center text-[var(--iot-primary)]">
-                    <ArrowRight className="h-5 w-5 rotate-90" />
-                  </div>
-
-                  {/* Step 3: Canonical Normalized Metrics */}
-                  <div className="rounded-xl border border-[var(--iot-border)] bg-[var(--iot-surface-secondary)]/60 p-3.5">
-                    <div className="flex items-center justify-between mb-2">
-                      <span className="font-semibold text-[var(--iot-text-primary)]">
-                        3. Modelo Normalizado Almacenado
-                      </span>
-                      <Badge tone="success">{selectedTrace.processingLatencyMs} ms latencia</Badge>
-                    </div>
-                    <pre className="iot-mono overflow-x-auto rounded-lg bg-[var(--iot-surface)] p-3 text-xs text-[var(--iot-primary)] leading-relaxed">
-                      {JSON.stringify(selectedTrace.normalizedData, null, 2)}
-                    </pre>
-                  </div>
-                </div>
-              ) : (
-                <EmptyState
-                  icon={FileCode}
-                  title="Selecciona un evento de ingesta"
-                  description="Haz clic en cualquier evento de la lista izquierda para auditar el payload original y su decodificación."
-                />
-              )}
-            </Panel>
-          </div>
-        </div>
-      )}
     </div>
   );
 };

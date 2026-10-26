@@ -267,7 +267,7 @@ export const LoginPage: React.FC = () => {
                 {view === 'reset-done' && 'Contraseña restablecida'}
               </h2>
               <p className="text-xs text-[var(--iot-ink-secondary)]">
-                {view === 'signin' && 'El tenant se resuelve automáticamente del token de la sesión.'}
+                {view === 'signin' && 'Tu organización se selecciona automáticamente al iniciar sesión.'}
                 {view === 'force-change' && 'Esta cuenta tiene asignada una contraseña temporal.'}
                 {view === 'forgot' && 'Enviaremos un código de verificación al correo registrado.'}
                 {view === 'otp' && 'Introduce el código de 6 dígitos recibido por correo.'}
@@ -509,8 +509,7 @@ export const LoginPage: React.FC = () => {
         </Panel>
 
         <footer className="mt-6 text-center text-[11px] text-[var(--iot-ink-tertiary)]">
-          Esta plataforma utiliza tokens firmados con validación de issuer/audience y aislamiento
-          multi-tenant por claim JWT.
+          Tus datos viajan cifrados y cada organización permanece aislada de las demás.
         </footer>
       </div>
     </div>

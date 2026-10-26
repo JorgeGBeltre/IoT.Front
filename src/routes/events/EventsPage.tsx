@@ -19,19 +19,19 @@ export const EventsPage: React.FC = () => {
     <div className="space-y-6">
       <PageHeader
         title="Eventos y alertas"
-        subtitle="Alertas transportadas en tiempo real por SignalR. El histórico persistido se activará cuando se habilite el endpoint de events."
+        subtitle="Alertas recibidas en tiempo real. El histórico persistido se habilitará próximamente."
         icon={Bell}
         actions={
           <StatusDot
             tone={isConnected ? 'online' : 'degraded'}
-            label={isConnected ? 'SignalR activo' : 'Reconectando'}
+            label={isConnected ? 'En vivo' : 'Reconectando'}
           />
         }
       />
 
       <Panel
         title={`Stream de la sesión actual · ${alerts.length} alerta(s)`}
-        subtitle="Las alertas publicadas por el hub FleetHub se acumulan aquí mientras la sesión está activa."
+        subtitle="Las alertas recibidas se acumulan aquí mientras la sesión está activa."
         padded={false}
       >
         {alerts.length === 0 ? (
@@ -41,7 +41,7 @@ export const EventsPage: React.FC = () => {
             description={
               isConnected
                 ? 'Las alertas aparecerán aquí en cuanto algún dispositivo publique un evento (SOS, accidente, impacto, rollover, offline).'
-                : 'La conexión SignalR está degradada; verifica el estado del hub en Diagnóstico.'
+                : 'La conexión en tiempo real está degradada; vuelve a intentarlo en unos momentos.'
             }
           />
         ) : (
@@ -72,14 +72,12 @@ export const EventsPage: React.FC = () => {
           <Database className="mt-0.5 h-5 w-5 flex-shrink-0 text-[var(--iot-ink-tertiary)]" />
           <div className="flex flex-col gap-1 text-xs text-[var(--iot-ink-secondary)]">
             <p>
-              El backend aún no expone <code className="iot-mono">GET /api/v1/events</code>. Mientras tanto, los
-              eventos técnicos (dispatch de comandos, cambios de credenciales, intentos de login) se registran en{' '}
+              Los eventos técnicos (envío de comandos, cambios de credenciales, inicios de sesión) se registran en{' '}
               <strong className="text-[var(--iot-ink-primary)]">Auditoría</strong>, y los eventos operativos de
-              dispositivos (SOS, accidentes, sensores fuera de rango) llegan en vivo por SignalR y aparecen arriba.
+              tus equipos (SOS, accidentes, sensores fuera de rango) llegan en vivo y aparecen arriba.
             </p>
             <p>
-              Cuando se implemente el controller de eventos (tabla <code className="iot-mono">device_events</code>
-              + partición temporal), esta vista mostrará el histórico filtrable por severidad, dispositivo y rango.
+              Próximamente esta vista mostrará el histórico filtrable por severidad, dispositivo y rango de fechas.
             </p>
           </div>
         </div>

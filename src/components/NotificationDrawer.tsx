@@ -92,7 +92,7 @@ export const NotificationDrawer: React.FC<NotificationDrawerProps> = ({ isOpen, 
                 <h2 className="text-sm font-semibold text-[var(--iot-ink-primary)]">Notificaciones</h2>
                 <div className="flex items-center gap-1.5 text-[11px] text-[var(--iot-ink-tertiary)]">
                   <span className={cn('h-1.5 w-1.5 rounded-full', isConnected ? 'bg-[var(--iot-success)]' : 'bg-[var(--iot-warning)]')} />
-                  <span>{isConnected ? 'SignalR en vivo' : 'Desconectado'}</span>
+                  <span>{isConnected ? 'En vivo' : 'Desconectado'}</span>
                 </div>
               </div>
             </div>

@@ -362,8 +362,8 @@ export const DeviceDetailPage: React.FC = () => {
                 />
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-[var(--iot-ink-secondary)]">Protocolo en Uso</span>
-                <Badge tone="accent">{isGps ? 'TCP GPS (R12L-F)' : 'MQTT 5.0'}</Badge>
+                <span className="text-[var(--iot-ink-secondary)]">Tipo de Conexión</span>
+                <Badge tone="accent">{isGps ? 'Rastreo GPS' : 'En tiempo real'}</Badge>
               </div>
               <div className="flex items-center justify-between">
                 <span className="text-[var(--iot-ink-secondary)]">Última Transmisión</span>
@@ -436,50 +436,40 @@ export const DeviceDetailPage: React.FC = () => {
       {/* TAB 3: CONNECTION */}
       {activeTab === 'connection' && (
         <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-          <Panel title="Parámetros de Enlace de Red">
+          <Panel title="Estado de la Conexión">
             <dl className="space-y-2.5 text-xs">
               <div className="flex justify-between border-b border-[var(--iot-surface-border)] pb-1.5">
-                <dt className="text-[var(--iot-ink-secondary)]">Transporte Físico</dt>
-                <dd className="font-semibold text-[var(--iot-ink-primary)]">{isGps ? 'TCP Socket (Port 5050)' : 'MQTT TLS (Port 8883)'}</dd>
+                <dt className="text-[var(--iot-ink-secondary)]">Tipo de Conexión</dt>
+                <dd className="font-semibold text-[var(--iot-ink-primary)]">{isGps ? 'Rastreo GPS' : 'En tiempo real'}</dd>
               </div>
               <div className="flex justify-between border-b border-[var(--iot-surface-border)] pb-1.5">
                 <dt className="text-[var(--iot-ink-secondary)]">Estado de Sesión</dt>
-                <dd><Badge tone={isOnline ? 'success' : 'neutral'}>{isOnline ? 'Sesión Establecida' : 'Desconectado'}</Badge></dd>
+                <dd><Badge tone={isOnline ? 'success' : 'neutral'}>{isOnline ? 'Conectado' : 'Desconectado'}</Badge></dd>
               </div>
               <div className="flex justify-between border-b border-[var(--iot-surface-border)] pb-1.5">
-                <dt className="text-[var(--iot-ink-secondary)]">Keep Alive Configurado</dt>
-                <dd className="iot-mono font-medium">60 segundos</dd>
-              </div>
-              <div className="flex justify-between border-b border-[var(--iot-surface-border)] pb-1.5">
-                <dt className="text-[var(--iot-ink-secondary)]">Calidad de Servicio QoS</dt>
-                <dd className="iot-mono">QoS 1 (At least once)</dd>
+                <dt className="text-[var(--iot-ink-secondary)]">Última Transmisión</dt>
+                <dd className="iot-mono font-medium">{device.lastCommunication ? new Date(device.lastCommunication).toLocaleString() : 'Sin registros'}</dd>
               </div>
               <div className="flex justify-between">
-                <dt className="text-[var(--iot-ink-secondary)]">Último ACK de Handshake</dt>
-                <dd className="text-[var(--iot-ink-primary)]">Confirmado</dd>
+                <dt className="text-[var(--iot-ink-secondary)]">Seguridad</dt>
+                <dd><Badge tone="success">Conexión cifrada</Badge></dd>
               </div>
             </dl>
           </Panel>
 
-          <Panel title="Tópicos de Suscripción y Comandos">
-            <div className="space-y-3 text-xs">
-              <div>
-                <span className="font-semibold text-[var(--iot-ink-secondary)]">Tópico de Telemetría:</span>
-                <code className="mt-1 block iot-mono rounded bg-[var(--iot-surface-2)] p-2 text-[var(--iot-primary)]">
-                  {`devices/${device.chipId}/telemetry`}
-                </code>
+          <Panel title="Capacidades de Comunicación">
+            <div className="space-y-3 text-xs text-[var(--iot-ink-secondary)]">
+              <div className="flex items-center gap-2">
+                <CheckCircle2 className="h-4 w-4 text-[var(--iot-success)]" />
+                <span>Envío de mediciones en tiempo real</span>
               </div>
-              <div>
-                <span className="font-semibold text-[var(--iot-ink-secondary)]">Tópico de Comandos:</span>
-                <code className="mt-1 block iot-mono rounded bg-[var(--iot-surface-2)] p-2 text-[var(--iot-primary)]">
-                  {`devices/${device.chipId}/commands`}
-                </code>
+              <div className="flex items-center gap-2">
+                <CheckCircle2 className="h-4 w-4 text-[var(--iot-success)]" />
+                <span>Recepción de comandos remotos</span>
               </div>
-              <div>
-                <span className="font-semibold text-[var(--iot-ink-secondary)]">Tópico Last Will (LWT):</span>
-                <code className="mt-1 block iot-mono rounded bg-[var(--iot-surface-2)] p-2 text-[var(--iot-danger)]">
-                  {`devices/${device.chipId}/status`}
-                </code>
+              <div className="flex items-center gap-2">
+                <CheckCircle2 className="h-4 w-4 text-[var(--iot-success)]" />
+                <span>Aviso automático de desconexión</span>
               </div>
             </div>
           </Panel>
@@ -489,21 +479,11 @@ export const DeviceDetailPage: React.FC = () => {
       {/* TAB 4: EVENTS & COMMANDS */}
       {activeTab === 'events' && (
         <Panel title="Bitácora de Eventos y Comandos">
-          <div className="space-y-3">
-            {[
-              { time: 'Hace 5 min', event: 'Telemetría periódica recibida', type: 'info' },
-              { time: 'Hace 25 min', event: 'Comando SET_POWER ejecutado con ACK', type: 'success' },
-              { time: 'Hace 1 hora', event: 'Handshake de conexión exitoso', type: 'info' }
-            ].map((ev, i) => (
-              <div key={i} className="flex items-center justify-between rounded-lg border border-[var(--iot-surface-border)] p-3 text-xs">
-                <div className="flex items-center gap-2">
-                  <CheckCircle2 className="h-4 w-4 text-[var(--iot-success)]" />
-                  <span className="font-medium text-[var(--iot-ink-primary)]">{ev.event}</span>
-                </div>
-                <span className="text-[var(--iot-ink-tertiary)]">{ev.time}</span>
-              </div>
-            ))}
-          </div>
+          <EmptyState
+            icon={Activity}
+            title="Sin eventos recientes"
+            description="Los eventos y comandos de este dispositivo aparecerán aquí."
+          />
         </Panel>
       )}
 
@@ -540,7 +520,7 @@ export const DeviceDetailPage: React.FC = () => {
           <Panel title="Credenciales y Tokens del Dispositivo">
             <div className="space-y-4 text-xs">
               <div>
-                <label className="font-medium text-[var(--iot-ink-secondary)]">Token de Acceso al Broker</label>
+                <label className="font-medium text-[var(--iot-ink-secondary)]">Credencial del Dispositivo</label>
                 <div className="mt-1 flex items-center gap-2">
                   <TextInput value="••••••••••••••••••••••••" disabled className="iot-mono opacity-80" />
                   <Button variant="secondary" size="sm" icon={Key} onClick={() => setCredentialsModalOpen(true)}>
@@ -551,21 +531,21 @@ export const DeviceDetailPage: React.FC = () => {
               <div>
                 <label className="font-medium text-[var(--iot-ink-secondary)]">Estado de Autenticación</label>
                 <div className="mt-1">
-                  <Badge tone="success">X.509 / HMAC Validado</Badge>
+                  <Badge tone="success">Autenticado</Badge>
                 </div>
               </div>
               <div className="pt-2 border-t border-[var(--iot-surface-border)]">
                 <Button variant="secondary" size="sm" icon={RotateCcw}>
-                  Rotar Secreto de Dispositivo
+                  Rotar Credencial del Dispositivo
                 </Button>
               </div>
             </div>
           </Panel>
 
-          <Panel title="Aislamiento Multi-Tenant">
+          <Panel title="Aislamiento de la Organización">
             <p className="text-xs text-[var(--iot-ink-secondary)] leading-relaxed">
-              Este dispositivo se encuentra restringido al tenant actual con validación estricta de tópicos
-              mediante ACL del broker. Ningún cliente sin el claim JWT correspondiente puede publicar o suscribirse.
+              Este dispositivo está aislado dentro de tu organización. Solo los equipos autorizados de tu
+              organización pueden enviar o recibir sus datos; ningún tercero puede acceder a su información.
             </p>
           </Panel>
         </div>

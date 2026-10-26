@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
   Settings,
   User,
@@ -22,6 +23,7 @@ import {
 } from 'lucide-react';
 import { apiClient } from '../../shared/api/client';
 import { useAuthStore } from '../../shared/store/authStore';
+import { useRealtimeStore } from '../../shared/store/realtimeStore';
 import { useTheme } from '../../shared/theme/theme-provider';
 import { getActiveMapboxToken, getPreferredMapProvider } from '../../components/FleetMap';
 import {
@@ -44,6 +46,8 @@ export const SettingsPage: React.FC = () => {
   const { user, currentTenantId, tenants } = useAuthStore();
   const currentTenant = tenants.find((t) => t.id === currentTenantId);
   const { theme, setTheme } = useTheme();
+  const navigate = useNavigate();
+  const { isConnected } = useRealtimeStore();
 
   const [activeTab, setActiveTab] = useState<SettingsTab>('profile');
   const [savedSuccess, setSavedSuccess] = useState(false);
@@ -485,10 +489,10 @@ export const SettingsPage: React.FC = () => {
 
       {/* Tab 5: Mapas & Unidades */}
       {activeTab === 'maps' && (
-        <Panel title="Configuración de Proveedor de Mapas">
+        <Panel title="Configuración de Mapas">
           <div className="space-y-4 max-w-xl">
             <div>
-              <label className="text-xs font-medium text-[var(--iot-ink-secondary)]">Motor de Renderizado GIS</label>
+              <label className="text-xs font-medium text-[var(--iot-ink-secondary)]">Calidad de Mapas</label>
               <div className="mt-1.5 flex gap-2">
                 <button
                   type="button"
@@ -500,7 +504,7 @@ export const SettingsPage: React.FC = () => {
                       : 'border-[var(--iot-surface-border)] bg-[var(--iot-surface-2)] text-[var(--iot-ink-secondary)]'
                   )}
                 >
-                  Mapbox GL JS (Vectorial Avanzado)
+                  Alta definición
                 </button>
                 <button
                   type="button"
@@ -512,22 +516,22 @@ export const SettingsPage: React.FC = () => {
                       : 'border-[var(--iot-surface-border)] bg-[var(--iot-surface-2)] text-[var(--iot-ink-secondary)]'
                   )}
                 >
-                  Leaflet / OpenStreetMap (Open Source)
+                  Estándar
                 </button>
               </div>
             </div>
 
             <div>
-              <label className="text-xs font-medium text-[var(--iot-ink-secondary)]">Token de Acceso Mapbox GL</label>
+              <label className="text-xs font-medium text-[var(--iot-ink-secondary)]">Clave de mapas de alta definición</label>
               <input
                 type="text"
                 value={mapboxToken}
                 onChange={(e) => setMapboxToken(e.target.value)}
-                placeholder="pk.eyJ1Ijo..."
+                placeholder="Pega aquí tu clave de alta definición…"
                 className="mt-1 h-9 w-full rounded-md border border-[var(--iot-surface-border)] bg-[var(--iot-surface-2)] px-3 font-mono text-xs text-[var(--iot-ink-primary)]"
               />
               <p className="mt-1 text-[11px] text-[var(--iot-ink-muted)]">
-                {mapboxToken.trim() ? 'Token activo configurado. Los mapas se renderizarán con estilos vectoriales HD.' : 'Sin token configurado. Utilizará OpenStreetMap nativo 100% libre sin API key.'}
+                {mapboxToken.trim() ? 'Clave activa: los mapas se mostrarán en alta definición.' : 'Sin clave: se usarán mapas estándar gratuitos.'}
               </p>
             </div>
 
@@ -546,32 +550,44 @@ export const SettingsPage: React.FC = () => {
         </Panel>
       )}
 
-      {/* Tab 6: Salud del Sistema */}
+      {/* Tab 6: Estado del Servicio */}
       {activeTab === 'health' && (
-        <Panel title="Estado Operativo y Diagnóstico de Servicios">
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {[
-              { name: 'API Gateway .NET Core', status: 'Online', latency: '18 ms', detail: 'v1.4.0 (Healthy)' },
-              { name: 'SignalR Realtime Hub', status: 'Online', latency: '4 ms', detail: 'WebSockets Activo' },
-              { name: 'Broker MQTTnet v5', status: 'Online', latency: '1 ms', detail: 'Puertos 1883 / 8883' },
-              { name: 'PostgreSQL + PostGIS', status: 'Online', latency: '3 ms', detail: 'Conexión activa con NetTopologySuite' },
-              { name: 'Redis Cache & State', status: 'Online', latency: '< 1 ms', detail: 'Gestión de último estado' },
-              { name: 'Gateway TCP SEEWORLD GPS', status: 'Online', latency: '2 ms', detail: 'Parser R12L-F activo' }
-            ].map((srv) => (
-              <div
-                key={srv.name}
-                className="flex flex-col justify-between rounded-xl border border-[var(--iot-surface-border)] bg-[var(--iot-surface-2)] p-4"
-              >
-                <div className="flex items-center justify-between">
-                  <h4 className="text-xs font-semibold text-[var(--iot-ink-primary)]">{srv.name}</h4>
-                  <Badge tone="success">{srv.status}</Badge>
-                </div>
-                <div className="mt-3 flex items-center justify-between text-[11px] text-[var(--iot-ink-secondary)]">
-                  <span>{srv.detail}</span>
-                  <span className="iot-mono font-medium text-[var(--iot-primary)]">{srv.latency}</span>
+        <Panel title="Estado del Servicio">
+          <div className="max-w-xl space-y-4">
+            <div className="flex items-center justify-between rounded-xl border border-[var(--iot-surface-border)] bg-[var(--iot-surface-2)] p-4">
+              <div className="flex items-center gap-3">
+                <span
+                  className={cn(
+                    'flex h-9 w-9 items-center justify-center rounded-lg',
+                    isConnected
+                      ? 'bg-[var(--iot-success-soft)] text-[var(--iot-success)]'
+                      : 'bg-[var(--iot-warning-soft)] text-[var(--iot-warning)]'
+                  )}
+                >
+                  <Activity className="h-4 w-4" />
+                </span>
+                <div>
+                  <h4 className="text-sm font-semibold text-[var(--iot-ink-primary)]">
+                    {isConnected ? 'Plataforma en línea' : 'Reconectando con la plataforma'}
+                  </h4>
+                  <p className="text-[11px] text-[var(--iot-ink-secondary)]">
+                    {isConnected
+                      ? 'Recibiendo datos de tus equipos en tiempo real.'
+                      : 'Restableciendo la conexión en tiempo real.'}
+                  </p>
                 </div>
               </div>
-            ))}
+              <Badge tone={isConnected ? 'success' : 'warning'}>
+                {isConnected ? 'Operativo' : 'Reconectando'}
+              </Badge>
+            </div>
+
+            <p className="text-[11px] text-[var(--iot-ink-secondary)]">
+              ¿Necesitas revisar el estado detallado de la plataforma? Abre el diagnóstico de salud.
+            </p>
+            <Button variant="secondary" size="sm" icon={Activity} onClick={() => navigate('/diagnostics')}>
+              Abrir diagnóstico de salud
+            </Button>
           </div>
         </Panel>
       )}

@@ -347,20 +347,20 @@ export const OnboardingPage: React.FC = () => {
                 </div>
                 <div>
                   <h2 className="text-base font-semibold text-[var(--iot-ink-primary)]">
-                    Paso 5: Protocolo de Conexión
+                    Paso 5: Tipo de Conexión
                   </h2>
                   <p className="text-xs text-[var(--iot-ink-secondary)]">
-                    Elige el mecanismo de transporte y decodificación para el dispositivo.
+                    Elige cómo se conectará tu dispositivo a la plataforma.
                   </p>
                 </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
                 {[
-                  { id: 'mqtt5', name: 'MQTT 5.0 (Recomendado)', desc: 'User properties, control de sesión y ACK directo' },
-                  { id: 'mqtt311', name: 'MQTT 3.1.1', desc: 'Compatibilidad estándar con brokers convencionales' },
-                  { id: 'tcp_gps', name: 'TCP Binario GPS', desc: 'Rastreadores vehiculares SEEWORLD R12L-F, Coban, etc.' },
-                  { id: 'http', name: 'HTTP / REST Ingest', desc: 'Ingesta de telemetría mediante webhooks periódicos' }
+                  { id: 'mqtt5', name: 'Tiempo real (recomendado)', desc: 'Comunicación continua para sensores y actuadores' },
+                  { id: 'mqtt311', name: 'Tiempo real (compatibilidad)', desc: 'Para equipos con conectividad estándar' },
+                  { id: 'tcp_gps', name: 'Rastreo GPS', desc: 'Rastreadores vehiculares y de activos' },
+                  { id: 'http', name: 'Integración web', desc: 'Envío periódico de datos por web' }
                 ].map((proto) => (
                   <div
                     key={proto.id}
@@ -395,7 +395,7 @@ export const OnboardingPage: React.FC = () => {
                     Paso 6: Prueba de Enlace en Tiempo Real
                   </h2>
                   <p className="text-xs text-[var(--iot-ink-secondary)]">
-                    Simulación o escucha activa del handshake con el broker o gateway.
+                    Verificación de la conexión del dispositivo con la plataforma.
                   </p>
                 </div>
               </div>
@@ -425,13 +425,13 @@ export const OnboardingPage: React.FC = () => {
                     {connectionSuccess
                       ? 'Conexión Establecida Exitosamente'
                       : testingConnection
-                      ? 'Esperando paquete Keep-Alive...'
+                      ? 'Esperando respuesta del dispositivo...'
                       : 'Listo para probar el canal de comunicación'}
                   </h3>
                   <p className="mt-1 text-xs text-[var(--iot-ink-secondary)]">
                     {connectionSuccess
-                      ? `El dispositivo ${data.deviceChipId} respondió correctamente al handshake inicial.`
-                      : 'Inicia el test para verificar el endpoint y los certificados.'}
+                      ? `El dispositivo ${data.deviceChipId} se conectó correctamente a la plataforma.`
+                      : 'Inicia la prueba para verificar la conexión del dispositivo.'}
                   </p>
                 </div>
 
