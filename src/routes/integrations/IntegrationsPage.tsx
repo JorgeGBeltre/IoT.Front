@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Network,
   Plus,
@@ -40,6 +40,8 @@ import {
   Switch,
   cn
 } from '../../shared/ui';
+import { apiClient } from '../../shared/api/client';
+import { api } from '../../services/api';
 
 interface ConnectorItem {
   id: string;
@@ -107,79 +109,101 @@ export const IntegrationsPage: React.FC = () => {
   const [activeTab, setActiveTab] = useState<TabType>('connectors');
 
   // Connectors State (D1)
-  const [connectors] = useState<ConnectorItem[]>([
-    {
-      id: 'conn-1',
-      name: 'Broker Principal MQTTnet v5',
-      type: 'mqtt_5',
-      endpoint: 'tcp://broker.iot.internal:1883',
-      devicesAttached: 8,
-      status: 'active',
-      lastActivity: 'En vivo'
-    },
-    {
-      id: 'conn-2',
-      name: 'Gateway TCP Rastreadores GPS',
-      type: 'tcp_gps',
-      endpoint: 'tcp://0.0.0.0:5050 (R12L-F Parser)',
-      devicesAttached: 4,
-      status: 'active',
-      lastActivity: 'Hace 15 seg'
-    },
-    {
-      id: 'conn-3',
-      name: 'API Ingesta HTTP/REST Webhook',
-      type: 'http_rest',
-      endpoint: 'https://api.iot.internal/api/v1/ingest',
-      devicesAttached: 2,
-      status: 'active',
-      lastActivity: 'Hace 2 min'
-    }
-  ]);
+  const [connectors, setConnectors] = useState<ConnectorItem[]>([]);
+  const [loadingConnectors, setLoadingConnectors] = useState(true);
+  const [connectorsError, setConnectorsError] = useState<string | null>(null);
 
   // Adapters State (D6)
-  const [adapters] = useState<AdapterItem[]>([
-    {
-      id: 'adapt-1',
-      name: 'GlpPressureAdapter',
-      family: 'ESP32 GLP Sensor Node',
-      transport: 'MQTT 5.0 / 3.1.1',
-      version: 'v1.4.0',
-      status: 'ready',
-      commandsSupported: true,
-      gpsSupported: false
-    },
-    {
-      id: 'adapt-2',
-      name: 'SeeworldR12LfAdapter',
-      family: 'Seeworld R12L-F Cellular GPS',
-      transport: 'TCP Socket (Binary)',
-      version: 'v2.1.0',
-      status: 'ready',
-      commandsSupported: true,
-      gpsSupported: true
-    },
-    {
-      id: 'adapt-3',
-      name: 'SonoffRelayAdapter',
-      family: 'Sonoff / eWeLink / ESP32 Relays',
-      transport: 'MQTT 5.0 / LAN HTTP',
-      version: 'v2.0.0',
-      status: 'ready',
-      commandsSupported: true,
-      gpsSupported: false
-    },
-    {
-      id: 'adapt-4',
-      name: 'QueclinkGv300Adapter',
-      family: 'Queclink @Track Protocol',
-      transport: 'TCP / UDP Socket',
-      version: 'v1.0.0-beta',
-      status: 'beta',
-      commandsSupported: false,
-      gpsSupported: true
-    }
-  ]);
+  const [adapters, setAdapters] = useState<AdapterItem[]>([]);
+  const [loadingAdapters, setLoadingAdapters] = useState(true);
+  const [adaptersError, setAdaptersError] = useState<string | null>(null);
+
+  // Conectores REALES: endpoints del gateway embebido (/gateways) + brokers MQTT del tenant
+  // (/brokers). Adaptadores REALES: catálogo de perfiles de protocolo del backend (/profiles).
+  // API keys y webhooks aún no tienen backend: quedan en estado vacío.
+  useEffect(() => {
+    let mounted = true;
+    (async () => {
+      try {
+        setLoadingConnectors(true);
+        setConnectorsError(null);
+        const [gateways, brokers] = await Promise.all([
+          api.getGatewayEndpoints().catch(() => null),
+          apiClient.get<any[]>('/brokers').then((r) => r.data).catch(() => [])
+        ]);
+        if (!mounted) return;
+        const items: ConnectorItem[] = [];
+        if (gateways) {
+          items.push({
+            id: 'gw-mqtt',
+            name: 'Broker MQTT embebido',
+            type: 'mqtt_5',
+            endpoint: `${gateways.mqtt.host}:${gateways.mqtt.port}${gateways.mqtt.tls ? ' (TLS)' : ''}`,
+            devicesAttached: 0,
+            status: 'active',
+            lastActivity: 'En vivo'
+          });
+          if (gateways.tcpEnabled) {
+            for (const l of gateways.tcpListeners) {
+              items.push({
+                id: `gw-tcp-${l.protocol}`,
+                name: `Gateway TCP ${l.protocol}`,
+                type: 'tcp_gps',
+                endpoint: `${gateways.host}:${l.port}`,
+                devicesAttached: 0,
+                status: 'active',
+                lastActivity: 'En vivo'
+              });
+            }
+          }
+        }
+        for (const b of brokers || []) {
+          items.push({
+            id: b.id,
+            name: b.name,
+            type: String(b.protocol || '').includes('5') ? 'mqtt_5' : 'mqtt_311',
+            endpoint: `${b.host}:${b.port}${b.tlsEnabled ? ' (TLS)' : ''}`,
+            devicesAttached: 0,
+            status: b.isActive ? 'active' : 'inactive',
+            lastActivity: '—'
+          });
+        }
+        setConnectors(items);
+      } catch {
+        if (mounted) setConnectorsError('No se pudieron cargar las conexiones.');
+      } finally {
+        if (mounted) setLoadingConnectors(false);
+      }
+
+      try {
+        setLoadingAdapters(true);
+        setAdaptersError(null);
+        const profiles = await api.getProtocolProfiles();
+        if (!mounted) return;
+        setAdapters(
+          (profiles || []).map((p) => ({
+            id: p.profileId,
+            name: p.displayName,
+            family: p.manufacturer,
+            transport: p.primaryTransport,
+            version: '—',
+            status: 'ready' as const,
+            commandsSupported: !!p.commandTopicPattern,
+            gpsSupported:
+              p.tcpFamily != null ||
+              (p.supportedCapabilities || []).some((c) => /gps|position|location/i.test(c))
+          }))
+        );
+      } catch {
+        if (mounted) setAdaptersError('No se pudo cargar el catálogo de adaptadores.');
+      } finally {
+        if (mounted) setLoadingAdapters(false);
+      }
+    })();
+    return () => {
+      mounted = false;
+    };
+  }, []);
 
   // MQTT Config State (D2 & D3)
   const [mqttVersion, setMqttVersion] = useState<'5.0' | '3.1.1'>('5.0');
@@ -203,28 +227,7 @@ export const IntegrationsPage: React.FC = () => {
   const [tcpSaved, setTcpSaved] = useState(false);
 
   // API Keys State (K2)
-  const [apiKeys, setApiKeys] = useState<ApiKeyItem[]>([
-    {
-      id: 'key-1',
-      name: 'ERP Ingestion Connector',
-      prefix: 'sk_live_9a4f...',
-      scopes: ['telemetry:read', 'telemetry:write', 'devices:read'],
-      createdAt: '2026-09-12',
-      expiresAt: '2027-09-12',
-      lastUsed: 'Hace 5 min',
-      status: 'active'
-    },
-    {
-      id: 'key-2',
-      name: 'Mobile Gateway Syncer',
-      prefix: 'sk_live_1b8c...',
-      scopes: ['commands:dispatch', 'devices:read'],
-      createdAt: '2026-10-01',
-      expiresAt: '2027-10-01',
-      lastUsed: 'Hace 1 hora',
-      status: 'active'
-    }
-  ]);
+  const [apiKeys, setApiKeys] = useState<ApiKeyItem[]>([]);
   const [newKeyName, setNewKeyName] = useState('');
   const [newKeyScopeTelemetry, setNewKeyScopeTelemetry] = useState(true);
   const [newKeyScopeCommands, setNewKeyScopeCommands] = useState(false);
@@ -234,32 +237,8 @@ export const IntegrationsPage: React.FC = () => {
   const [isCreatingKey, setIsCreatingKey] = useState(false);
 
   // Webhooks State (K3, K5)
-  const [webhooks, setWebhooks] = useState<WebhookItem[]>([
-    {
-      id: 'wh-1',
-      name: 'Webhook ERP SAP Production',
-      url: 'https://erp.empresa.com/api/iot-events',
-      events: ['device.offline', 'telemetry.alert_critical'],
-      status: 'active',
-      successRate: '99.8%',
-      lastTriggered: 'Hace 12 min'
-    },
-    {
-      id: 'wh-2',
-      name: 'Webhook SOC Monitoreo 24/7',
-      url: 'https://soc.empresa.com/hooks/sec-alerts',
-      events: ['geofence.exit', 'telemetry.alert_critical'],
-      status: 'active',
-      successRate: '100%',
-      lastTriggered: 'Hace 2 horas'
-    }
-  ]);
-  const [deliveryLogs] = useState<WebhookDeliveryLog[]>([
-    { id: 'del-1', event: 'telemetry.alert_critical', status: 200, durationMs: 42, timestamp: '10:42:15' },
-    { id: 'del-2', event: 'device.offline', status: 200, durationMs: 58, timestamp: '10:35:00' },
-    { id: 'del-3', event: 'geofence.exit', status: 200, durationMs: 31, timestamp: '09:20:11' },
-    { id: 'del-4', event: 'telemetry.alert_critical', status: 504, durationMs: 5002, timestamp: '08:14:02' }
-  ]);
+  const [webhooks, setWebhooks] = useState<WebhookItem[]>([]);
+  const [deliveryLogs] = useState<WebhookDeliveryLog[]>([]);
   const [testWebhookStatus, setTestWebhookStatus] = useState<string | null>(null);
 
   // Canales de Notificación Externa (H3)
@@ -335,7 +314,6 @@ export const IntegrationsPage: React.FC = () => {
         title="Centro de Integraciones, Conexiones y APIs"
         subtitle="Separación arquitectónica estricta entre el transporte de red, adaptadores multiprotocolo, llaves seguras y webhooks."
         icon={Network}
-        actions={<Badge tone="warning">Datos de demostración</Badge>}
       />
 
       {/* Tabs bar */}
@@ -414,6 +392,15 @@ export const IntegrationsPage: React.FC = () => {
               }
             ]}
             rows={connectors}
+            empty={
+              loadingConnectors ? (
+                <EmptyState icon={RefreshCw} title="Cargando conexiones…" />
+              ) : connectorsError ? (
+                <EmptyState icon={AlertCircle} title="Error al cargar conexiones" description={connectorsError} />
+              ) : (
+                <EmptyState icon={Network} title="Sin conexiones configuradas" description="Los brokers y gateways conectados aparecerán aquí." />
+              )
+            }
             rowKey={(c) => c.id}
           />
         </Panel>
@@ -654,6 +641,15 @@ export const IntegrationsPage: React.FC = () => {
               }
             ]}
             rows={adapters}
+            empty={
+              loadingAdapters ? (
+                <EmptyState icon={RefreshCw} title="Cargando adaptadores…" />
+              ) : adaptersError ? (
+                <EmptyState icon={AlertCircle} title="Error al cargar adaptadores" description={adaptersError} />
+              ) : (
+                <EmptyState icon={Network} title="Sin adaptadores registrados" description="El catálogo de adaptadores de protocolo aparecerá aquí." />
+              )
+            }
             rowKey={(a) => a.id}
           />
         </Panel>
@@ -841,6 +837,7 @@ export const IntegrationsPage: React.FC = () => {
                 }
               ]}
               rows={apiKeys}
+              empty={<EmptyState icon={Network} title="Sin API keys" description="Las llaves de API que generes aparecerán aquí." />}
               rowKey={(k) => k.id}
             />
           </Panel>
@@ -911,6 +908,7 @@ export const IntegrationsPage: React.FC = () => {
                 }
               ]}
               rows={webhooks}
+              empty={<EmptyState icon={Network} title="Sin webhooks configurados" description="Los webhooks de eventos aparecerán aquí." />}
               rowKey={(w) => w.id}
             />
 
@@ -954,6 +952,7 @@ export const IntegrationsPage: React.FC = () => {
                 }
               ]}
               rows={deliveryLogs}
+              empty={<EmptyState icon={Network} title="Sin entregas registradas" description="El historial de entregas de webhooks aparecerá aquí." />}
               rowKey={(d) => d.id}
             />
           </Panel>

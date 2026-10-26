@@ -103,7 +103,7 @@ export const MapsPage: React.FC = () => {
               onClick={() => setLayerGeofences(!layerGeofences)}
               icon={Layers}
             >
-              Geocercas demo ({layerGeofences ? 'Visibles' : 'Ocultas'})
+              Geocercas ({layerGeofences ? 'Visibles' : 'Ocultas'})
             </Button>
           </div>
         }
@@ -168,7 +168,7 @@ export const MapsPage: React.FC = () => {
             devices={filteredDevices}
             selectedDeviceId={selectedDeviceId}
             onSelectDevice={selectDevice}
-            geofences={layerGeofences ? SAMPLE_GEOFENCES : []}
+            geofences={[]}
           />
         </div>
 

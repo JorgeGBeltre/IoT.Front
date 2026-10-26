@@ -102,7 +102,7 @@ const INITIAL_ALERTS: AlertItem[] = [
 ];
 
 export const AlertsPage: React.FC = () => {
-  const [alerts, setAlerts] = useState<AlertItem[]>(INITIAL_ALERTS);
+  const [alerts, setAlerts] = useState<AlertItem[]>([]);
   const [severityFilter, setSeverityFilter] = useState<'ALL' | 'critical' | 'warning' | 'info'>('ALL');
   const [statusFilter, setStatusFilter] = useState<'ALL' | 'new' | 'acknowledged' | 'in_progress' | 'resolved'>('ALL');
   const [searchQuery, setSearchQuery] = useState('');
@@ -275,7 +275,6 @@ export const AlertsPage: React.FC = () => {
         icon={Bell}
         actions={
           <div className="flex items-center gap-2">
-            <Badge tone="warning">Datos de demostración</Badge>
             <Button variant="secondary" size="sm" icon={Download}>
               Exportar Registro
             </Button>

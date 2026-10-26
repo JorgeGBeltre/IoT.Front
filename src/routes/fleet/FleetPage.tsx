@@ -174,7 +174,7 @@ export const FleetPage: React.FC = () => {
   const [statusFilter, setStatusFilter] = useState<'ALL' | 'Moving' | 'Online' | 'Offline'>('ALL');
 
   // Geofences state
-  const [geofences, setGeofences] = useState<GeofenceItem[]>(INITIAL_GEOFENCES);
+  const [geofences, setGeofences] = useState<GeofenceItem[]>([]);
   const [showNewGeofenceModal, setShowNewGeofenceModal] = useState(false);
   const [newGeoName, setNewGeoName] = useState('');
   const [newGeoType, setNewGeoType] = useState<'circle' | 'polygon'>('circle');
@@ -913,7 +913,7 @@ export const FleetPage: React.FC = () => {
         <div className="space-y-6">
           <Panel
             title="Perímetros de Seguridad & Geocercas"
-            subtitle="Define zonas de control territorial. Recibe alertas automáticas por entrada no autorizada o desvío de corredor. (Datos de demostración)"
+            subtitle="Define zonas de control territorial. Recibe alertas automáticas por entrada no autorizada o desvío de corredor."
             actions={
               <Button
                 variant="primary"
@@ -924,6 +924,12 @@ export const FleetPage: React.FC = () => {
               </Button>
             }
           >
+            {geofences.length === 0 && (
+              <EmptyState
+                title="Sin geocercas definidas"
+                description="Crea una geocerca para delimitar zonas de control territorial."
+              />
+            )}
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
               {geofences.map((geo) => (
                 <div
@@ -983,72 +989,23 @@ export const FleetPage: React.FC = () => {
       {/* ========================================================= */}
       {activeTab === 'fleet' && (
         <div className="space-y-6">
-          <div>
-            <Badge tone="warning">Datos de demostración — gestión de flota sin backend aún</Badge>
-          </div>
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
             {/* Drivers Panel */}
             <Panel title="Conductores Registrados" subtitle="Operadores habilitados y asignación de activos">
-              <div className="divide-y divide-[var(--iot-border)]">
-                {INITIAL_DRIVERS.map((driver) => (
-                  <div key={driver.id} className="flex items-center justify-between py-3">
-                    <div className="flex items-center gap-3">
-                      <div className="flex h-9 w-9 items-center justify-center rounded-full bg-[var(--iot-surface-secondary)] text-[var(--iot-text-primary)]">
-                        <User className="h-4 w-4" />
-                      </div>
-                      <div>
-                        <span className="text-xs font-semibold text-[var(--iot-text-primary)]">
-                          {driver.name}
-                        </span>
-                        <span className="block text-[11px] text-[var(--iot-text-secondary)]">
-                          Lic: {driver.licenseNumber} · {driver.phone}
-                        </span>
-                      </div>
-                    </div>
-                    <Badge tone={driver.status === 'active' ? 'success' : 'neutral'}>
-                      {driver.status === 'active' ? 'En Turno' : 'Descanso'}
-                    </Badge>
-                  </div>
-                ))}
-              </div>
+              <EmptyState
+                icon={User}
+                title="Sin conductores registrados"
+                description="La gestión de conductores se habilitará cuando el backend exponga el módulo de flota."
+              />
             </Panel>
 
             {/* Preventative Maintenance Panel */}
             <Panel title="Mantenimiento Preventivo" subtitle="Alertas de odómetro y vencimientos legales">
-              <div className="space-y-3">
-                {INITIAL_MAINTENANCE.map((task) => (
-                  <div
-                    key={task.id}
-                    className="rounded-lg border border-[var(--iot-border)] bg-[var(--iot-surface)] p-3 text-xs"
-                  >
-                    <div className="flex items-center justify-between">
-                      <span className="font-semibold text-[var(--iot-text-primary)]">
-                        {task.vehicleName}
-                      </span>
-                      <Badge tone={task.status === 'due_soon' ? 'warning' : 'success'}>
-                        {task.status === 'due_soon' ? 'Próximo a Vencer' : 'Al Día'}
-                      </Badge>
-                    </div>
-                    <div className="mt-1 flex items-center justify-between text-[11px] text-[var(--iot-text-secondary)]">
-                      <span>{task.type}</span>
-                      <span>Fecha límite: {task.dueDate}</span>
-                    </div>
-                    {/* Km Progress Bar */}
-                    <div className="mt-2">
-                      <div className="flex justify-between text-[10px] text-[var(--iot-text-tertiary)]">
-                        <span>Actual: {task.currentKm.toLocaleString()} km</span>
-                        <span>Límite: {task.dueKm.toLocaleString()} km</span>
-                      </div>
-                      <div className="mt-1 h-1.5 w-full rounded-full bg-[var(--iot-surface-secondary)] overflow-hidden">
-                        <div
-                          className="h-full bg-[var(--iot-primary)]"
-                          style={{ width: `${Math.min(100, (task.currentKm / task.dueKm) * 100)}%` }}
-                        />
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
+              <EmptyState
+                icon={Wrench}
+                title="Sin tareas de mantenimiento"
+                description="El mantenimiento preventivo se habilitará cuando el backend exponga el módulo de flota."
+              />
             </Panel>
           </div>
         </div>

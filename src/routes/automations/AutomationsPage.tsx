@@ -109,7 +109,7 @@ const INITIAL_RULES: AutomationRule[] = [
 export const AutomationsPage: React.FC = () => {
   const { devices } = useDeviceStore();
 
-  const [rules, setRules] = useState<AutomationRule[]>(INITIAL_RULES);
+  const [rules, setRules] = useState<AutomationRule[]>([]);
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [testNotification, setTestNotification] = useState<string | null>(null);
 
@@ -294,12 +294,9 @@ export const AutomationsPage: React.FC = () => {
         subtitle="Constructor visual de reglas lógicas evento-condición-acción. Despacha comandos de hardware, genera alertas o dispara webhooks ante cualquier desviación de telemetría."
         icon={Workflow}
         actions={
-          <div className="flex items-center gap-2">
-            <Badge tone="warning">Datos de demostración</Badge>
-            <Button variant="primary" icon={Plus} onClick={() => setShowCreateModal(true)}>
-              Nueva Automatización
-            </Button>
-          </div>
+          <Button variant="primary" icon={Plus} onClick={() => setShowCreateModal(true)}>
+            Nueva Automatización
+          </Button>
         }
       />
 

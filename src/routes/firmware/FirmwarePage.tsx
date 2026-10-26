@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   HardDriveDownload,
   Upload,
@@ -29,6 +29,7 @@ import {
   cn
 } from '../../shared/ui';
 import { useDeviceStore } from '../../shared/store/deviceStore';
+import { apiClient } from '../../shared/api/client';
 
 export interface FirmwareItem {
   id: string;
@@ -118,8 +119,45 @@ export const FirmwarePage: React.FC = () => {
   const { devices } = useDeviceStore();
 
   const [activeTab, setActiveTab] = useState<'binaries' | 'campaigns'>('binaries');
-  const [binaries, setBinaries] = useState<FirmwareItem[]>(INITIAL_BINARIES);
-  const [campaigns, setCampaigns] = useState<OtaCampaign[]>(INITIAL_CAMPAIGNS);
+  const [binaries, setBinaries] = useState<FirmwareItem[]>([]);
+  const [campaigns, setCampaigns] = useState<OtaCampaign[]>([]);
+  const [loadingBinaries, setLoadingBinaries] = useState(true);
+  const [binariesError, setBinariesError] = useState<string | null>(null);
+
+  // Inventario real de firmware desde el backend (GET /firmware/records). Las campañas OTA
+  // aún no tienen endpoint de listado, así que esa pestaña queda en estado vacío.
+  useEffect(() => {
+    let mounted = true;
+    (async () => {
+      try {
+        setLoadingBinaries(true);
+        setBinariesError(null);
+        const { data } = await apiClient.get<any[]>('/firmware/records');
+        if (!mounted) return;
+        const fmtBytes = (n: number) =>
+          n >= 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`;
+        setBinaries(
+          (data || []).map((r) => ({
+            id: r.id,
+            name: r.featureDescription || `Firmware ${r.firmwareVersion}`,
+            version: r.firmwareVersion,
+            model: r.targetModel || 'Universal',
+            sha256: r.sha256,
+            size: fmtBytes(r.fileSizeBytes ?? 0),
+            releasedAt: r.createdAt ? new Date(r.createdAt).toLocaleDateString() : '—',
+            compatibleChips: r.targetModel ? [r.targetModel] : []
+          }))
+        );
+      } catch (err: any) {
+        if (mounted) setBinariesError(err?.response?.data?.error || 'No se pudieron cargar los firmwares.');
+      } finally {
+        if (mounted) setLoadingBinaries(false);
+      }
+    })();
+    return () => {
+      mounted = false;
+    };
+  }, []);
 
   // Upload modal state
   const [showUploadModal, setShowUploadModal] = useState(false);
@@ -228,7 +266,6 @@ export const FirmwarePage: React.FC = () => {
         icon={HardDriveDownload}
         actions={
           <div className="flex items-center gap-2">
-            <Badge tone="warning">Datos de demostración</Badge>
             <div className="flex rounded-lg border border-[var(--iot-border)] bg-[var(--iot-surface-secondary)] p-1 text-xs">
               <button
                 onClick={() => setActiveTab('binaries')}
@@ -279,11 +316,17 @@ export const FirmwarePage: React.FC = () => {
             rows={binaries}
             rowKey={(f) => f.id}
             empty={
-              <EmptyState
-                icon={HardDriveDownload}
-                title="Sin firmwares registrados"
-                description="Sube archivos de firmware .bin validados para habilitar actualizaciones remotas OTA."
-              />
+              loadingBinaries ? (
+                <EmptyState icon={RefreshCw} title="Cargando firmwares…" />
+              ) : binariesError ? (
+                <EmptyState icon={AlertTriangle} title="Error al cargar firmwares" description={binariesError} />
+              ) : (
+                <EmptyState
+                  icon={HardDriveDownload}
+                  title="Sin firmwares registrados"
+                  description="Sube archivos de firmware .bin validados para habilitar actualizaciones remotas OTA."
+                />
+              )
             }
           />
         </Panel>
@@ -304,6 +347,13 @@ export const FirmwarePage: React.FC = () => {
             </Button>
           </div>
 
+          {campaigns.length === 0 && (
+            <EmptyState
+              icon={HardDriveDownload}
+              title="Sin campañas OTA"
+              description="Las campañas de actualización que lances aparecerán aquí."
+            />
+          )}
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
             {campaigns.map((camp) => {
               const progressPct = Math.round((camp.updatedDevices / camp.totalDevices) * 100);
