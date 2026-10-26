@@ -24,8 +24,9 @@ import {
 import { apiClient } from '../../shared/api/client';
 import { useAuthStore } from '../../shared/store/authStore';
 import { useRealtimeStore } from '../../shared/store/realtimeStore';
+import { isAdminRole } from '../../shared/auth/roles';
 import { useTheme } from '../../shared/theme/theme-provider';
-import { getActiveMapboxToken, getPreferredMapProvider } from '../../components/FleetMap';
+import { getPreferredMapProvider } from '../../components/FleetMap';
 import {
   PageHeader,
   Panel,
@@ -39,6 +40,10 @@ import {
 
 type SettingsTab = 'profile' | 'security' | 'organization' | 'presence' | 'maps' | 'health';
 
+// Pestañas de administración: sólo visibles para roles admin (gating de UX; la
+// autorización real la aplica el backend). Perfil y Seguridad son de cada usuario.
+const ADMIN_ONLY_TABS: SettingsTab[] = ['organization', 'presence', 'health'];
+
 /**
  * M1–M10. Configuración General de la Plataforma (UI.md §5 M)
  */
@@ -51,6 +56,14 @@ export const SettingsPage: React.FC = () => {
 
   const [activeTab, setActiveTab] = useState<SettingsTab>('profile');
   const [savedSuccess, setSavedSuccess] = useState(false);
+
+  const isAdmin = isAdminRole(user?.role);
+
+  // Si un usuario sin rol admin queda sobre una pestaña de administración
+  // (p.ej. por estado previo), se le devuelve a su perfil.
+  useEffect(() => {
+    if (!isAdmin && ADMIN_ONLY_TABS.includes(activeTab)) setActiveTab('profile');
+  }, [isAdmin, activeTab]);
   const [saving, setSaving] = useState(false);
 
   // Profile & UI Preferences State
@@ -77,9 +90,10 @@ export const SettingsPage: React.FC = () => {
   const [heartbeatInterval, setHeartbeatInterval] = useState(60);
   const [offlineGracePeriod, setOfflineGracePeriod] = useState(180);
 
-  // Maps Configuration State
+  // Maps Configuration State (Preferencias funcionales)
   const [mapProvider, setMapProvider] = useState<'mapbox' | 'leaflet'>(() => getPreferredMapProvider());
-  const [mapboxToken, setMapboxToken] = useState(() => getActiveMapboxToken());
+  const [mapStyle, setMapStyle] = useState<string>(() => localStorage.getItem('preferred_map_style') || 'streets');
+  const [mapRefreshInterval, setMapRefreshInterval] = useState<number>(() => Number(localStorage.getItem('map_refresh_interval')) || 30);
   const [distanceUnit, setDistanceUnit] = useState<'km' | 'mi'>('km');
 
   // Cargar configuración real del tenant desde el backend
@@ -117,13 +131,11 @@ export const SettingsPage: React.FC = () => {
     setSaving(true);
     setSavedSuccess(false);
     try {
-      // 1. Guardar preferencias locales de mapas
+      // 1. Guardar preferencias funcionales locales de mapas
       localStorage.setItem('map_provider', mapProvider);
-      if (mapboxToken.trim()) {
-        localStorage.setItem('mapbox_token', mapboxToken.trim());
-      } else {
-        localStorage.removeItem('mapbox_token');
-      }
+      localStorage.setItem('preferred_map_style', mapStyle);
+      localStorage.setItem('map_refresh_interval', String(mapRefreshInterval));
+      localStorage.setItem('distance_unit', distanceUnit);
 
       // 2. Persistir configuración del tenant en el backend (ADR-003 / Settings API)
       await apiClient.put('/tenants/current/settings', {
@@ -151,6 +163,7 @@ export const SettingsPage: React.FC = () => {
     { id: 'maps', label: 'Mapas & Unidades', icon: Map },
     { id: 'health', label: 'Salud del Sistema', icon: Activity }
   ];
+  const visibleTabs = tabs.filter((t) => isAdmin || !ADMIN_ONLY_TABS.includes(t.id as SettingsTab));
 
   return (
     <div className="space-y-6">
@@ -179,7 +192,7 @@ export const SettingsPage: React.FC = () => {
 
       {/* Tabs Navigation */}
       <div className="flex flex-wrap gap-1.5 border-b border-[var(--iot-surface-border)] pb-2">
-        {tabs.map((t) => {
+        {visibleTabs.map((t) => {
           const Icon = t.icon;
           const isActive = activeTab === t.id;
           return (
@@ -489,49 +502,37 @@ export const SettingsPage: React.FC = () => {
 
       {/* Tab 5: Mapas & Unidades */}
       {activeTab === 'maps' && (
-        <Panel title="Configuración de Mapas">
+        <Panel title="Configuración de Mapas y Visualización">
           <div className="space-y-4 max-w-xl">
             <div>
-              <label className="text-xs font-medium text-[var(--iot-ink-secondary)]">Calidad de Mapas</label>
-              <div className="mt-1.5 flex gap-2">
-                <button
-                  type="button"
-                  onClick={() => setMapProvider('mapbox')}
-                  className={cn(
-                    'flex-1 rounded-lg border py-2 text-xs font-medium transition-colors',
-                    mapProvider === 'mapbox'
-                      ? 'border-[var(--iot-primary)] bg-[var(--iot-primary-soft)] text-[var(--iot-primary)] font-semibold'
-                      : 'border-[var(--iot-surface-border)] bg-[var(--iot-surface-2)] text-[var(--iot-ink-secondary)]'
-                  )}
-                >
-                  Alta definición
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setMapProvider('leaflet')}
-                  className={cn(
-                    'flex-1 rounded-lg border py-2 text-xs font-medium transition-colors',
-                    mapProvider === 'leaflet'
-                      ? 'border-[var(--iot-primary)] bg-[var(--iot-primary-soft)] text-[var(--iot-primary)] font-semibold'
-                      : 'border-[var(--iot-surface-border)] bg-[var(--iot-surface-2)] text-[var(--iot-ink-secondary)]'
-                  )}
-                >
-                  Estándar
-                </button>
+              <label className="text-xs font-medium text-[var(--iot-ink-secondary)]">Estilo Visual Predeterminado</label>
+              <div className="mt-1.5 grid grid-cols-2 gap-2 sm:grid-cols-4">
+                {[
+                  { id: 'streets', label: 'Calles' },
+                  { id: 'satellite', label: 'Satélite' },
+                  { id: 'dark', label: 'Modo Oscuro' },
+                  { id: 'outdoors', label: 'Topográfico' }
+                ].map((s) => (
+                  <button
+                    key={s.id}
+                    type="button"
+                    onClick={() => {
+                      setMapStyle(s.id);
+                      localStorage.setItem('preferred_map_style', s.id);
+                    }}
+                    className={cn(
+                      'rounded-lg border py-2 px-2 text-xs font-medium transition-colors text-center',
+                      mapStyle === s.id
+                        ? 'border-[var(--iot-primary)] bg-[var(--iot-primary-soft)] text-[var(--iot-primary)] font-semibold'
+                        : 'border-[var(--iot-surface-border)] bg-[var(--iot-surface-2)] text-[var(--iot-ink-secondary)] hover:text-[var(--iot-ink-primary)]'
+                    )}
+                  >
+                    {s.label}
+                  </button>
+                ))}
               </div>
-            </div>
-
-            <div>
-              <label className="text-xs font-medium text-[var(--iot-ink-secondary)]">Clave de mapas de alta definición</label>
-              <input
-                type="text"
-                value={mapboxToken}
-                onChange={(e) => setMapboxToken(e.target.value)}
-                placeholder="Pega aquí tu clave de alta definición…"
-                className="mt-1 h-9 w-full rounded-md border border-[var(--iot-surface-border)] bg-[var(--iot-surface-2)] px-3 font-mono text-xs text-[var(--iot-ink-primary)]"
-              />
               <p className="mt-1 text-[11px] text-[var(--iot-ink-muted)]">
-                {mapboxToken.trim() ? 'Clave activa: los mapas se mostrarán en alta definición.' : 'Sin clave: se usarán mapas estándar gratuitos.'}
+                Selecciona la apariencia inicial de las capas cartográficas en el visor de flota.
               </p>
             </div>
 
@@ -542,9 +543,25 @@ export const SettingsPage: React.FC = () => {
                 onChange={(e) => setDistanceUnit(e.target.value as any)}
                 className="h-9 w-full rounded-md border border-[var(--iot-surface-border)] bg-[var(--iot-surface-2)] px-3 text-xs text-[var(--iot-ink-primary)]"
               >
-                <option value="km">Kilómetros (km / km/h)</option>
-                <option value="mi">Millas (mi / mph)</option>
+                <option value="km">Kilómetros (km / km/h) — Métrico</option>
+                <option value="mi">Millas (mi / mph) — Imperial</option>
               </select>
+            </div>
+
+            <div>
+              <label className="text-xs font-medium text-[var(--iot-ink-secondary)]">Frecuencia de Actualización en Pantalla</label>
+              <select
+                value={mapRefreshInterval}
+                onChange={(e) => setMapRefreshInterval(Number(e.target.value))}
+                className="h-9 w-full rounded-md border border-[var(--iot-surface-border)] bg-[var(--iot-surface-2)] px-3 text-xs text-[var(--iot-ink-primary)]"
+              >
+                <option value={10}>En tiempo real continuo (cada 10 s)</option>
+                <option value={30}>Estándar operativo (cada 30 s)</option>
+                <option value={60}>Bajo consumo de datos (cada 60 s)</option>
+              </select>
+              <p className="mt-1 text-[11px] text-[var(--iot-ink-muted)]">
+                Intervalo con el que la interfaz sincroniza las posiciones y trayectorias de los activos.
+              </p>
             </div>
           </div>
         </Panel>

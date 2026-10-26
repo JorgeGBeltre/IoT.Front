@@ -337,7 +337,7 @@ export const DashboardPage: React.FC = () => {
                 <div className="pt-2">
                   <Link to={`/devices/${selectedDevice.id}`}>
                     <Button variant="primary" className="w-full" icon={Activity}>
-                      Ver Ficha Técnica Completa
+                      Ver Ficha Operativa del Dispositivo
                     </Button>
                   </Link>
                 </div>

@@ -68,7 +68,7 @@ export const OnboardingPage: React.FC = () => {
     { num: 2, title: 'Zona Horaria', desc: 'Región y hora' },
     { num: 3, title: 'Unidades', desc: 'Métrico / Imperial' },
     { num: 4, title: 'Primer Dispositivo', desc: 'Identificación' },
-    { num: 5, title: 'Conexión', desc: 'Protocolo de red' },
+    { num: 5, title: 'Conexión', desc: 'Modo de comunicación' },
     { num: 6, title: 'Prueba', desc: 'Test de enlace' },
     { num: 7, title: 'Completado', desc: 'Primera telemetría' }
   ];
@@ -357,10 +357,10 @@ export const OnboardingPage: React.FC = () => {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
                 {[
-                  { id: 'mqtt5', name: 'Tiempo real (recomendado)', desc: 'Comunicación continua para sensores y actuadores' },
-                  { id: 'mqtt311', name: 'Tiempo real (compatibilidad)', desc: 'Para equipos con conectividad estándar' },
-                  { id: 'tcp_gps', name: 'Rastreo GPS', desc: 'Rastreadores vehiculares y de activos' },
-                  { id: 'http', name: 'Integración web', desc: 'Envío periódico de datos por web' }
+                  { id: 'mqtt5', name: 'Transmisión en Tiempo Real', desc: 'Comunicación continua bidireccional para sensores y actuadores' },
+                  { id: 'mqtt311', name: 'Transmisión Estándar', desc: 'Comunicación periódica para microcontroladores y equipos ligeros' },
+                  { id: 'tcp_gps', name: 'Rastreo Satelital GPS', desc: 'Localización vehicular continua para transporte y flotas' },
+                  { id: 'http', name: 'Integración Web Periódica', desc: 'Envío de reportes por servicios web y pasarelas' }
                 ].map((proto) => (
                   <div
                     key={proto.id}
@@ -479,8 +479,14 @@ export const OnboardingPage: React.FC = () => {
                   <span className="font-semibold text-[var(--iot-ink-primary)]">{data.deviceName} ({data.deviceChipId})</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-[var(--iot-ink-secondary)]">Protocolo:</span>
-                  <Badge tone="accent">{data.protocol.toUpperCase()}</Badge>
+                  <span className="text-[var(--iot-ink-secondary)]">Modo de Comunicación:</span>
+                  <Badge tone="accent">
+                    {data.protocol === 'tcp_gps'
+                      ? 'Rastreo Satelital GPS'
+                      : data.protocol === 'http'
+                      ? 'Integración Web'
+                      : 'Tiempo Real'}
+                  </Badge>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-[var(--iot-ink-secondary)]">Primera Telemetría:</span>

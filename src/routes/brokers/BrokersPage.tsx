@@ -145,27 +145,31 @@ export const BrokersPage: React.FC = () => {
   const columns: Column<MqttBrokerDto>[] = [
     {
       key: 'name',
-      header: 'Broker',
+      header: 'Pasarela de Conexión',
       render: (b) => (
         <div className="flex flex-col gap-0.5">
           <span className="text-sm font-medium text-[var(--iot-ink-primary)]">{b.name}</span>
-          <span className="iot-mono text-[11px] text-[var(--iot-ink-tertiary)]">{b.id.slice(0, 8)}</span>
+          <span className="iot-mono text-[11px] text-[var(--iot-ink-tertiary)]">ID: {b.id.slice(0, 8)}</span>
         </div>
       )
     },
     {
       key: 'endpoint',
-      header: 'Endpoint',
+      header: 'Dirección de Enlace',
       render: (b) => (
         <code className="iot-mono text-xs text-[var(--iot-ink-primary)]">
-          {b.tlsEnabled ? 'mqtts' : 'mqtt'}://{b.host}:{b.port}
+          {b.tlsEnabled ? 'Canal Cifrado (TLS)' : 'Estándar'} · {b.host}:{b.port}
         </code>
       )
     },
     {
       key: 'proto',
-      header: 'Protocolo',
-      render: (b) => <Badge tone="accent">{b.protocol.replace('mqtt-', 'MQTT ')}</Badge>
+      header: 'Modo de Conexión',
+      render: (b) => (
+        <Badge tone={b.protocol === 'mqtt-v5' ? 'success' : 'accent'}>
+          {b.protocol === 'mqtt-v5' ? 'Avanzado' : 'Estándar'}
+        </Badge>
+      )
     },
     {
       key: 'auth',
@@ -214,8 +218,8 @@ export const BrokersPage: React.FC = () => {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Brokers MQTT"
-        subtitle="Endpoints MQTT configurados por el tenant: host, puerto, versión del protocolo, autenticación y TLS."
+        title="Pasarelas de Conexión Externa"
+        subtitle="Puntos de conexión y pasarelas externas para recepción de telemetría y eventos."
         icon={Network}
         actions={
           <>
@@ -223,7 +227,7 @@ export const BrokersPage: React.FC = () => {
               Actualizar
             </Button>
             <Button variant="primary" size="sm" icon={Plus} onClick={openCreate}>
-              Nuevo broker
+              Nueva pasarela
             </Button>
           </>
         }
@@ -243,7 +247,7 @@ export const BrokersPage: React.FC = () => {
         <Panel>
           <EmptyState
             icon={AlertCircle}
-            title="No se pudieron cargar los brokers"
+            title="No se pudieron cargar las pasarelas"
             description={error}
             action={
               <Button variant="secondary" icon={RefreshCw} onClick={load}>
@@ -258,11 +262,11 @@ export const BrokersPage: React.FC = () => {
         <Panel>
           <EmptyState
             icon={Network}
-            title="No hay brokers registrados"
-            description="Añade el primer broker MQTT del que la plataforma consumirá telemetría."
+            title="No hay pasarelas registradas"
+            description="Añade una pasarela de conexión para recibir telemetría externa en la organización."
             action={
               <Button variant="primary" icon={Plus} onClick={openCreate}>
-                Añadir broker
+                Añadir pasarela
               </Button>
             }
           />
@@ -286,7 +290,7 @@ export const BrokersPage: React.FC = () => {
           >
             <header className="flex items-center justify-between border-b border-[var(--iot-surface-border)] px-5 py-3">
               <h2 className="text-sm font-semibold text-[var(--iot-ink-primary)]">
-                {editingId ? 'Editar broker' : 'Nuevo broker'}
+                {editingId ? 'Editar pasarela de conexión' : 'Nueva pasarela de conexión'}
               </h2>
               <button
                 type="button"
@@ -307,7 +311,7 @@ export const BrokersPage: React.FC = () => {
               )}
 
               <FloatingInput
-                label="Nombre del broker"
+                label="Nombre de la pasarela"
                 value={form.name}
                 onChange={(e) => setForm({ ...form, name: e.target.value })}
                 required
@@ -316,7 +320,7 @@ export const BrokersPage: React.FC = () => {
 
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-[1fr_120px]">
                 <FloatingInput
-                  label="Host / Dominio"
+                  label="Servidor / Host"
                   value={form.host}
                   onChange={(e) => setForm({ ...form, host: e.target.value })}
                   required
@@ -335,24 +339,24 @@ export const BrokersPage: React.FC = () => {
 
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <FloatingSelect
-                  label="Protocolo"
+                  label="Modo de conexión"
                   value={form.protocol}
                   onChange={(e) => setForm({ ...form, protocol: e.target.value as MqttProtocol })}
                 >
-                  <option value="mqtt-v3.1">MQTT 3.1</option>
-                  <option value="mqtt-v3.1.1">MQTT 3.1.1</option>
-                  <option value="mqtt-v5">MQTT 5</option>
+                  <option value="mqtt-v5">Avanzado (Recomendado)</option>
+                  <option value="mqtt-v3.1.1">Estándar</option>
+                  <option value="mqtt-v3.1">Legado (Compatibilidad)</option>
                 </FloatingSelect>
 
                 <FloatingSelect
-                  label="Autenticación"
+                  label="Método de autenticación"
                   value={form.authMethod}
                   onChange={(e) => setForm({ ...form, authMethod: e.target.value as AuthMethod })}
                 >
-                  <option value="none">Ninguna</option>
-                  <option value="username-password">Usuario / clave</option>
-                  <option value="x509-mutual-tls">X.509 (mTLS)</option>
-                  <option value="api-key-header">API key header</option>
+                  <option value="none">Sin credenciales</option>
+                  <option value="username-password">Usuario y clave</option>
+                  <option value="x509-mutual-tls">Certificado cliente (mTLS)</option>
+                  <option value="api-key-header">Token en cabecera</option>
                 </FloatingSelect>
               </div>
 
@@ -365,9 +369,9 @@ export const BrokersPage: React.FC = () => {
                     className="mt-0.5 h-4 w-4 accent-[var(--iot-accent-500)]"
                   />
                   <div className="flex flex-col gap-0.5">
-                    <span className="text-sm font-medium text-[var(--iot-ink-primary)]">TLS activo</span>
+                    <span className="text-sm font-medium text-[var(--iot-ink-primary)]">Canal cifrado (TLS)</span>
                     <span className="text-xs text-[var(--iot-ink-secondary)]">
-                      Conexión mqtts:// con certificado verificado.
+                      Conexión segura con verificación de certificado.
                     </span>
                   </div>
                 </label>
@@ -379,9 +383,9 @@ export const BrokersPage: React.FC = () => {
                     className="mt-0.5 h-4 w-4 accent-[var(--iot-accent-500)]"
                   />
                   <div className="flex flex-col gap-0.5">
-                    <span className="text-sm font-medium text-[var(--iot-ink-primary)]">Broker activo</span>
+                    <span className="text-sm font-medium text-[var(--iot-ink-primary)]">Pasarela habilitada</span>
                     <span className="text-xs text-[var(--iot-ink-secondary)]">
-                      La plataforma intentará conectar y consumir sus tópicos.
+                      La plataforma sincronizará telemetría desde esta pasarela.
                     </span>
                   </div>
                 </label>
@@ -393,7 +397,7 @@ export const BrokersPage: React.FC = () => {
                 Cancelar
               </Button>
               <Button type="submit" variant="primary" icon={Save} loading={saving}>
-                {editingId ? 'Guardar cambios' : 'Crear broker'}
+                {editingId ? 'Guardar cambios' : 'Crear pasarela'}
               </Button>
             </footer>
           </form>

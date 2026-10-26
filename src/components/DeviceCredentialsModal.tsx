@@ -101,7 +101,7 @@ export const DeviceCredentialsModal: React.FC<DeviceCredentialsModalProps> = ({
   const rotatePassword = async () => {
     if (
       !window.confirm(
-        'Al rotar la clave MQTT, el dispositivo quedará desconectado hasta que se reflashee con las nuevas credenciales. ¿Continuar?'
+        'Al rotar la clave de acceso, el dispositivo requerirá las nuevas credenciales para reconectarse. ¿Deseas continuar?'
       )
     )
       return;
@@ -134,7 +134,7 @@ export const DeviceCredentialsModal: React.FC<DeviceCredentialsModalProps> = ({
           <div className="flex items-center gap-2">
             <ShieldCheck className="h-4 w-4 text-[var(--iot-accent-500)]" />
             <h2 className="text-sm font-semibold text-[var(--iot-ink-primary)]">
-              Credenciales del dispositivo
+              Credenciales de Conexión Segura
             </h2>
           </div>
           <button
@@ -155,12 +155,12 @@ export const DeviceCredentialsModal: React.FC<DeviceCredentialsModalProps> = ({
               <span className="text-[var(--iot-ink-primary)]">{device.name}</span>
             </div>
             <div className="mt-1 flex items-center justify-between gap-2 text-xs">
-              <span className="text-[var(--iot-ink-secondary)]">Chip ID</span>
+              <span className="text-[var(--iot-ink-secondary)]">Identificador (Chip ID)</span>
               <code className="iot-mono text-[11px] text-[var(--iot-ink-primary)]">{device.chipId}</code>
             </div>
             {device.macAddress && (
               <div className="mt-1 flex items-center justify-between gap-2 text-xs">
-                <span className="text-[var(--iot-ink-secondary)]">MAC</span>
+                <span className="text-[var(--iot-ink-secondary)]">Dirección Física (MAC)</span>
                 <code className="iot-mono text-[11px] text-[var(--iot-ink-primary)]">{device.macAddress}</code>
               </div>
             )}
@@ -180,12 +180,12 @@ export const DeviceCredentialsModal: React.FC<DeviceCredentialsModalProps> = ({
               <div className="flex flex-col gap-1 text-[var(--iot-ink-primary)]">
                 <strong>No se encontraron credenciales</strong>
                 <p className="text-[var(--iot-ink-secondary)]">
-                  No se pudo obtener la credencial de este dispositivo. Verifica que el dispositivo
-                  siga registrado en tu tenant.
+                  No se pudo obtener la credencial de conexión de este dispositivo. Verifica que el dispositivo
+                  siga registrado en tu organización.
                 </p>
                 <p className="text-[var(--iot-ink-secondary)]">
-                  Cada dispositivo MQTT se autentica con su propia ApiKey contra el broker embebido.
-                  Usa <strong>Rotar clave</strong> para generar o renovar la credencial; la contraseña
+                  Cada dispositivo se autentica de forma segura con sus propias credenciales de acceso.
+                  Usa <strong>Rotar clave</strong> para emitir o renovar la credencial; el token secreto
                   se muestra una sola vez.
                 </p>
               </div>
@@ -224,33 +224,33 @@ export const DeviceCredentialsModal: React.FC<DeviceCredentialsModalProps> = ({
               </div>
 
               <CredentialRow
-                label="Host del broker"
+                label="Servidor de enlace"
                 value={creds.brokerHost}
                 onCopy={() => copy(creds.brokerHost, 'host')}
                 copied={copied === 'host'}
                 monospace
               />
               <CredentialRow
-                label="Puerto"
+                label="Puerto de enlace"
                 value={String(creds.brokerPort)}
                 onCopy={() => copy(String(creds.brokerPort), 'port')}
                 copied={copied === 'port'}
                 monospace
               />
               <CredentialRow
-                label="TLS"
-                value={creds.brokerTls ? 'Requerido (mqtts)' : 'No requerido'}
-                suffix={<Badge tone={creds.brokerTls ? 'success' : 'warning'}>{creds.brokerTls ? 'ON' : 'OFF'}</Badge>}
+                label="Canal seguro cifrado (TLS)"
+                value={creds.brokerTls ? 'Cifrado requerido' : 'Cifrado opcional'}
+                suffix={<Badge tone={creds.brokerTls ? 'success' : 'neutral'}>{creds.brokerTls ? 'Activo' : 'Inactivo'}</Badge>}
               />
               <CredentialRow
-                label="Prefijo de tópicos"
+                label="Canal de telemetría"
                 value={creds.mqttTopicPrefix}
                 onCopy={() => copy(creds.mqttTopicPrefix, 'topic')}
                 copied={copied === 'topic'}
                 monospace
               />
               <CredentialRow
-                label="Client ID"
+                label="Identificador de dispositivo"
                 value={creds.mqttClientId ?? creds.chipId}
                 onCopy={() => copy(creds.mqttClientId ?? creds.chipId, 'clientid')}
                 copied={copied === 'clientid'}
@@ -259,7 +259,7 @@ export const DeviceCredentialsModal: React.FC<DeviceCredentialsModalProps> = ({
 
               {creds.mqttUsername ? (
                 <CredentialRow
-                  label="Usuario MQTT (la misma ApiKey)"
+                  label="Identificador de acceso (Token / ApiKey)"
                   value={creds.mqttUsername}
                   onCopy={() => copy(creds.mqttUsername!, 'user')}
                   copied={copied === 'user'}
@@ -270,7 +270,7 @@ export const DeviceCredentialsModal: React.FC<DeviceCredentialsModalProps> = ({
 
               {creds.mqttPasswordPlaintext ? (
                 <CredentialRow
-                  label="Contraseña MQTT (visible sólo esta vez)"
+                  label="Clave de acceso / Token secreto (visible sólo esta vez)"
                   value={creds.mqttPasswordPlaintext}
                   onCopy={() => copy(creds.mqttPasswordPlaintext!, 'pwd')}
                   copied={copied === 'pwd'}
@@ -281,11 +281,11 @@ export const DeviceCredentialsModal: React.FC<DeviceCredentialsModalProps> = ({
                 <div className="rounded-md border border-[var(--iot-surface-border)] bg-[var(--iot-surface-2)] p-3 text-xs">
                   <div className="mb-1 flex items-center gap-2">
                     <Key className="h-3.5 w-3.5 text-[var(--iot-ink-tertiary)]" />
-                    <span className="text-[var(--iot-ink-secondary)]">Contraseña MQTT</span>
+                    <span className="text-[var(--iot-ink-secondary)]">Clave de acceso del dispositivo</span>
                   </div>
                   <p className="text-[var(--iot-ink-tertiary)]">
-                    La clave original ya no se puede recuperar — sólo se muestra una vez al provisionar.
-                    Fingerprint SHA-256:
+                    El token secreto se emite una sola vez por seguridad al registrar o rotar las credenciales.
+                    Huella de verificación SHA-256:
                   </p>
                   <code className="iot-mono mt-1 block text-[11px] text-[var(--iot-ink-primary)]">
                     {creds.mqttPasswordFingerprint ?? '—'}
@@ -296,12 +296,11 @@ export const DeviceCredentialsModal: React.FC<DeviceCredentialsModalProps> = ({
               <div className="mt-4 flex items-start gap-2 border-t border-[var(--iot-surface-border)] pt-3 text-[11px] text-[var(--iot-ink-tertiary)]">
                 <Info className="mt-0.5 h-3.5 w-3.5 flex-shrink-0" />
                 <span>
-                  El <strong>Client ID</strong> tiene que ser exactamente el que se muestra: el broker
-                  rechaza la conexión con cualquier otro. La ApiKey se acepta tanto en el usuario como
-                  en la contraseña, así que basta ponerla donde el firmware la pida.
+                  El <strong>identificador de dispositivo</strong> y las credenciales deben configurarse en el
+                  equipo para autorizar su enlace seguro con la plataforma.
                   <br />
-                  Rotar la clave <strong>cierra la sesión del dispositivo en el acto</strong> e invalida
-                  la contraseña actual: quedará offline hasta que se reflashee con las nuevas credenciales.
+                  Rotar la clave <strong>cierra la sesión activa del dispositivo</strong> e invalida la credencial
+                  anterior: el equipo requerirá la nueva clave para reanudar la comunicación.
                 </span>
               </div>
 

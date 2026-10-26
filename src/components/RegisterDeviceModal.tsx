@@ -153,10 +153,10 @@ export const RegisterDeviceModal: React.FC<RegisterDeviceModalProps> = ({
             </div>
             <div>
               <h3 className="text-sm font-semibold text-[var(--iot-ink-primary)]">
-                Propiedades de la unidad / Registrar Rastreador GPS
+                Registro de Unidad Vehicular / Rastreo GPS
               </h3>
               <p className="text-[11px] text-[var(--iot-ink-secondary)]">
-                Configuración del dispositivo satelital, IMEI y enlace con el gateway
+                Configuración de la unidad, identificador satelital (IMEI) y parámetros de enlace
               </p>
             </div>
           </div>
@@ -218,7 +218,7 @@ export const RegisterDeviceModal: React.FC<RegisterDeviceModalProps> = ({
             {/* Grid 2 columnas: Server address & Unique ID (IMEI) */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
               <FloatingInput
-                label="Server address"
+                label="Servidor de enlace"
                 value={serverAddress}
                 readOnly
                 actionButton={
@@ -226,10 +226,10 @@ export const RegisterDeviceModal: React.FC<RegisterDeviceModalProps> = ({
                     title={`Puerto de conexión: ${selectedDevice.defaultPort}`}
                     className="flex h-7 px-2.5 items-center justify-center rounded border border-[var(--iot-surface-border)] bg-[var(--iot-surface-1)] text-[10px] font-bold text-[var(--iot-accent-500)] iot-mono shadow-xs"
                   >
-                    IP :{selectedDevice.defaultPort}
+                    Puerto :{selectedDevice.defaultPort}
                   </span>
                 }
-                helperText={`Dirección a la que debe apuntar el dispositivo`}
+                helperText={`Dirección de destino para la configuración del equipo`}
               />
 
               <FloatingInput

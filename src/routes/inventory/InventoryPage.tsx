@@ -240,7 +240,7 @@ export const InventoryPage: React.FC = () => {
     <div className="space-y-6">
       <PageHeader
         title="Gestión de Dispositivos e Inventario"
-        subtitle="Administración centralizada de sensores, actuadores y rastreadores GPS multiprotocolo."
+        subtitle="Administración centralizada de sensores, actuadores y unidades de rastreo vehicular."
         icon={Cpu}
         actions={
           <div className="flex flex-wrap items-center gap-2">
@@ -254,7 +254,7 @@ export const InventoryPage: React.FC = () => {
                     ? 'bg-[var(--iot-surface-1)] text-[var(--iot-primary)] shadow-sm'
                     : 'text-[var(--iot-ink-secondary)] hover:text-[var(--iot-ink-primary)]'
                 )}
-                title="Vista de Cuadrícula (Sonoff/eWeLink)"
+                title="Vista de Cuadrícula"
               >
                 <LayoutGrid className="h-3.5 w-3.5" />
                 <span className="hidden sm:inline">Tarjetas</span>
@@ -267,7 +267,7 @@ export const InventoryPage: React.FC = () => {
                     ? 'bg-[var(--iot-surface-1)] text-[var(--iot-primary)] shadow-sm'
                     : 'text-[var(--iot-ink-secondary)] hover:text-[var(--iot-ink-primary)]'
                 )}
-                title="Vista de Tabla Técnica"
+                title="Vista de Tabla Detallada"
               >
                 <List className="h-3.5 w-3.5" />
                 <span className="hidden sm:inline">Tabla</span>
@@ -289,9 +289,9 @@ export const InventoryPage: React.FC = () => {
               size="sm"
               icon={Bluetooth}
               onClick={() => setBleModalOpen(true)}
-              title="Aprovisionamiento Bluetooth BLE para ESP32"
+              title="Vinculación inalámbrica Bluetooth de proximidad"
             >
-              Vincular BLE
+              Vincular Bluetooth
             </Button>
 
             <Button

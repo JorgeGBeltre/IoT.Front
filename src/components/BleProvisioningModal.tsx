@@ -160,15 +160,13 @@ export const BleProvisioningModal: React.FC<BleProvisioningModalProps> = ({
     try {
       // Conectar al GATT y escribir la configuración.
       const gatt = await discovered.nativeDevice.gatt?.connect();
-      if (!gatt) throw new Error('No se pudo abrir la conexión GATT con el dispositivo.');
+      if (!gatt) throw new Error('No se pudo establecer la conexión inalámbrica con el dispositivo.');
 
       try {
         const service = await gatt.getPrimaryService(DEFAULT_SERVICE_UUID);
         const characteristics = await service.getCharacteristics();
         if (characteristics.length === 0) {
-          throw new Error(
-            `El servicio ${DEFAULT_SERVICE_UUID} no expone características. Verifica el firmware del dispositivo.`
-          );
+          throw new Error('El dispositivo no respondió con el canal de configuración esperado. Verifica que esté en modo de vinculación.');
         }
         const payload = JSON.stringify({
           ssid: ssid.trim(),
@@ -183,7 +181,7 @@ export const BleProvisioningModal: React.FC<BleProvisioningModalProps> = ({
           (c: BluetoothRemoteGATTCharacteristicLite) =>
             c.properties.write || c.properties.writeWithoutResponse
         );
-        if (!writable) throw new Error('El servicio no tiene características escribibles.');
+        if (!writable) throw new Error('El canal de comunicación del dispositivo no admite escritura de parámetros.');
         await writable.writeValue(bytes);
       } finally {
         try {
@@ -241,7 +239,7 @@ export const BleProvisioningModal: React.FC<BleProvisioningModalProps> = ({
           <div className="flex items-center gap-2">
             <Bluetooth className="h-4 w-4 text-[var(--iot-accent-500)]" />
             <h2 className="text-sm font-semibold text-[var(--iot-ink-primary)]">
-              Aprovisionamiento BLE
+              Vinculación Inalámbrica Bluetooth
             </h2>
           </div>
           <button
@@ -333,7 +331,7 @@ export const BleProvisioningModal: React.FC<BleProvisioningModalProps> = ({
                   <span className="text-[var(--iot-ink-primary)]">{discovered.name}</span>
                 </div>
                 <div className="mt-1 flex items-center justify-between gap-2">
-                  <span className="text-[var(--iot-ink-secondary)]">Native ID</span>
+                  <span className="text-[var(--iot-ink-secondary)]">Identificador de Enlace</span>
                   <code className="iot-mono text-[11px] text-[var(--iot-ink-primary)]">{discovered.id}</code>
                 </div>
               </div>

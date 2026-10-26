@@ -41,7 +41,7 @@ export const Header: React.FC<HeaderProps> = ({
         <div className="brand-info">
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
             <h1 className="brand-title">IoT Nexus Enterprise</h1>
-            <span className="brand-badge-pro">GPS/TCP + MQTT</span>
+            <span className="brand-badge-pro">Telemetría & Flotas</span>
           </div>
           <div className="breadcrumbs-row">
             <span className="crumb-org">{currentTenant ? currentTenant.name : 'Organización'}</span>
