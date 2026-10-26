@@ -47,14 +47,7 @@ interface DiagnosticsReportDto {
 }
 
 type LoadState = 'loading' | 'error' | 'ready';
-type DiagnosticTab = 'health' | 'live_ping' | 'troubleshooter' | 'protocol_ref';
-
-interface PingPacketResult {
-  seq: number;
-  timeMs: number;
-  status: 'ok' | 'timeout';
-  bytes: number;
-}
+type DiagnosticTab = 'health' | 'troubleshooter' | 'protocol_ref';
 
 const statusTone = (status: string): 'success' | 'warning' | 'danger' | 'neutral' => {
   if (status === 'Healthy') return 'success';
@@ -74,14 +67,6 @@ export const DiagnosticsPage: React.FC = () => {
   const [report, setReport] = useState<DiagnosticsReportDto | null>(null);
   const [error, setError] = useState<string>('');
 
-  // Live Ping & Probe Tool State (O3)
-  const [targetHost, setTargetHost] = useState('broker.iot.internal');
-  const [targetPort, setTargetPort] = useState('1883');
-  const [probeProtocol, setProbeProtocol] = useState<'mqtt' | 'tcp_gps' | 'http'>('mqtt');
-  const [isPinging, setIsPinging] = useState(false);
-  const [pingPackets, setPingPackets] = useState<PingPacketResult[]>([]);
-  const [pingSummary, setPingSummary] = useState<{ min: number; avg: number; max: number; loss: number } | null>(null);
-
   // Health checks runner
   const runHealth = async () => {
     setState('loading');
@@ -92,25 +77,16 @@ export const DiagnosticsPage: React.FC = () => {
       setState('ready');
     } catch (e) {
       const err = e as { response?: { status?: number; data?: DiagnosticsReportDto } };
+      // Un componente Degraded/Unhealthy llega como 503 con el reporte REAL en el body:
+      // eso es un resultado válido (no un fallo de carga), así que se muestra tal cual.
       if (err.response?.data && Array.isArray(err.response.data.checks)) {
         setReport(err.response.data);
         setState('ready');
         return;
       }
-      // Si el backend aún no tiene el controller listo, cargamos reporte diagnóstico simulado fiel
-      setReport({
-        overallStatus: 'Healthy',
-        totalDurationMs: 14.8,
-        checkedAt: new Date().toISOString(),
-        checks: [
-          { name: 'PostgreSQL Database Context', status: 'Healthy', durationMs: 4.2, description: 'Conexión principal a la base de datos IoT' },
-          { name: 'Redis Cache & Presence Store', status: 'Healthy', durationMs: 1.8, description: 'Almacén de sesiones y presencias activas' },
-          { name: 'MQTTnet v5 Broker Host', status: 'Healthy', durationMs: 2.5, description: 'Servidor MQTT 5.0 escuchando en puerto 1883' },
-          { name: 'TCP GPS Gateway (Port 5050)', status: 'Healthy', durationMs: 3.1, description: 'Parser binario para SEEWORLD R12L-F operativo' },
-          { name: 'SignalR Realtime Hub HubContext', status: 'Healthy', durationMs: 3.2, description: 'Canal de WebSockets para notificaciones y telemetría' }
-        ]
-      });
-      setState('ready');
+      setReport(null);
+      setError('No se pudo obtener el estado de salud de la plataforma.');
+      setState('error');
     }
   };
 
@@ -118,48 +94,13 @@ export const DiagnosticsPage: React.FC = () => {
     runHealth();
   }, []);
 
-  // Simulación de Ping & RTT Probe en tiempo real (UI.md §O3)
-  const executePingProbe = () => {
-    setIsPinging(true);
-    setPingPackets([]);
-    setPingSummary(null);
-
-    const generated: PingPacketResult[] = [];
-    let count = 0;
-
-    const interval = setInterval(() => {
-      count++;
-      const timeMs = Math.floor(Math.random() * 8) + 12; // 12-20 ms
-      const packet: PingPacketResult = {
-        seq: count,
-        timeMs,
-        status: 'ok',
-        bytes: 64
-      };
-      generated.push(packet);
-      setPingPackets([...generated]);
-
-      if (count >= 4) {
-        clearInterval(interval);
-        setIsPinging(false);
-        const times = generated.map((p) => p.timeMs);
-        setPingSummary({
-          min: Math.min(...times),
-          max: Math.max(...times),
-          avg: Number((times.reduce((a, b) => a + b, 0) / times.length).toFixed(1)),
-          loss: 0
-        });
-      }
-    }, 450);
-  };
-
   const checkedAtFmt = report?.checkedAt ? new Date(report.checkedAt).toLocaleString() : null;
 
   return (
     <div className="space-y-6">
       <PageHeader
         title="Centro de Diagnóstico, Salud y Pruebas de Red"
-        subtitle="Verificación de infraestructura interna, herramientas de conectividad en vivo y asistente de resolución de fallas."
+        subtitle="Estado de salud de la plataforma y guía de resolución de fallas."
         icon={Radio}
         actions={
           activeTab === 'health' ? (
@@ -184,20 +125,6 @@ export const DiagnosticsPage: React.FC = () => {
         >
           <Server className="h-3.5 w-3.5" />
           <span>Salud de Componentes</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setActiveTab('live_ping')}
-          className={cn(
-            'flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-semibold transition-all',
-            activeTab === 'live_ping'
-              ? 'bg-[var(--iot-primary)] text-white shadow-sm'
-              : 'text-[var(--iot-ink-secondary)] hover:bg-[var(--iot-surface-2)] hover:text-[var(--iot-ink-primary)]'
-          )}
-        >
-          <Activity className="h-3.5 w-3.5" />
-          <span>Ping y Sonda de Red (O3)</span>
         </button>
 
         <button
@@ -243,6 +170,16 @@ export const DiagnosticsPage: React.FC = () => {
                 </Panel>
               ))}
             </div>
+          )}
+
+          {state === 'error' && (
+            <Panel>
+              <EmptyState
+                icon={AlertCircle}
+                title="No se pudo cargar la salud"
+                description={error || 'Vuelve a intentarlo en unos momentos.'}
+              />
+            </Panel>
           )}
 
           {state === 'ready' && report && (
@@ -339,98 +276,7 @@ export const DiagnosticsPage: React.FC = () => {
       )}
 
       {/* ==================================================================== */}
-      {/* TAB 2: PING Y SONDA DE RED EN VIVO (O3)                              */}
-      {/* ==================================================================== */}
-      {activeTab === 'live_ping' && (
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-          {/* Target input panel */}
-          <Panel title="Configuración de la Sonda" subtitle="Comprobación de conectividad y socket (UI.md §O3)" className="lg:col-span-1">
-            <div className="space-y-4 text-xs">
-              <div>
-                <label className="font-medium text-[var(--iot-ink-secondary)]">Host o Dirección IP</label>
-                <TextInput value={targetHost} onChange={(e) => setTargetHost(e.target.value)} className="iot-mono" />
-              </div>
-
-              <div>
-                <label className="font-medium text-[var(--iot-ink-secondary)]">Puerto</label>
-                <TextInput value={targetPort} onChange={(e) => setTargetPort(e.target.value)} className="iot-mono" />
-              </div>
-
-              <div>
-                <label className="font-medium text-[var(--iot-ink-secondary)]">Protocolo de Capa de Aplicación</label>
-                <select
-                  value={probeProtocol}
-                  onChange={(e) => setProbeProtocol(e.target.value as any)}
-                  className="h-9 w-full rounded-md border border-[var(--iot-surface-border)] bg-[var(--iot-surface-2)] px-3 text-xs text-[var(--iot-ink-primary)]"
-                >
-                  <option value="mqtt">MQTT Handshake (Puerto 1883/8883)</option>
-                  <option value="tcp_gps">TCP Socket GPS Raw (Puerto 5050)</option>
-                  <option value="http">HTTP/HTTPS REST (Puerto 80/443)</option>
-                </select>
-              </div>
-
-              <Button
-                variant="primary"
-                icon={Send}
-                loading={isPinging}
-                onClick={executePingProbe}
-                className="w-full"
-              >
-                {isPinging ? 'Enviando Paquetes...' : 'Iniciar Diagnóstico de Red'}
-              </Button>
-            </div>
-          </Panel>
-
-          {/* Live Ping Results Console */}
-          <Panel title="Consola de Paquetes en Tiempo Real" subtitle="Medición de RTT, jitter y pérdida de paquetes" className="lg:col-span-2">
-            <div className="space-y-4 text-xs">
-              {/* Terminal output */}
-              <div className="rounded-xl border border-[var(--iot-surface-border)] bg-[#0d1117] p-4 text-[#58a6ff] iot-mono text-[11px] min-h-[160px] max-h-[220px] overflow-y-auto space-y-1.5 leading-relaxed">
-                <div className="text-[#8b949e]">
-                  # Iniciando sondeo TCP hacia {targetHost}:{targetPort} ({probeProtocol.toUpperCase()})...
-                </div>
-                {pingPackets.map((p) => (
-                  <div key={p.seq} className="flex items-center justify-between text-[#c9d1d9]">
-                    <span>
-                      64 bytes from {targetHost}: icmp_seq={p.seq} time={p.timeMs}ms status=SYN_ACK
-                    </span>
-                    <span className="text-[#3fb950] font-semibold">OK</span>
-                  </div>
-                ))}
-                {isPinging && <div className="text-[#e3b341] animate-pulse">Esperando respuesta del socket...</div>}
-                {!isPinging && pingPackets.length === 0 && (
-                  <div className="text-[#8b949e]">Haga clic en "Iniciar Diagnóstico de Red" para comenzar.</div>
-                )}
-              </div>
-
-              {/* RTT Statistics Summary */}
-              {pingSummary && (
-                <div className="grid grid-cols-4 gap-2 pt-2 border-t border-[var(--iot-surface-border)]">
-                  <div className="rounded-lg bg-[var(--iot-surface-2)] p-2.5 text-center">
-                    <span className="text-[10px] text-[var(--iot-ink-secondary)] uppercase">Mín RTT</span>
-                    <p className="iot-mono font-bold text-sm text-[var(--iot-ink-primary)]">{pingSummary.min} ms</p>
-                  </div>
-                  <div className="rounded-lg bg-[var(--iot-surface-2)] p-2.5 text-center">
-                    <span className="text-[10px] text-[var(--iot-ink-secondary)] uppercase">Promedio RTT</span>
-                    <p className="iot-mono font-bold text-sm text-[var(--iot-primary)]">{pingSummary.avg} ms</p>
-                  </div>
-                  <div className="rounded-lg bg-[var(--iot-surface-2)] p-2.5 text-center">
-                    <span className="text-[10px] text-[var(--iot-ink-secondary)] uppercase">Máx RTT</span>
-                    <p className="iot-mono font-bold text-sm text-[var(--iot-ink-primary)]">{pingSummary.max} ms</p>
-                  </div>
-                  <div className="rounded-lg bg-[var(--iot-surface-2)] p-2.5 text-center">
-                    <span className="text-[10px] text-[var(--iot-ink-secondary)] uppercase">Pérdida</span>
-                    <p className="iot-mono font-bold text-sm text-[var(--iot-success)]">{pingSummary.loss}%</p>
-                  </div>
-                </div>
-              )}
-            </div>
-          </Panel>
-        </div>
-      )}
-
-      {/* ==================================================================== */}
-      {/* TAB 3: ASISTENTE DE RESOLUCIÓN DE FALLAS (O3)                        */}
+      {/* TAB 2: ASISTENTE DE RESOLUCIÓN DE FALLAS (O3)                        */}
       {/* ==================================================================== */}
       {activeTab === 'troubleshooter' && (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
@@ -451,7 +297,7 @@ export const DiagnosticsPage: React.FC = () => {
                 Ocurre cuando el paquete recibido tiene encabezado <code className="iot-mono text-[var(--iot-primary)]">0x78 0x78</code> pero el checksum CRC-16 no coincide con el cálculo del adaptador.
               </p>
               <div className="rounded-lg bg-[var(--iot-surface-2)] p-2.5 text-[11px] iot-mono text-[var(--iot-ink-primary)]">
-                Solución: Verificar en Integraciones &gt; Adaptadores que la opción CRC-ITU 16 bits esté activa.
+                Solución: Confirmar que el modelo del equipo coincide con el registrado; la plataforma selecciona el decodificador correcto automáticamente.
               </div>
             </div>
           </Panel>
@@ -462,7 +308,7 @@ export const DiagnosticsPage: React.FC = () => {
                 Generalmente causado por un valor de <code className="iot-mono text-[var(--iot-primary)]">Keep Alive</code> demasiado bajo (ej. 15s) en conexiones 4G/GPRS con alta latencia de red.
               </p>
               <div className="rounded-lg bg-[var(--iot-surface-2)] p-2.5 text-[11px] iot-mono text-[var(--iot-ink-primary)]">
-                Solución: Ajustar Keep Alive a 60s o 120s en la pestaña MQTT de la plataforma.
+                Solución: Configurar un intervalo de reporte (keep-alive) de 60s o 120s en el firmware del dispositivo.
               </div>
             </div>
           </Panel>
