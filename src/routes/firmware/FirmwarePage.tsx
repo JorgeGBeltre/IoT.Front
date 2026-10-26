@@ -228,6 +228,7 @@ export const FirmwarePage: React.FC = () => {
         icon={HardDriveDownload}
         actions={
           <div className="flex items-center gap-2">
+            <Badge tone="warning">Datos de demostración</Badge>
             <div className="flex rounded-lg border border-[var(--iot-border)] bg-[var(--iot-surface-secondary)] p-1 text-xs">
               <button
                 onClick={() => setActiveTab('binaries')}

@@ -913,7 +913,7 @@ export const FleetPage: React.FC = () => {
         <div className="space-y-6">
           <Panel
             title="Perímetros de Seguridad & Geocercas"
-            subtitle="Define zonas de control territorial. Recibe alertas automáticas por entrada no autorizada o desvío de corredor."
+            subtitle="Define zonas de control territorial. Recibe alertas automáticas por entrada no autorizada o desvío de corredor. (Datos de demostración)"
             actions={
               <Button
                 variant="primary"
@@ -983,6 +983,9 @@ export const FleetPage: React.FC = () => {
       {/* ========================================================= */}
       {activeTab === 'fleet' && (
         <div className="space-y-6">
+          <div>
+            <Badge tone="warning">Datos de demostración — gestión de flota sin backend aún</Badge>
+          </div>
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
             {/* Drivers Panel */}
             <Panel title="Conductores Registrados" subtitle="Operadores habilitados y asignación de activos">

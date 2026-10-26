@@ -335,6 +335,7 @@ export const IntegrationsPage: React.FC = () => {
         title="Centro de Integraciones, Conexiones y APIs"
         subtitle="Separación arquitectónica estricta entre el transporte de red, adaptadores multiprotocolo, llaves seguras y webhooks."
         icon={Network}
+        actions={<Badge tone="warning">Datos de demostración</Badge>}
       />
 
       {/* Tabs bar */}

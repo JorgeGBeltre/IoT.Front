@@ -103,7 +103,7 @@ export const MapsPage: React.FC = () => {
               onClick={() => setLayerGeofences(!layerGeofences)}
               icon={Layers}
             >
-              Geocercas ({layerGeofences ? 'Visibles' : 'Ocultas'})
+              Geocercas demo ({layerGeofences ? 'Visibles' : 'Ocultas'})
             </Button>
           </div>
         }

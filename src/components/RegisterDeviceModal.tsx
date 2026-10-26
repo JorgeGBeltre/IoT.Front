@@ -415,8 +415,8 @@ export const RegisterDeviceModal: React.FC<RegisterDeviceModalProps> = ({
         </div>
 
         {/* Footer Actions (Idéntico a la Imagen 4) */}
-        <div className="flex items-center justify-between border-t border-[var(--iot-surface-border)] px-6 py-3.5 bg-[var(--iot-surface-0)]">
-          <div className="flex items-center gap-2">
+        <div className="flex flex-col gap-2 border-t border-[var(--iot-surface-border)] px-6 py-3.5 bg-[var(--iot-surface-0)] sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-wrap items-center gap-2">
             <Button
               variant="secondary"
               size="sm"
@@ -454,7 +454,7 @@ export const RegisterDeviceModal: React.FC<RegisterDeviceModalProps> = ({
             </Button>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center justify-end gap-2">
             <Button variant="secondary" size="sm" onClick={onClose}>
               Cancel
             </Button>

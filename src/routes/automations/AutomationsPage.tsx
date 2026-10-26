@@ -294,9 +294,12 @@ export const AutomationsPage: React.FC = () => {
         subtitle="Constructor visual de reglas lógicas evento-condición-acción. Despacha comandos de hardware, genera alertas o dispara webhooks ante cualquier desviación de telemetría."
         icon={Workflow}
         actions={
-          <Button variant="primary" icon={Plus} onClick={() => setShowCreateModal(true)}>
-            Nueva Automatización
-          </Button>
+          <div className="flex items-center gap-2">
+            <Badge tone="warning">Datos de demostración</Badge>
+            <Button variant="primary" icon={Plus} onClick={() => setShowCreateModal(true)}>
+              Nueva Automatización
+            </Button>
+          </div>
         }
       />
 

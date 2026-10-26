@@ -275,6 +275,7 @@ export const AlertsPage: React.FC = () => {
         icon={Bell}
         actions={
           <div className="flex items-center gap-2">
+            <Badge tone="warning">Datos de demostración</Badge>
             <Button variant="secondary" size="sm" icon={Download}>
               Exportar Registro
             </Button>
