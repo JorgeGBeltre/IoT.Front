@@ -22,6 +22,7 @@ import {
 import { apiClient } from '../../shared/api/client';
 import { useDeviceStore } from '../../shared/store/deviceStore';
 import { useAuthStore } from '../../shared/store/authStore';
+import { signalRService } from '../../services/signalr';
 import {
   Badge,
   Button,
@@ -34,7 +35,7 @@ import {
   cn
 } from '../../shared/ui';
 
-export type CommandLifecycleStatus = 'Pending' | 'Sent' | 'Delivered' | 'Confirmed' | 'Rejected' | 'Expired' | 'Failed';
+export type CommandLifecycleStatus = 'Pending' | 'Sent' | 'Delivered' | 'Confirmed' | 'Rejected' | 'Expired' | 'Failed' | 'TimedOut';
 
 interface CommandLogEntry {
   id: string;
@@ -50,6 +51,8 @@ interface CommandLogEntry {
   latencyMs?: number;
   requestedBy: string;
   ackCountdown?: number;
+  deliveredAt?: string;
+  confirmedAt?: string;
 }
 
 interface CommandPreset {
@@ -155,9 +158,44 @@ export const CommandsPage: React.FC = () => {
     setError('');
   };
 
-  // Clean timer on unmount
+  // Clean timer and listen to real hardware CommandStatusUpdated events via SignalR
   useEffect(() => {
+    const unsubscribe = signalRService.onCommandStatusUpdated((data) => {
+      const statusMap: Record<string, CommandLifecycleStatus> = {
+        Pending: 'Pending',
+        Sent: 'Delivered',
+        Delivered: 'Delivered',
+        Confirmed: 'Confirmed',
+        Failed: 'Failed',
+        TimedOut: 'TimedOut',
+        Rejected: 'Rejected'
+      };
+
+      const mappedStatus: CommandLifecycleStatus = statusMap[data.status] || (data.status as CommandLifecycleStatus);
+
+      setLog((prev) =>
+        prev.map((item) => {
+          if (item.id === data.commandId || (item.clientRequestId && item.id.includes(data.commandId))) {
+            return {
+              ...item,
+              status: mappedStatus,
+              response: data.resultJson || `Estado actualizado a ${data.status} por el dispositivo`,
+              deliveredAt: data.deliveredAt || item.deliveredAt,
+              confirmedAt: data.confirmedAt || (mappedStatus === 'Confirmed' ? new Date().toISOString() : item.confirmedAt)
+            };
+          }
+          return item;
+        })
+      );
+
+      if (data.status === 'Confirmed' || data.status === 'Failed' || data.status === 'TimedOut' || data.status === 'Rejected') {
+        if (countdownIntervalRef.current) clearInterval(countdownIntervalRef.current);
+        setActiveTrackingId(null);
+      }
+    });
+
     return () => {
+      unsubscribe();
       if (countdownIntervalRef.current) clearInterval(countdownIntervalRef.current);
     };
   }, []);
@@ -209,12 +247,26 @@ export const CommandsPage: React.FC = () => {
     setActiveTrackingId(newEntryId);
     setActiveCountdown(10);
 
-    // Start 10s visual countdown for Device ACK
+    // Start 10s visual countdown for real hardware ACK
     if (countdownIntervalRef.current) clearInterval(countdownIntervalRef.current);
     countdownIntervalRef.current = setInterval(() => {
       setActiveCountdown((prev) => {
         if (prev <= 1) {
           if (countdownIntervalRef.current) clearInterval(countdownIntervalRef.current);
+          setLog((entries) =>
+            entries.map((entry) =>
+              entry.id === newEntryId || entry.id === activeTrackingId
+                ? entry.status === 'Pending' || entry.status === 'Sent' || entry.status === 'Delivered'
+                  ? {
+                      ...entry,
+                      status: 'TimedOut',
+                      response: 'Tiempo de espera de confirmación de hardware agotado (10s).'
+                    }
+                  : entry
+                : entry
+            )
+          );
+          setActiveTrackingId(null);
           return 0;
         }
         return prev - 1;
@@ -242,7 +294,7 @@ export const CommandsPage: React.FC = () => {
       const serverCommandId = res.data.commandId || newEntryId;
       const latency = Math.round(performance.now() - startTime);
 
-      // Step 2: Mark as Sent / Delivered
+      // Step 2: Mark as Delivered and wait for real hardware ACK via SignalR
       setLog((prev) =>
         prev.map((item) =>
           item.id === newEntryId
@@ -251,35 +303,12 @@ export const CommandsPage: React.FC = () => {
                 id: serverCommandId,
                 status: 'Delivered',
                 latencyMs: latency,
-                response: 'Entregado al broker de transporte (PUBACK confirmado)'
+                response: 'Entregado al canal de transporte. Esperando confirmación de hardware en vivo...'
               }
             : item
         )
       );
-
-      // Step 3: Transition to Confirmed after simulated/SignalR Device execution ACK
-      setTimeout(() => {
-        const finalLatency = Math.round(performance.now() - startTime);
-        if (countdownIntervalRef.current) clearInterval(countdownIntervalRef.current);
-
-        setLog((prev) =>
-          prev.map((item) =>
-            item.id === serverCommandId || item.id === newEntryId
-              ? {
-                  ...item,
-                  status: 'Confirmed',
-                  latencyMs: finalLatency,
-                  response: JSON.stringify({
-                    ack: 'SUCCESS',
-                    executionCode: 0,
-                    completedAt: new Date().toISOString()
-                  })
-                }
-              : item
-          )
-        );
-        setActiveTrackingId(null);
-      }, 1400);
+      setActiveTrackingId(serverCommandId);
     } catch (e) {
       if (countdownIntervalRef.current) clearInterval(countdownIntervalRef.current);
       const err = e as { response?: { status?: number; data?: { error?: string; code?: string } } };

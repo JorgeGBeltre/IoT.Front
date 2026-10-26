@@ -5,11 +5,27 @@ import { useDeviceStore } from '../shared/store/deviceStore';
 import { useAuthStore } from '../shared/store/authStore';
 
 export interface OtaProgressEvent {
+  deviceId?: string;
   chipId: string;
+  version?: string;
+  currentChunk: number;
   lastChunkSent: number;
   totalChunks: number;
+  percentage: number;
+  status: string;
   completed: boolean;
   errorMessage?: string | null;
+  timestamp?: string;
+}
+
+export interface CommandStatusEvent {
+  commandId: string;
+  deviceId?: string;
+  status: string;
+  resultJson?: string;
+  deliveredAt?: string;
+  confirmedAt?: string;
+  timestamp?: string;
 }
 
 export class SignalRService {
@@ -17,7 +33,7 @@ export class SignalRService {
   private onPositionCallbacks: ((position: LivePosition) => void)[] = [];
   private onTelemetryCallbacks: ((data: { deviceId: string; chipId: string; metrics: Record<string, number> }) => void)[] = [];
   private onAlertCallbacks: ((alert: { deviceId: string; alertType: string; message: string }) => void)[] = [];
-  private onCommandCallbacks: ((data: { commandId: string; status: string; deliveredAt?: string; confirmedAt?: string }) => void)[] = [];
+  private onCommandCallbacks: ((data: CommandStatusEvent) => void)[] = [];
   private onOtaCallbacks: ((data: OtaProgressEvent) => void)[] = [];
   private onStatusCallbacks: ((isConnected: boolean) => void)[] = [];
 
@@ -67,15 +83,40 @@ export class SignalRService {
       this.onAlertCallbacks.forEach(cb => cb(data));
     });
 
-    // 4. Estados de comandos (Pending -> Sent -> Delivered -> Confirmed)
-    this.connection.on('CommandStatusUpdated', (data: { commandId: string; status: string; deliveredAt?: string; confirmedAt?: string }) => {
+    // 4. Estados de comandos (Pending -> Sent -> Delivered -> Confirmed -> Failed / TimedOut)
+    this.connection.on('CommandStatusUpdated', (data: CommandStatusEvent) => {
       this.onCommandCallbacks.forEach(cb => cb(data));
     });
 
-    // 5. Progreso de OTA Firmware en tiempo real
-    this.connection.on('OtaProgressUpdated', (data: OtaProgressEvent) => {
-      this.onOtaCallbacks.forEach(cb => cb(data));
-    });
+    // 5. Progreso de OTA Firmware en tiempo real (maneja DeviceOtaProgressUpdated del backend y OtaProgressUpdated legacy)
+    const handleOta = (raw: Record<string, unknown>) => {
+      const chipId = String(raw.chipId || '');
+      const currentChunk = Number(raw.currentChunk ?? raw.lastChunkSent ?? 0);
+      const totalChunks = Number(raw.totalChunks ?? 0);
+      const status = String(raw.status || '');
+      const percentage = Number(raw.percentage ?? (totalChunks > 0 ? Math.round((currentChunk / totalChunks) * 100) : 0));
+      const completed = Boolean(raw.completed || status === 'Completed' || percentage >= 100);
+      const errorMessage = raw.errorMessage ? String(raw.errorMessage) : null;
+
+      const event: OtaProgressEvent = {
+        deviceId: raw.deviceId ? String(raw.deviceId) : undefined,
+        chipId,
+        version: raw.version ? String(raw.version) : undefined,
+        currentChunk,
+        lastChunkSent: currentChunk,
+        totalChunks,
+        percentage,
+        status: status || (completed ? 'Completed' : 'InProgress'),
+        completed,
+        errorMessage,
+        timestamp: raw.timestamp ? String(raw.timestamp) : new Date().toISOString()
+      };
+
+      this.onOtaCallbacks.forEach(cb => cb(event));
+    };
+
+    this.connection.on('DeviceOtaProgressUpdated', handleOta);
+    this.connection.on('OtaProgressUpdated', handleOta);
 
     this.connection.onreconnecting(() => {
       this.isConnected = false;
@@ -136,7 +177,7 @@ export class SignalRService {
     };
   }
 
-  public onCommandStatusUpdated(callback: (data: { commandId: string; status: string }) => void) {
+  public onCommandStatusUpdated(callback: (data: CommandStatusEvent) => void) {
     this.onCommandCallbacks.push(callback);
     return () => {
       this.onCommandCallbacks = this.onCommandCallbacks.filter(cb => cb !== callback);

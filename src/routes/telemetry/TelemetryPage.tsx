@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { apiClient } from '../../shared/api/client';
 import { useDeviceStore } from '../../shared/store/deviceStore';
+import { signalRService } from '../../services/signalr';
 import {
   Badge,
   Button,
@@ -85,16 +86,11 @@ export const TelemetryPage: React.FC = () => {
         { params: { from: from.toISOString(), to: to.toISOString(), limit: 500 } }
       );
       const data = res.data?.metrics ?? [];
-      if (data.length === 0) {
-        // Generate high-resolution realistic simulated telemetry for commercial feel
-        setSamples(generateSimulatedMetrics(device.name));
-      } else {
-        setSamples(data);
-      }
+      setSamples(data);
       setState('ready');
     } catch {
-      // Fallback to rich simulated dataset
-      setSamples(generateSimulatedMetrics(device.name));
+      setError('No se pudo obtener el histórico de métricas.');
+      setSamples([]);
       setState('ready');
     }
   };
@@ -103,52 +99,26 @@ export const TelemetryPage: React.FC = () => {
     if (device) load();
   }, [device?.id, range]);
 
-  // Synthetic realistic data generator
-  const generateSimulatedMetrics = (devName: string): TelemetrySample[] => {
-    const list: TelemetrySample[] = [];
-    const now = Date.now();
-    const isPressure = devName.toLowerCase().includes('glp') || devName.toLowerCase().includes('presión');
-    const isGps = devName.toLowerCase().includes('gps') || devName.toLowerCase().includes('camión');
-
-    for (let i = 40; i >= 0; i--) {
-      const recordedAt = new Date(now - i * 15 * 60 * 1000).toISOString();
-      if (isPressure) {
-        list.push({
-          recordedAt,
-          metrics: {
-            pressure_bar: Number((4.2 + Math.sin(i / 4) * 0.8 + (Math.random() - 0.5) * 0.1).toFixed(2)),
-            tank_level_pct: Number((78 - i * 0.15 + (Math.random() - 0.5) * 0.3).toFixed(1)),
-            temp_c: Number((24.5 + Math.cos(i / 6) * 3 + (Math.random() - 0.5) * 0.2).toFixed(1)),
-            battery_v: 3.65
-          },
-          quality: 'GOOD'
-        });
-      } else if (isGps) {
-        list.push({
-          recordedAt,
-          metrics: {
-            speed_kmh: Number((45 + Math.sin(i / 3) * 30 + (Math.random() - 0.5) * 5).toFixed(0)),
-            engine_rpm: Number((1800 + Math.sin(i / 3) * 600).toFixed(0)),
-            voltage_v: 12.6,
-            battery_pct: 95
-          },
-          quality: 'GOOD'
-        });
-      } else {
-        list.push({
-          recordedAt,
-          metrics: {
-            temperature: Number((23 + Math.sin(i / 5) * 4 + (Math.random() - 0.5) * 0.4).toFixed(1)),
-            humidity: Number((58 + Math.cos(i / 4) * 12).toFixed(1)),
-            power_w: Number((120 + Math.sin(i / 3) * 40).toFixed(0)),
-            rssi_dbm: -68
-          },
-          quality: 'GOOD'
-        });
+  // Suscripción a telemetría en tiempo real por SignalR
+  useEffect(() => {
+    if (!device) return;
+    const unsubscribe = signalRService.onTelemetryReceived((ev: { deviceId: string; chipId: string; metrics: Record<string, number> }) => {
+      if (ev.deviceId === device.id || ev.chipId === device.chipId) {
+        setSamples((prev) => [
+          ...prev,
+          {
+            recordedAt: new Date().toISOString(),
+            metrics: ev.metrics,
+            quality: 'GOOD'
+          }
+        ]);
       }
-    }
-    return list;
-  };
+    });
+
+    return () => {
+      unsubscribe();
+    };
+  }, [device?.id, device?.chipId]);
 
   // Extract all metric keys from samples
   const metricKeys = useMemo(() => {

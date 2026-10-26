@@ -31,38 +31,7 @@ export const useRealtimeStore = create<RealtimeState>((set) => ({
   isConnected: false,
   positions: {},
   latestTelemetry: {},
-  alerts: [
-    {
-      id: 'init-1',
-      deviceId: 'dev-glp-01',
-      deviceName: 'Sensor Presión GLP #01',
-      alertType: 'Presión Crítica Alta',
-      message: 'Presión superó los 9.8 bar en el Tanque 1 (Umbral 9.5 bar)',
-      severity: 'critical',
-      timestamp: 'Hace 4 min',
-      read: false
-    },
-    {
-      id: 'init-2',
-      deviceId: 'dev-gps-102',
-      deviceName: 'Camión Cisterna GLP - 04',
-      alertType: 'Salida de Geocerca',
-      message: 'Unidad salió del perímetro autorizado "Ruta Norte Troncal"',
-      severity: 'warning',
-      timestamp: 'Hace 18 min',
-      read: false
-    },
-    {
-      id: 'init-3',
-      deviceId: 'dev-relay-02',
-      deviceName: 'Bomba de Recirculación Salotto',
-      alertType: 'Comando Ejecutado',
-      message: 'Canal 1 encendido remotamente mediante regla de automatización',
-      severity: 'info',
-      timestamp: 'Hace 1 hora',
-      read: true
-    }
-  ],
+  alerts: [],
 
   setConnected: (isConnected) => set({ isConnected }),
 

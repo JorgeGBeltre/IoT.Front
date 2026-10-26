@@ -45,9 +45,7 @@ export const DashboardPage: React.FC = () => {
   const { currentTenantId, user } = useAuthStore();
 
   const [activeView, setActiveView] = useState<'overview' | 'actuators'>('overview');
-  const [switchStates, setSwitchStates] = useState<Record<string, boolean>>({
-    'c1111111-1111-1111-1111-111111111111': true
-  });
+  const [switchStates, setSwitchStates] = useState<Record<string, boolean>>({});
   const [togglingId, setTogglingId] = useState<string | null>(null);
 
   // Filter devices based on category
@@ -91,6 +89,9 @@ export const DashboardPage: React.FC = () => {
   const onlineCount = devices.filter((d) => d.operationalStatus === 'Online' || d.operationalStatus === 'Moving').length;
   const offlineCount = devices.filter((d) => d.operationalStatus === 'Offline').length;
   const inAlertCount = devices.filter((d) => d.operationalStatus === 'InAlert' || d.operationalStatus === 'Error').length;
+  const criticalAlerts = alerts.filter((a) => a.severity === 'critical').length;
+  const warningAlerts = alerts.filter((a) => a.severity === 'warning').length;
+  const activePositionFeeds = Object.keys(positions).length;
 
   return (
     <div className="space-y-6">
@@ -151,19 +152,23 @@ export const DashboardPage: React.FC = () => {
         <div className="rounded-xl border border-[var(--iot-border)] bg-[var(--iot-surface)] p-4 shadow-xs">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold text-[var(--iot-text-secondary)]">
-              Mensajes Procesados
+              Telemetría en Vivo
             </span>
             <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-600">
               <Activity className="h-4 w-4" />
             </div>
           </div>
           <div className="mt-2 flex items-baseline justify-between">
-            <span className="iot-mono text-2xl font-bold text-emerald-600">48,920</span>
-            <span className="text-xs text-[var(--iot-text-tertiary)] font-medium">~14 msg/s</span>
+            <span className="iot-mono text-2xl font-bold text-emerald-600">
+              {activePositionFeeds > 0 ? `${activePositionFeeds} activos` : (isConnected ? 'En espera' : 'Desconectado')}
+            </span>
+            <span className="text-xs text-[var(--iot-text-tertiary)] font-medium">
+              {isConnected ? 'SignalR OK' : 'Reconectando'}
+            </span>
           </div>
           <div className="mt-2 flex items-center gap-1.5 text-[11px] text-[var(--iot-text-tertiary)]">
-            <span className="text-emerald-600 font-semibold">100%</span>
-            <span>QoS 1 Ack confirmado</span>
+            <span className="text-emerald-600 font-semibold">{isConnected ? 'Canal bidireccional' : 'Canal inactivo'}</span>
+            <span>· QoS 1</span>
           </div>
         </div>
 
@@ -179,16 +184,22 @@ export const DashboardPage: React.FC = () => {
           </div>
           <div className="mt-2 flex items-baseline justify-between">
             <span className="iot-mono text-2xl font-bold text-amber-600">
-              {alerts.length || inAlertCount || 2}
+              {alerts.length}
             </span>
             <Link to="/alerts" className="text-xs text-[var(--iot-primary)] font-medium hover:underline">
               Ver detalle →
             </Link>
           </div>
           <div className="mt-2 flex items-center gap-1.5 text-[11px] text-[var(--iot-text-tertiary)]">
-            <span>1 crítica</span>
-            <span className="mx-1">·</span>
-            <span>1 advertencia</span>
+            {alerts.length > 0 ? (
+              <>
+                <span>{criticalAlerts} crítica{criticalAlerts === 1 ? '' : 's'}</span>
+                <span className="mx-1">·</span>
+                <span>{warningAlerts} advertencia{warningAlerts === 1 ? '' : 's'}</span>
+              </>
+            ) : (
+              <span>Sin alertas registradas</span>
+            )}
           </div>
         </div>
 
@@ -196,7 +207,7 @@ export const DashboardPage: React.FC = () => {
         <div className="rounded-xl border border-[var(--iot-border)] bg-[var(--iot-surface)] p-4 shadow-xs">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold text-[var(--iot-text-secondary)]">
-              Salud del Sistema SLA
+              Enlace de Transporte
             </span>
             <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-purple-500/10 text-purple-600">
               <CheckCircle2 className="h-4 w-4" />
@@ -204,12 +215,12 @@ export const DashboardPage: React.FC = () => {
           </div>
           <div className="mt-2 flex items-baseline justify-between">
             <span className="iot-mono text-2xl font-bold text-[var(--iot-text-primary)]">
-              99.98%
+              {isConnected ? '100%' : '0%'}
             </span>
-            <Badge tone="success">Óptimo</Badge>
+            <Badge tone={isConnected ? 'success' : 'warning'}>{isConnected ? 'En Línea' : 'Offline'}</Badge>
           </div>
           <div className="mt-2 flex items-center gap-1.5 text-[11px] text-[var(--iot-text-tertiary)]">
-            <span>Latencia media: 4.8 ms</span>
+            <span>Transporte: WebSockets / LongPolling</span>
           </div>
         </div>
       </div>

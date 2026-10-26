@@ -239,42 +239,6 @@ export const FleetPage: React.FC = () => {
 
   const selectedDevice = devices.find((d) => d.id === selectedDeviceId) ?? gpsDevices[0];
 
-  // Helper to generate simulated route when API is empty or connecting
-  const generateSimulatedHistory = (centerLat: number, centerLng: number) => {
-    const points: HistoricalPosition[] = [];
-    const baseTime = Date.now() - 3600 * 4 * 1000;
-    let lat = centerLat;
-    let lng = centerLng;
-    let heading = 45;
-
-    for (let i = 0; i < 60; i++) {
-      const isStopped = i >= 20 && i <= 28; // Simulated stop
-      const isSignalGap = i === 40; // Simulated gap
-      const step = 0.0018 + (Math.random() - 0.5) * 0.0005;
-
-      if (!isStopped) {
-        lat += Math.cos((heading * Math.PI) / 180) * step;
-        lng += Math.sin((heading * Math.PI) / 180) * step;
-        heading = (heading + (Math.random() - 0.5) * 20 + 360) % 360;
-      }
-
-      const timestamp = new Date(baseTime + i * 240 * 1000 + (isSignalGap ? 1200 * 1000 : 0)).toISOString();
-
-      points.push({
-        latitude: lat,
-        longitude: lng,
-        speedKph: isStopped ? 0 : Math.round(35 + Math.random() * 40),
-        heading: isStopped ? heading : Math.round(heading),
-        recordedAt: timestamp,
-        altitudeM: 30,
-        satellites: 12,
-        isValid: true
-      });
-    }
-
-    return points;
-  };
-
   // Load Historical Trajectory
   const fetchTrajectory = async () => {
     const targetId = playbackDeviceId || selectedDevice?.id;
@@ -303,7 +267,7 @@ export const FleetPage: React.FC = () => {
       }
 
       const res = await apiClient.get<{ positions: HistoricalPosition[] }>(
-        `/devices/${targetId}/telemetry/positions`,
+        `/devices/${targetId}/positions`,
         {
           params: {
             from: fromDate.toISOString(),
@@ -313,23 +277,12 @@ export const FleetPage: React.FC = () => {
         }
       );
 
-      let list = res.data?.positions || [];
-      if (list.length === 0) {
-        // Fallback to simulated smooth trajectory around device coordinates
-        const centerLat = selectedDevice?.latestPosition?.latitude || 18.4861;
-        const centerLng = selectedDevice?.latestPosition?.longitude || -69.9312;
-        list = generateSimulatedHistory(centerLat, centerLng);
-      }
-
+      const list = res.data?.positions || [];
       setHistoricalData(list);
       analyzeTrajectoryFeatures(list);
     } catch {
-      // Fallback to simulated smooth trajectory
-      const centerLat = selectedDevice?.latestPosition?.latitude || 18.4861;
-      const centerLng = selectedDevice?.latestPosition?.longitude || -69.9312;
-      const list = generateSimulatedHistory(centerLat, centerLng);
-      setHistoricalData(list);
-      analyzeTrajectoryFeatures(list);
+      setHistoricalData([]);
+      analyzeTrajectoryFeatures([]);
     } finally {
       setLoadingHistory(false);
     }
