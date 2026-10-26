@@ -65,35 +65,75 @@ export const SettingsPage: React.FC = () => {
   // Organization & Limits State
   const [orgName, setOrgName] = useState(currentTenant?.name || 'Distribuidora IoT');
   const [retentionDays, setRetentionDays] = useState(90);
+  const [allowOfflineQueue, setAllowOfflineQueue] = useState(true);
+  const [webhookUrl, setWebhookUrl] = useState('');
   const [maxDevicesQuota] = useState(100);
 
   // Device Presence Policy State
   const [heartbeatInterval, setHeartbeatInterval] = useState(60);
   const [offlineGracePeriod, setOfflineGracePeriod] = useState(180);
-  const [allowOfflineQueue, setAllowOfflineQueue] = useState(true);
 
   // Maps Configuration State
   const [mapProvider, setMapProvider] = useState<'mapbox' | 'leaflet'>(() => getPreferredMapProvider());
   const [mapboxToken, setMapboxToken] = useState(() => getActiveMapboxToken());
   const [distanceUnit, setDistanceUnit] = useState<'km' | 'mi'>('km');
 
+  // Cargar configuración real del tenant desde el backend
+  useEffect(() => {
+    let mounted = true;
+    const fetchSettings = async () => {
+      try {
+        const res = await apiClient.get<{
+          retentionDays: number;
+          allowOfflineQueue: boolean;
+          mapProvider: string;
+          webhookUrl: string;
+        }>('/tenants/current/settings');
+        if (mounted && res.data) {
+          if (typeof res.data.retentionDays === 'number') setRetentionDays(res.data.retentionDays);
+          if (typeof res.data.allowOfflineQueue === 'boolean') setAllowOfflineQueue(res.data.allowOfflineQueue);
+          if (res.data.mapProvider === 'mapbox' || res.data.mapProvider === 'leaflet') {
+            setMapProvider(res.data.mapProvider);
+            localStorage.setItem('map_provider', res.data.mapProvider);
+          }
+          if (res.data.webhookUrl) setWebhookUrl(res.data.webhookUrl);
+        }
+      } catch {
+        // Fallback a defaults si el endpoint no está disponible o falta permiso
+      }
+    };
+    fetchSettings();
+    return () => {
+      mounted = false;
+    };
+  }, [currentTenantId]);
+
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     setSaving(true);
     setSavedSuccess(false);
     try {
-      // Guardar preferencias en localStorage y backend
+      // 1. Guardar preferencias locales de mapas
       localStorage.setItem('map_provider', mapProvider);
       if (mapboxToken.trim()) {
         localStorage.setItem('mapbox_token', mapboxToken.trim());
       } else {
         localStorage.removeItem('mapbox_token');
       }
-      await new Promise((r) => setTimeout(r, 600));
+
+      // 2. Persistir configuración del tenant en el backend (ADR-003 / Settings API)
+      await apiClient.put('/tenants/current/settings', {
+        retentionDays: Number(retentionDays) || 90,
+        allowOfflineQueue: Boolean(allowOfflineQueue),
+        mapProvider,
+        webhookUrl: webhookUrl.trim()
+      });
+
       setSavedSuccess(true);
       setTimeout(() => setSavedSuccess(false), 3000);
     } catch (err: any) {
-      alert(err?.message || 'Error al guardar configuración');
+      const msg = err?.response?.data?.error || err?.response?.data?.detail || err?.message || 'Error al guardar configuración';
+      alert(msg);
     } finally {
       setSaving(false);
     }
@@ -355,6 +395,17 @@ export const SettingsPage: React.FC = () => {
                 />
                 <span className="text-[10px] text-[var(--iot-ink-tertiary)]">
                   Los registros de posición y lecturas de sensores anteriores a este período se archivan automáticamente.
+                </span>
+              </div>
+              <div>
+                <label className="text-xs font-medium text-[var(--iot-ink-secondary)]">Webhook de Eventos & Alertas (URL)</label>
+                <TextInput
+                  placeholder="https://tu-servidor.com/webhook/iot-events"
+                  value={webhookUrl}
+                  onChange={(e) => setWebhookUrl(e.target.value)}
+                />
+                <span className="text-[10px] text-[var(--iot-ink-tertiary)]">
+                  URL HTTPS a la que la plataforma despacha notificaciones de alertas y cambios de estado en tiempo real.
                 </span>
               </div>
             </div>

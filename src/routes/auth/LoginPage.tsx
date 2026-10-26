@@ -27,7 +27,8 @@ interface LoginResponse {
   username: string;
   email: string;
   fullName?: string | null;
-  roleName: string;
+  role?: string;
+  roleName?: string;
   mustChangePassword: boolean;
   expiresAt: string;
 }
@@ -95,13 +96,14 @@ export const LoginPage: React.FC = () => {
         return;
       }
 
+      const role = data.roleName || data.role || 'Viewer';
       const userProfile: UserProfile = {
         id: data.userId,
         email: data.email,
         username: data.username,
         fullName: data.fullName ?? data.username,
         tenantId: data.tenantId,
-        role: data.roleName
+        role
       } as UserProfile;
 
       setAuth(data.token, userProfile, data.tenantId);
@@ -138,13 +140,14 @@ export const LoginPage: React.FC = () => {
         password: newPassword
       });
       const data = res.data;
+      const role = data.roleName || data.role || 'Viewer';
       const userProfile: UserProfile = {
         id: data.userId,
         email: data.email,
         username: data.username,
         fullName: data.fullName ?? data.username,
         tenantId: data.tenantId,
-        role: data.roleName
+        role
       } as UserProfile;
       setAuth(data.token, userProfile, data.tenantId);
       navigate('/dashboard');
