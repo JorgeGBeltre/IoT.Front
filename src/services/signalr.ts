@@ -36,6 +36,7 @@ export class SignalRService {
   private onCommandCallbacks: ((data: CommandStatusEvent) => void)[] = [];
   private onOtaCallbacks: ((data: OtaProgressEvent) => void)[] = [];
   private onStatusCallbacks: ((isConnected: boolean) => void)[] = [];
+  private onDeviceStatusCallbacks: ((data: { deviceId: string; chipId?: string; status: 'Online' | 'Offline' | 'Error' | 'Degraded'; timestamp?: string }) => void)[] = [];
 
   public isConnected = false;
 
@@ -118,6 +119,14 @@ export class SignalRService {
     this.connection.on('DeviceOtaProgressUpdated', handleOta);
     this.connection.on('OtaProgressUpdated', handleOta);
 
+    // 6. Estado operacional y presencia de dispositivos (Online / Offline / Error)
+    this.connection.on('DeviceStatusUpdated', (data: { deviceId: string; chipId?: string; status: 'Online' | 'Offline' | 'Error' | 'Degraded'; timestamp?: string }) => {
+      if (data?.deviceId && data?.status) {
+        useDeviceStore.getState().updateDeviceStatus(data.deviceId, data.status);
+      }
+      this.onDeviceStatusCallbacks.forEach(cb => cb(data));
+    });
+
     this.connection.onreconnecting(() => {
       this.isConnected = false;
       useRealtimeStore.getState().setConnected(false);
@@ -188,6 +197,13 @@ export class SignalRService {
     this.onOtaCallbacks.push(callback);
     return () => {
       this.onOtaCallbacks = this.onOtaCallbacks.filter(cb => cb !== callback);
+    };
+  }
+
+  public onDeviceStatusUpdated(callback: (data: { deviceId: string; chipId?: string; status: 'Online' | 'Offline' | 'Error' | 'Degraded'; timestamp?: string }) => void) {
+    this.onDeviceStatusCallbacks.push(callback);
+    return () => {
+      this.onDeviceStatusCallbacks = this.onDeviceStatusCallbacks.filter(cb => cb !== callback);
     };
   }
 
