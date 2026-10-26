@@ -12,9 +12,7 @@ import {
   Crosshair
 } from 'lucide-react';
 
-// El token se lee EXCLUSIVAMENTE del entorno (VITE_MAPBOX_TOKEN).
-// Nunca se hardcodea en el bundle — ver docs/architecture/adr/ADR-011.
-const MAPBOX_TOKEN = (import.meta.env.VITE_MAPBOX_TOKEN as string | undefined) ?? '';
+import { getActiveMapboxToken } from './FleetMap';
 
 /**
  * Catálogo oficial de estilos vectoriales Mapbox
@@ -137,7 +135,9 @@ export const MapboxComponent: React.FC<MapboxComponentProps> = ({
   useEffect(() => {
     if (!mapContainerRef.current || mapRef.current) return;
 
-    mapboxgl.accessToken = MAPBOX_TOKEN;
+    const token = getActiveMapboxToken();
+    if (!token) return;
+    mapboxgl.accessToken = token;
 
     const initialStyleUrl =
       MAP_STYLES[selectedStyleKey]?.url || MAP_STYLES.streets.url;

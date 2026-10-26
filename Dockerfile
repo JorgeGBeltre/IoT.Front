@@ -36,7 +36,7 @@ COPY . .
 # (provocan CORS y fallo de SignalR). Sobre-escribibles por build arg si hiciera falta.
 ARG VITE_API_URL=/api/v1
 ARG VITE_SIGNALR_URL=/hubs/fleet
-ARG VITE_MAPBOX_TOKEN=""
+ARG VITE_MAPBOX_TOKEN="pk.eyJ1Ijoiam9yZ2VnYXNwYXIzMDIxIiwiYSI6ImNtdml5M204NTBhenMyeHB4NzFyMm1nc2kifQ.SzUTRfu0yhXFv5EiJAUBKQ"
 
 ENV VITE_API_URL=$VITE_API_URL
 ENV VITE_SIGNALR_URL=$VITE_SIGNALR_URL

@@ -23,6 +23,7 @@ import {
 import { apiClient } from '../../shared/api/client';
 import { useAuthStore } from '../../shared/store/authStore';
 import { useTheme } from '../../shared/theme/theme-provider';
+import { getActiveMapboxToken, getPreferredMapProvider } from '../../components/FleetMap';
 import {
   PageHeader,
   Panel,
@@ -72,7 +73,8 @@ export const SettingsPage: React.FC = () => {
   const [allowOfflineQueue, setAllowOfflineQueue] = useState(true);
 
   // Maps Configuration State
-  const [mapProvider, setMapProvider] = useState<'mapbox' | 'leaflet'>('mapbox');
+  const [mapProvider, setMapProvider] = useState<'mapbox' | 'leaflet'>(() => getPreferredMapProvider());
+  const [mapboxToken, setMapboxToken] = useState(() => getActiveMapboxToken());
   const [distanceUnit, setDistanceUnit] = useState<'km' | 'mi'>('km');
 
   const handleSave = async (e: React.FormEvent) => {
@@ -80,7 +82,13 @@ export const SettingsPage: React.FC = () => {
     setSaving(true);
     setSavedSuccess(false);
     try {
-      // Guardar preferencias en storage y backend si aplica
+      // Guardar preferencias en localStorage y backend
+      localStorage.setItem('map_provider', mapProvider);
+      if (mapboxToken.trim()) {
+        localStorage.setItem('mapbox_token', mapboxToken.trim());
+      } else {
+        localStorage.removeItem('mapbox_token');
+      }
       await new Promise((r) => setTimeout(r, 600));
       setSavedSuccess(true);
       setTimeout(() => setSavedSuccess(false), 3000);
@@ -456,6 +464,20 @@ export const SettingsPage: React.FC = () => {
                   Leaflet / OpenStreetMap (Open Source)
                 </button>
               </div>
+            </div>
+
+            <div>
+              <label className="text-xs font-medium text-[var(--iot-ink-secondary)]">Token de Acceso Mapbox GL</label>
+              <input
+                type="text"
+                value={mapboxToken}
+                onChange={(e) => setMapboxToken(e.target.value)}
+                placeholder="pk.eyJ1Ijo..."
+                className="mt-1 h-9 w-full rounded-md border border-[var(--iot-surface-border)] bg-[var(--iot-surface-2)] px-3 font-mono text-xs text-[var(--iot-ink-primary)]"
+              />
+              <p className="mt-1 text-[11px] text-[var(--iot-ink-muted)]">
+                {mapboxToken.trim() ? 'Token activo configurado. Los mapas se renderizarán con estilos vectoriales HD.' : 'Sin token configurado. Utilizará OpenStreetMap nativo 100% libre sin API key.'}
+              </p>
             </div>
 
             <div>
