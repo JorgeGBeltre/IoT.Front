@@ -120,7 +120,7 @@ export const DeviceAttributesPanel: React.FC<DeviceAttributesPanelProps> = ({ de
         deviceId={deviceId}
         canEdit={canEdit}
         onChanged={load}
-        note="Estos ajustes se guardan en la plataforma, pero su envío y aplicación al equipo todavía no está disponible. El dispositivo no los recibirá hasta que se habilite esa función."
+        note="Los ajustes se guardan como estado deseado en la plataforma y se transmiten automáticamente al dispositivo físico según su protocolo (MQTT o TCP)."
       />
     </div>
   );
