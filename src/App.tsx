@@ -3,6 +3,7 @@ import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-route
 import { Loader2 } from 'lucide-react';
 import { ThemeProvider } from './shared/theme/theme-provider';
 import { useAuthStore } from './shared/store/authStore';
+import { isAdminRole } from './shared/auth/roles';
 
 /**
  * Guard de rutas: exige sesión válida (token no vencido).
@@ -13,6 +14,25 @@ const RequireAuth: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const location = useLocation();
   if (!isAuthenticated) {
     return <Navigate to="/login" replace state={{ from: location.pathname }} />;
+  }
+  return <>{children}</>;
+};
+
+/**
+ * Guard de rutas de ADMINISTRACIÓN: además de la sesión, exige rol admin. Un
+ * usuario autenticado sin rol admin se redirige a /dashboard. Es una barrera de
+ * UX/navegación (impide llegar por URL a páginas que no le corresponden); la
+ * autorización real de cada endpoint la sigue aplicando el backend.
+ */
+const RequireAdmin: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
+  const role = useAuthStore((s) => s.user?.role);
+  const location = useLocation();
+  if (!isAuthenticated) {
+    return <Navigate to="/login" replace state={{ from: location.pathname }} />;
+  }
+  if (!isAdminRole(role)) {
+    return <Navigate to="/dashboard" replace />;
   }
   return <>{children}</>;
 };
@@ -125,6 +145,11 @@ const withSuspense = (node: React.ReactNode) => (
   <Suspense fallback={<RouteLoadingFallback />}>{node}</Suspense>
 );
 
+/** Igual que withSuspense pero sólo para roles admin (si no, redirige a /dashboard). */
+const withAdmin = (node: React.ReactNode) => (
+  <RequireAdmin>{withSuspense(node)}</RequireAdmin>
+);
+
 /* ========================================================================== */
 /* App Router                                                                 */
 /* ========================================================================== */
@@ -157,24 +182,24 @@ export const App: React.FC = () => {
               <Route path="monitoring" element={withSuspense(<MonitoringPage />)} />
               <Route path="fleet" element={withSuspense(<FleetPage />)} />
               <Route path="maps" element={withSuspense(<MapsPage />)} />
-              <Route path="automations" element={withSuspense(<AutomationsPage />)} />
+              <Route path="automations" element={withAdmin(<AutomationsPage />)} />
               <Route path="alerts" element={withSuspense(<AlertsPage />)} />
               <Route path="telemetry" element={withSuspense(<TelemetryPage />)} />
-              <Route path="groups" element={withSuspense(<GroupsPage />)} />
-              <Route path="integrations" element={withSuspense(<IntegrationsPage />)} />
-              <Route path="firmware" element={withSuspense(<FirmwarePage />)} />
+              <Route path="groups" element={withAdmin(<GroupsPage />)} />
+              <Route path="integrations" element={withAdmin(<IntegrationsPage />)} />
+              <Route path="firmware" element={withAdmin(<FirmwarePage />)} />
               <Route path="reports" element={withSuspense(<ReportsPage />)} />
-              <Route path="users" element={withSuspense(<UsersPage />)} />
+              <Route path="users" element={withAdmin(<UsersPage />)} />
               <Route path="settings" element={withSuspense(<SettingsPage />)} />
 
               {/* Vistas técnicas complementarias */}
-              <Route path="commands" element={withSuspense(<CommandsPage />)} />
+              <Route path="commands" element={withAdmin(<CommandsPage />)} />
               <Route path="events" element={withSuspense(<EventsPage />)} />
-              <Route path="profiles" element={withSuspense(<ProfilesPage />)} />
-              <Route path="brokers" element={withSuspense(<BrokersPage />)} />
+              <Route path="profiles" element={withAdmin(<ProfilesPage />)} />
+              <Route path="brokers" element={withAdmin(<BrokersPage />)} />
               <Route path="history" element={withSuspense(<HistoryPage />)} />
-              <Route path="diagnostics" element={withSuspense(<DiagnosticsPage />)} />
-              <Route path="audit" element={withSuspense(<AuditPage />)} />
+              <Route path="diagnostics" element={withAdmin(<DiagnosticsPage />)} />
+              <Route path="audit" element={withAdmin(<AuditPage />)} />
             </Route>
 
             {/* Fallback general */}
