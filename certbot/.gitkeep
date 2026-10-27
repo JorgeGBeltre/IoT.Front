@@ -1,0 +1,2 @@
+# Webroot del reto HTTP-01 de ACME/Let's Encrypt (ver ../TLS.md).
+# certbot --webroot escribe aquí .well-known/acme-challenge/<token>.

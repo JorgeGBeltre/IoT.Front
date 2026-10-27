@@ -1,0 +1,27 @@
+# ==============================================================================
+# Overlay de PRODUCCIÓN para TLS/HTTPS. Se aplica SOBRE el compose base:
+#
+#   FRONTEND_PORT=80 docker compose -f docker-compose.yml -f docker-compose.tls.yml up -d
+#
+# Requisitos:
+#   - Certificados en ./certs (fullchain.pem, privkey.pem). Ver TLS.md.
+#   - FRONTEND_PORT=80 para publicar el puerto 80 (redirección a HTTPS + reto ACME)
+#     ADEMÁS del 443. (El base mapea ${FRONTEND_PORT:-3000}:80; en prod ponlo a 80.)
+#
+# Opt-in: NO toca la config base (HTTP:80) ni el despliegue de desarrollo.
+# ==============================================================================
+services:
+  iot-frontend:
+    # !override REEMPLAZA la lista de puertos del base (no la concatena): así se publica
+    # exactamente el 80 (redirección a HTTPS + reto ACME) y el 443 (app), sin depender de
+    # FRONTEND_PORT ni dejar el 3000 colgando. (Requiere Docker Compose >= 2.24.)
+    ports: !override
+      - "${HTTP_PORT:-80}:80"
+      - "${HTTPS_PORT:-443}:443"
+    volumes:
+      # Config TLS: reemplaza la config baked en la imagen por la de HTTPS.
+      - ./nginx.tls.conf:/etc/nginx/conf.d/default.conf:ro
+      # Certificados TLS (sólo lectura). NO se commitean (ver .gitignore).
+      - ${TLS_CERTS_DIR:-./certs}:/etc/nginx/certs:ro
+      # Webroot para el reto HTTP-01 de ACME/Let's Encrypt (certbot --webroot).
+      - ${ACME_WEBROOT:-./certbot}:/var/www/certbot:ro

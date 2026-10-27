@@ -23,3 +23,10 @@ pnpm-debug.log*
 .vscode/
 .idea/
 .DS_Store
+
+## Certificados TLS (NO commitear claves/certificados reales; ver TLS.md)
+certs/*.pem
+certs/*.key
+certs/*.crt
+certbot/.well-known/
+letsencrypt/
