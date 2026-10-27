@@ -22,7 +22,8 @@ import {
   Save,
   RotateCcw,
   Building2,
-  Check
+  Check,
+  Tags
 } from 'lucide-react';
 import { apiClient } from '../../shared/api/client';
 import { api } from '../../services/api';
@@ -45,6 +46,7 @@ import {
   cn
 } from '../../shared/ui';
 import { DeviceOtaPanel } from '../../components/DeviceOtaPanel';
+import { DeviceAttributesPanel } from '../../components/DeviceAttributesPanel';
 import type { Customer } from '../../types';
 
 interface DeviceDetail {
@@ -79,7 +81,7 @@ interface HistoricalPosition {
   satellites?: number | null;
 }
 
-type TabType = 'overview' | 'telemetry' | 'connection' | 'events' | 'settings' | 'security' | 'firmware';
+type TabType = 'overview' | 'telemetry' | 'connection' | 'events' | 'attributes' | 'settings' | 'security' | 'firmware';
 type LoadState = 'loading' | 'notfound' | 'error' | 'ready';
 
 /**
@@ -279,6 +281,7 @@ export const DeviceDetailPage: React.FC = () => {
     { id: 'telemetry', label: 'Telemetry', icon: Activity },
     { id: 'connection', label: 'Connection', icon: Radio },
     { id: 'events', label: 'Events & Commands', icon: Bell },
+    { id: 'attributes', label: 'Atributos', icon: Tags },
     { id: 'settings', label: 'Settings', icon: Sliders },
     { id: 'security', label: 'Security', icon: Shield },
     { id: 'firmware', label: 'Firmware & OTA', icon: HardDriveDownload }
@@ -624,6 +627,11 @@ export const DeviceDetailPage: React.FC = () => {
             description="Los eventos y comandos de este dispositivo aparecerán aquí."
           />
         </Panel>
+      )}
+
+      {/* TAB: ATRIBUTOS */}
+      {activeTab === 'attributes' && (
+        <DeviceAttributesPanel deviceId={device.id} canEdit={isAdmin} />
       )}
 
       {/* TAB 5: SETTINGS */}

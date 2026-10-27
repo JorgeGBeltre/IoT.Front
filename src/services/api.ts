@@ -3,6 +3,8 @@ import {
   CreateUserResponse,
   Customer,
   Device,
+  DeviceAttributes,
+  EditableAttributeScope,
   GatewayEndpoints,
   HistoricalPosition,
   HistoricalTelemetry,
@@ -354,6 +356,56 @@ export const api = {
     } catch (err: any) {
       const serverMsg = err.response?.data?.error || err.response?.data?.message || err.message;
       throw new Error(serverMsg || 'No se pudo crear el usuario');
+    }
+  },
+
+  /**
+   * Atributos del dispositivo agrupados por ámbito (GET /devices/{id}/attributes, P1b).
+   * Devuelve los tres grupos (client/server/shared) que la UI traduce a lenguaje de negocio.
+   * Re-lanza con el mensaje de negocio del backend si falla.
+   */
+  async getDeviceAttributes(deviceId: string): Promise<DeviceAttributes> {
+    try {
+      const { data } = await apiClient.get<DeviceAttributes>(`/devices/${deviceId}/attributes`);
+      return data;
+    } catch (err: any) {
+      const serverMsg = err.response?.data?.error || err.response?.data?.message || err.message;
+      throw new Error(serverMsg || 'No se pudieron cargar los atributos del dispositivo');
+    }
+  },
+
+  /**
+   * Fija (upsert) uno o más atributos de un ámbito editable (PUT /devices/{id}/attributes/{scope}).
+   * Sólo `server` y `shared` son editables; el backend rechaza `client` con 400. El cuerpo es un
+   * mapa clave→valor. Devuelve 204 sin cuerpo. Re-lanza el mensaje de negocio del backend.
+   */
+  async setDeviceAttributes(
+    deviceId: string,
+    scope: EditableAttributeScope,
+    attributes: Record<string, string>
+  ): Promise<void> {
+    try {
+      await apiClient.put(`/devices/${deviceId}/attributes/${scope}`, attributes);
+    } catch (err: any) {
+      const serverMsg = err.response?.data?.error || err.response?.data?.message || err.message;
+      throw new Error(serverMsg || 'No se pudo guardar el atributo');
+    }
+  },
+
+  /**
+   * Elimina un atributo fijado por el operador (DELETE /devices/{id}/attributes/{scope}/{key}).
+   * Sólo aplica a `server`/`shared`. Re-lanza el mensaje de negocio del backend.
+   */
+  async deleteDeviceAttribute(
+    deviceId: string,
+    scope: EditableAttributeScope,
+    key: string
+  ): Promise<void> {
+    try {
+      await apiClient.delete(`/devices/${deviceId}/attributes/${scope}/${encodeURIComponent(key)}`);
+    } catch (err: any) {
+      const serverMsg = err.response?.data?.error || err.response?.data?.message || err.message;
+      throw new Error(serverMsg || 'No se pudo eliminar el atributo');
     }
   },
 

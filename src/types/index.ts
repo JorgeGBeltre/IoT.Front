@@ -116,6 +116,36 @@ export interface Customer {
   isActive: boolean;
 }
 
+/**
+ * Un atributo de dispositivo (clave/valor) con la marca del último cambio (P1b).
+ * `value` es siempre texto libre tal como lo guarda el backend; `lastUpdatedAt` es
+ * ISO-8601 y sirve para mostrar la frescura del dato.
+ */
+export interface DeviceAttributeItem {
+  key: string;
+  value: string;
+  lastUpdatedAt: string;
+}
+
+/**
+ * Atributos de un dispositivo agrupados por ámbito (GET /devices/{id}/attributes).
+ * En la UI los ámbitos se traducen a lenguaje de negocio y NUNCA se exponen como
+ * jerga técnica:
+ *  - `client`: lo reporta el equipo (sólo lectura para el operador).
+ *  - `server`: metadato de negocio que fija el operador (editable).
+ *  - `shared`: configuración/estado deseado que fija el operador (editable). El ENVÍO
+ *    al equipo todavía NO está disponible; en P1b el valor sólo se almacena.
+ */
+export interface DeviceAttributes {
+  deviceId: string;
+  client: DeviceAttributeItem[];
+  shared: DeviceAttributeItem[];
+  server: DeviceAttributeItem[];
+}
+
+/** Ámbitos editables por el operador (el equipo es quien reporta `client`). */
+export type EditableAttributeScope = 'server' | 'shared';
+
 export interface HistoricalPosition {
   recordedAt: string;
   latitude: number;
