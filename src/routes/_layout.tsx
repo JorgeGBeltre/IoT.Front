@@ -37,6 +37,7 @@ import { useAuthStore } from '../shared/store/authStore';
 import { useUiStore } from '../shared/store/uiStore';
 import { useRealtimeStore } from '../shared/store/realtimeStore';
 import { useDeviceStore } from '../shared/store/deviceStore';
+import { isAdminRole } from '../shared/auth/roles';
 import { api } from '../services/api';
 import { signalRService } from '../services/signalr';
 import { TelemetryDrawer } from '../components/TelemetryDrawer';
@@ -50,20 +51,22 @@ import { Breadcrumbs, BreadcrumbItem, cn } from '../shared/ui';
 /* ========================================================================== */
 /* 14 MÓDULOS DEL MENÚ PRINCIPAL (UI.md §4)                                   */
 /* ========================================================================== */
-const navItems = [
+// adminOnly: módulos de administración/operación que se ocultan a los no-admins.
+// Es gating de UX; la autorización real de cada ruta y operación la aplica el backend.
+const navItems: Array<{ to: string; label: string; icon: React.ComponentType<{ className?: string }>; adminOnly?: boolean }> = [
   { to: '/dashboard', label: 'Overview', icon: LayoutDashboard },
   { to: '/devices', label: 'Devices', icon: Cpu },
   { to: '/monitoring', label: 'Live Monitoring', icon: Activity },
   { to: '/fleet', label: 'GPS & Fleet', icon: Navigation },
   { to: '/maps', label: 'Maps', icon: Map },
-  { to: '/automations', label: 'Automations', icon: Workflow },
+  { to: '/automations', label: 'Automations', icon: Workflow, adminOnly: true },
   { to: '/alerts', label: 'Alerts & Events', icon: Bell },
   { to: '/telemetry', label: 'Telemetry', icon: LineChart },
-  { to: '/groups', label: 'Device Groups', icon: FolderTree },
-  { to: '/integrations', label: 'Connections', icon: Network },
-  { to: '/firmware', label: 'Firmware & OTA', icon: HardDriveDownload },
+  { to: '/groups', label: 'Device Groups', icon: FolderTree, adminOnly: true },
+  { to: '/integrations', label: 'Connections', icon: Network, adminOnly: true },
+  { to: '/firmware', label: 'Firmware & OTA', icon: HardDriveDownload, adminOnly: true },
   { to: '/reports', label: 'Reports', icon: FileSpreadsheet },
-  { to: '/users', label: 'Users & Access', icon: Users },
+  { to: '/users', label: 'Users & Access', icon: Users, adminOnly: true },
   { to: '/settings', label: 'Settings', icon: Settings }
 ];
 
@@ -89,6 +92,9 @@ export const RootLayout: React.FC = () => {
   const { isConnected, alerts } = useRealtimeStore();
   const unreadAlertsCount = alerts.filter((a) => !a.read).length;
   const { devices, setDevices, selectDevice, selectedDeviceId } = useDeviceStore();
+
+  const isAdmin = isAdminRole(user?.role);
+  const visibleNavItems = navItems.filter((i) => isAdmin || !i.adminOnly);
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [tenantDropdownOpen, setTenantDropdownOpen] = useState(false);
@@ -206,7 +212,7 @@ export const RootLayout: React.FC = () => {
         {/* 14 Main Navigation Links */}
         <nav className="flex-1 overflow-y-auto px-2 py-3">
           <ul className="space-y-0.5">
-            {navItems.map((item) => {
+            {visibleNavItems.map((item) => {
               const Icon = item.icon;
               return (
                 <li key={item.to}>
@@ -274,7 +280,7 @@ export const RootLayout: React.FC = () => {
             </div>
             <nav className="flex-1 overflow-y-auto px-3 py-4">
               <ul className="space-y-1">
-                {navItems.map((item) => {
+                {visibleNavItems.map((item) => {
                   const Icon = item.icon;
                   return (
                     <li key={item.to}>
@@ -462,36 +468,40 @@ export const RootLayout: React.FC = () => {
                     <Settings className="h-3.5 w-3.5" />
                     <span>Configuración</span>
                   </button>
-                  <button
-                    onClick={() => {
-                      setUserMenuOpen(false);
-                      navigate('/commands');
-                    }}
-                    className="flex w-full items-center gap-2 rounded-md px-3 py-1.5 text-xs text-[var(--iot-ink-secondary)] hover:bg-[var(--iot-surface-2)]"
-                  >
-                    <Terminal className="h-3.5 w-3.5 text-[var(--iot-primary)]" />
-                    <span>Consola de Comandos</span>
-                  </button>
-                  <button
-                    onClick={() => {
-                      setUserMenuOpen(false);
-                      navigate('/diagnostics');
-                    }}
-                    className="flex w-full items-center gap-2 rounded-md px-3 py-1.5 text-xs text-[var(--iot-ink-secondary)] hover:bg-[var(--iot-surface-2)]"
-                  >
-                    <Radio className="h-3.5 w-3.5 text-[var(--iot-success)]" />
-                    <span>Diagnóstico de Salud</span>
-                  </button>
-                  <button
-                    onClick={() => {
-                      setUserMenuOpen(false);
-                      navigate('/audit');
-                    }}
-                    className="flex w-full items-center gap-2 rounded-md px-3 py-1.5 text-xs text-[var(--iot-ink-secondary)] hover:bg-[var(--iot-surface-2)]"
-                  >
-                    <ShieldCheck className="h-3.5 w-3.5 text-[var(--iot-primary)]" />
-                    <span>Registro de Auditoría</span>
-                  </button>
+                  {isAdmin && (
+                    <>
+                      <button
+                        onClick={() => {
+                          setUserMenuOpen(false);
+                          navigate('/commands');
+                        }}
+                        className="flex w-full items-center gap-2 rounded-md px-3 py-1.5 text-xs text-[var(--iot-ink-secondary)] hover:bg-[var(--iot-surface-2)]"
+                      >
+                        <Terminal className="h-3.5 w-3.5 text-[var(--iot-primary)]" />
+                        <span>Consola de Comandos</span>
+                      </button>
+                      <button
+                        onClick={() => {
+                          setUserMenuOpen(false);
+                          navigate('/diagnostics');
+                        }}
+                        className="flex w-full items-center gap-2 rounded-md px-3 py-1.5 text-xs text-[var(--iot-ink-secondary)] hover:bg-[var(--iot-surface-2)]"
+                      >
+                        <Radio className="h-3.5 w-3.5 text-[var(--iot-success)]" />
+                        <span>Diagnóstico de Salud</span>
+                      </button>
+                      <button
+                        onClick={() => {
+                          setUserMenuOpen(false);
+                          navigate('/audit');
+                        }}
+                        className="flex w-full items-center gap-2 rounded-md px-3 py-1.5 text-xs text-[var(--iot-ink-secondary)] hover:bg-[var(--iot-surface-2)]"
+                      >
+                        <ShieldCheck className="h-3.5 w-3.5 text-[var(--iot-primary)]" />
+                        <span>Registro de Auditoría</span>
+                      </button>
+                    </>
+                  )}
                   <div className="my-1 border-t border-[var(--iot-surface-border)]" />
                   <button
                     onClick={handleLogout}
