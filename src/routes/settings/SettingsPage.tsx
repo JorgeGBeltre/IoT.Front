@@ -451,7 +451,7 @@ export const SettingsPage: React.FC = () => {
               </div>
 
               <div className="pt-2 border-t border-[var(--iot-surface-border)]">
-                <Badge tone="accent">Plan Enterprise IoT Multi-Protocol</Badge>
+                <Badge tone="accent">Plan Enterprise Telemetría & Flotas</Badge>
               </div>
             </div>
           </Panel>
@@ -464,7 +464,7 @@ export const SettingsPage: React.FC = () => {
           <div className="space-y-4 max-w-xl">
             <div>
               <label className="text-xs font-medium text-[var(--iot-ink-secondary)]">
-                Intervalo Esperado de Keep-Alive / Heartbeat (Segundos)
+                Intervalo Máximo entre Reportes de Actividad (Segundos)
               </label>
               <TextInput
                 type="number"
@@ -483,7 +483,7 @@ export const SettingsPage: React.FC = () => {
                 onChange={(e) => setOfflineGracePeriod(Number(e.target.value))}
               />
               <span className="text-[10px] text-[var(--iot-ink-tertiary)]">
-                Si un dispositivo no envía paquetes durante este tiempo, el sistema conmuta su estado a Offline y genera un evento.
+                Si un dispositivo no envía señales de actividad durante este tiempo, el sistema conmuta su estado a Desconectado y genera un evento.
               </span>
             </div>
 

@@ -262,7 +262,7 @@ export const api = {
    */
   async getProtocolProfiles(): Promise<ProtocolProfile[]> {
     const res = await this.request(`${API_BASE}/profiles`, { headers: this.getHeaders() });
-    if (!res.ok) throw new Error("No se pudo obtener el catálogo de protocolos");
+    if (!res.ok) throw new Error("No se pudo obtener el catálogo de dispositivos compatibles");
     return await res.json();
   },
 
@@ -272,7 +272,7 @@ export const api = {
    */
   async getGatewayEndpoints(): Promise<GatewayEndpoints> {
     const res = await this.request(`${API_BASE}/gateways`, { headers: this.getHeaders() });
-    if (!res.ok) throw new Error("No se pudieron obtener los puntos de conexión del gateway");
+    if (!res.ok) throw new Error("No se pudieron obtener los canales de conexión de la plataforma");
     return await res.json();
   },
 

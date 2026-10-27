@@ -76,7 +76,7 @@ export const BrokersPage: React.FC = () => {
       setBrokers(res.data ?? []);
       setListState('ready');
     } catch (e) {
-      setError((e as Error).message || 'No se pudieron cargar los brokers.');
+      setError((e as Error).message || 'No se pudieron cargar las pasarelas de conexión.');
       setListState('error');
     }
   };
@@ -126,19 +126,19 @@ export const BrokersPage: React.FC = () => {
       closeEditor();
     } catch (err) {
       const resp = (err as { response?: { data?: { error?: string } } }).response?.data?.error;
-      setFormError(resp ?? (err as Error).message ?? 'No se pudo guardar el broker.');
+      setFormError(resp ?? (err as Error).message ?? 'No se pudo guardar la pasarela de conexión.');
     } finally {
       setSaving(false);
     }
   };
 
   const removeBroker = async (b: MqttBrokerDto) => {
-    if (!confirm(`¿Eliminar el broker "${b.name}"? Esta acción no se puede deshacer.`)) return;
+    if (!confirm(`¿Eliminar la pasarela de conexión "${b.name}"? Esta acción no se puede deshacer.`)) return;
     try {
       await apiClient.delete(`/brokers/${b.id}`);
       load();
     } catch (err) {
-      alert((err as Error).message || 'No se pudo eliminar el broker.');
+      alert((err as Error).message || 'No se pudo eliminar la pasarela de conexión.');
     }
   };
 

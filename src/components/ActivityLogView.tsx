@@ -30,7 +30,7 @@ export const ActivityLogView: React.FC<ActivityLogViewProps> = ({ logs }) => {
   return (
     <Panel
       title="Registro de Actividad & Auditoría"
-      subtitle="Historial de eventos de hardware, comandos MQTT despachados y conexiones de nodos en tiempo real."
+      subtitle="Historial de eventos operativos, comandos remotos despachados y actividad de dispositivos en tiempo real."
       actions={
         <div className="inline-flex rounded-md border border-[var(--iot-surface-border)] bg-[var(--iot-surface-2)] p-0.5">
           {[
