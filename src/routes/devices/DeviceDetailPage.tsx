@@ -498,7 +498,7 @@ export const DeviceDetailPage: React.FC = () => {
                         <option value="">Selecciona un cliente…</option>
                         {customers.map((c) => (
                           <option key={c.id} value={c.id} disabled={!c.isActive}>
-                            {' '.repeat(c.level * 2)}
+                            {'\u00A0\u00A0'.repeat(c.level)}
                             {c.name}
                             {c.isActive ? '' : ' (inactivo)'}
                           </option>

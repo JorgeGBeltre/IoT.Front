@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Users,
   RefreshCw,
@@ -7,15 +7,16 @@ import {
   UserCheck,
   UserX,
   UserPlus,
-  Shield,
   Check,
   X,
+  Mail,
+  Building2,
+  Copy,
   KeyRound,
-  ShieldAlert,
-  Sliders,
-  Mail
+  ShieldCheck,
+  Info
 } from 'lucide-react';
-import { apiClient } from '../../shared/api/client';
+import { api } from '../../services/api';
 import {
   Badge,
   Button,
@@ -30,57 +31,113 @@ import {
   type Column,
   cn
 } from '../../shared/ui';
-
-interface UserListItemDto {
-  id: string;
-  username: string;
-  email: string;
-  fullName: string;
-  roleName: string;
-  isActive: boolean;
-  mustChangePassword: boolean;
-  failedLoginAttempts: number;
-  lockoutEndUtc?: string | null;
-  createdAt: string;
-}
+import type { Customer, CreateUserResponse, TenantUser } from '../../types';
 
 type LoadState = 'loading' | 'error' | 'ready';
 
-// Roles y Permisos Granulares (UI.md §5 L2)
+/**
+ * Accesibilidad mínima para los modales hechos a mano de esta página (no existe un
+ * <Modal>/<Dialog> reutilizable en shared/ui). Al abrir: guarda el disparador y mueve
+ * el foco al diálogo (campo indicado por `initialFocusId`, o el primer foco disponible).
+ * Mientras está abierto: Tab/Shift+Tab ciclan dentro del diálogo (trampa de foco) y, si
+ * se pasa `onEscape`, la tecla Escape ejecuta un cierre deliberado. Al cerrar: restaura
+ * el foco al elemento disparador.
+ */
+function useModalFocus(
+  active: boolean,
+  options?: { initialFocusId?: string; onEscape?: () => void }
+) {
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const triggerRef = useRef<HTMLElement | null>(null);
+  const escRef = useRef<(() => void) | undefined>(undefined);
+  escRef.current = options?.onEscape;
+  const initialFocusId = options?.initialFocusId;
+
+  useEffect(() => {
+    if (!active) return;
+    const container = containerRef.current;
+    triggerRef.current = (document.activeElement as HTMLElement | null) ?? null;
+
+    const getFocusable = () =>
+      Array.from(
+        container?.querySelectorAll<HTMLElement>(
+          'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])'
+        ) ?? []
+      ).filter((el) => el.offsetParent !== null || el === document.activeElement);
+
+    const initial =
+      (initialFocusId ? container?.querySelector<HTMLElement>(`#${initialFocusId}`) : null) ||
+      getFocusable()[0] ||
+      container;
+    initial?.focus();
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        if (escRef.current) {
+          e.preventDefault();
+          escRef.current();
+        }
+        return;
+      }
+      if (e.key !== 'Tab') return;
+      const items = getFocusable();
+      if (items.length === 0) {
+        e.preventDefault();
+        container?.focus();
+        return;
+      }
+      const first = items[0];
+      const last = items[items.length - 1];
+      const activeEl = document.activeElement as HTMLElement | null;
+      const inside = !!container && !!activeEl && container.contains(activeEl);
+      if (e.shiftKey) {
+        if (!inside || activeEl === first) {
+          e.preventDefault();
+          last.focus();
+        }
+      } else if (!inside || activeEl === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
+
+    document.addEventListener('keydown', onKeyDown, true);
+    return () => {
+      document.removeEventListener('keydown', onKeyDown, true);
+      triggerRef.current?.focus?.();
+    };
+  }, [active, initialFocusId]);
+
+  return containerRef;
+}
+
+// Roles ASIGNABLES exactamente como los acepta el backend (UserRoles.Assignable: Admin/Operator/
+// Viewer). La etiqueta es el concepto de negocio; el `value` es el nombre canónico que viaja al API.
+// No se ofrece ningún rol fuera de este conjunto: el backend rechazaría cualquier otro.
+const ASSIGNABLE_ROLES = [
+  { value: 'Admin', label: 'Administrador', desc: 'Gestiona su organización: usuarios, dispositivos y políticas.' },
+  { value: 'Operator', label: 'Operador', desc: 'Opera la flota: control y comandos a dispositivos.' },
+  { value: 'Viewer', label: 'Lector', desc: 'Acceso de solo lectura para consulta y auditoría.' }
+] as const;
+
+// Matriz informativa de roles de la plataforma (UI.md §5). Describe capacidades conceptuales; el
+// alta en runtime usa el conjunto cerrado ASSIGNABLE_ROLES de arriba.
 const SYSTEM_ROLES = [
   {
-    role: 'Platform Super Admin',
-    desc: 'Acceso total y configuración global del sistema',
-    badge: 'danger' as const,
-    perms: ['devices.*', 'telemetry.*', 'gps.*', 'automations.*', 'integrations.*', 'users.*', 'settings.*']
-  },
-  {
-    role: 'Organization Admin',
-    desc: 'Administrador de tenant, usuarios y políticas',
+    role: 'Administrador',
+    desc: 'Administra su organización: usuarios, dispositivos y políticas de acceso',
     badge: 'accent' as const,
-    perms: ['devices.*', 'telemetry.*', 'gps.*', 'automations.*', 'integrations.read', 'users.*', 'settings.manage']
+    perms: ['devices.*', 'telemetry.*', 'gps.*', 'automations.*', 'users.*', 'settings.manage']
   },
   {
-    role: 'IoT Administrator',
-    desc: 'Gestión técnica de dispositivos, gateways y OTA',
-    badge: 'accent' as const,
-    perms: ['devices.*', 'telemetry.*', 'gps.read', 'automations.manage', 'integrations.manage', 'settings.read']
-  },
-  {
-    role: 'Fleet Operator',
-    desc: 'Supervisión de rastreo satelital y flotas',
+    role: 'Operador',
+    desc: 'Opera la flota: supervisión, control remoto y comandos a dispositivos',
     badge: 'neutral' as const,
-    perms: ['devices.read', 'telemetry.read', 'gps.*', 'alerts.read']
+    perms: ['devices.read', 'devices.command', 'telemetry.read', 'gps.*', 'alerts.read']
   },
   {
-    role: 'Device Operator',
-    desc: 'Operación y control remoto de actuadores/relés',
-    badge: 'neutral' as const,
-    perms: ['devices.read', 'devices.command', 'telemetry.read']
-  },
-  {
-    role: 'Viewer',
-    desc: 'Acceso de solo lectura para auditoría o visualización',
+    role: 'Lector',
+    desc: 'Acceso de solo lectura para consulta, reportes o auditoría',
     badge: 'neutral' as const,
     perms: ['devices.read', 'telemetry.read', 'gps.read', 'reports.read']
   }
@@ -89,23 +146,49 @@ const SYSTEM_ROLES = [
 export const UsersPage: React.FC = () => {
   const [activeTab, setActiveTab] = useState<'users' | 'roles'>('users');
   const [state, setState] = useState<LoadState>('loading');
-  const [users, setUsers] = useState<UserListItemDto[]>([]);
+  const [users, setUsers] = useState<TenantUser[]>([]);
   const [error, setError] = useState<string>('');
 
-  // Modal invitar usuario
+  // Árbol de clientes/organizaciones para el selector de nodo destino del alta.
+  const [customers, setCustomers] = useState<Customer[]>([]);
+
+  // Modal de alta de usuario (formulario)
   const [isInviteModalOpen, setIsInviteModalOpen] = useState(false);
+  const [inviteUsername, setInviteUsername] = useState('');
   const [inviteEmail, setInviteEmail] = useState('');
   const [inviteFullName, setInviteFullName] = useState('');
-  const [inviteRole, setInviteRole] = useState('Device Operator');
+  const [inviteRole, setInviteRole] = useState<string>('Viewer');
+  const [inviteCustomerId, setInviteCustomerId] = useState<string>(''); // '' = Mi organización (omitir)
   const [inviteLoading, setInviteLoading] = useState(false);
-  const [inviteSuccessMsg, setInviteSuccessMsg] = useState('');
+  const [inviteError, setInviteError] = useState<string>('');
+
+  // Aviso de UN SOLO USO con la contraseña temporal. Vive sólo en memoria mientras el aviso está
+  // abierto; al cerrarlo se pone a null y la contraseña se descarta del estado. NUNCA se persiste
+  // (ni localStorage, ni log, ni estado posterior).
+  const [createdUser, setCreatedUser] = useState<CreateUserResponse | null>(null);
+  const [copiedPwd, setCopiedPwd] = useState(false);
+
+  // Accesibilidad de los dos modales de esta página.
+  // Alta: foco inicial al primer campo; Escape cierra (no hay pérdida de datos).
+  const inviteDialogRef = useModalFocus(isInviteModalOpen, {
+    initialFocusId: 'invite-username',
+    onEscape: () => {
+      if (!inviteLoading) setIsInviteModalOpen(false);
+    }
+  });
+  // Aviso de un solo uso: foco al botón de confirmación. SIN Escape a propósito —
+  // la contraseña temporal sólo puede descartarse con el botón explícito, nunca por
+  // una pulsación accidental de teclado ni por clic en el fondo.
+  const createdDialogRef = useModalFocus(!!createdUser, {
+    initialFocusId: 'created-user-confirm'
+  });
 
   const load = async () => {
     setState('loading');
     setError('');
     try {
-      const res = await apiClient.get<UserListItemDto[]>('/users');
-      setUsers(res.data ?? []);
+      const list = await api.getUsers();
+      setUsers(list);
       setState('ready');
     } catch (e) {
       setError((e as Error).message || 'No se pudieron cargar los usuarios.');
@@ -117,29 +200,84 @@ export const UsersPage: React.FC = () => {
     load();
   }, []);
 
+  // El árbol de clientes alimenta el selector de nodo destino. Se carga aparte: si falla, el alta
+  // sigue siendo posible contra "Mi organización" (el backend usa el nodo del invitador).
+  useEffect(() => {
+    let mounted = true;
+    api
+      .getCustomers()
+      .then((list) => {
+        if (mounted) setCustomers(list);
+      })
+      .catch(() => {
+        if (mounted) setCustomers([]);
+      });
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  const resetInviteForm = () => {
+    setInviteUsername('');
+    setInviteEmail('');
+    setInviteFullName('');
+    setInviteRole('Viewer');
+    setInviteCustomerId('');
+    setInviteError('');
+  };
+
+  const openInviteModal = () => {
+    resetInviteForm();
+    setIsInviteModalOpen(true);
+  };
+
   const handleInviteSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setInviteLoading(true);
-    setInviteSuccessMsg('');
+    setInviteError('');
     try {
-      // Simular o invocar endpoint de invitación si está disponible
-      await new Promise((r) => setTimeout(r, 600));
-      setInviteSuccessMsg(`Invitación enviada exitosamente a ${inviteEmail}`);
-      setTimeout(() => {
-        setIsInviteModalOpen(false);
-        setInviteEmail('');
-        setInviteFullName('');
-        setInviteSuccessMsg('');
-        load();
-      }, 1200);
-    } catch (err: any) {
-      alert(err?.message || 'Error al enviar invitación');
+      const created = await api.createUser({
+        username: inviteUsername.trim(),
+        email: inviteEmail.trim(),
+        fullName: inviteFullName.trim(),
+        roleName: inviteRole,
+        // Omitir targetCustomerId cuando se elige "Mi organización": el backend asigna el usuario
+        // al nodo del propio invitador.
+        targetCustomerId: inviteCustomerId || undefined
+      });
+      // Cerrar el formulario y abrir el aviso de un solo uso con la contraseña temporal.
+      setIsInviteModalOpen(false);
+      resetInviteForm();
+      setCopiedPwd(false);
+      setCreatedUser(created);
+      // Refrescar la lista para que aparezca el usuario recién creado.
+      load();
+    } catch (err) {
+      // Mensaje de negocio del backend (username tomado, rol inválido, cliente fuera de alcance…).
+      setInviteError((err as Error).message || 'No se pudo crear el usuario.');
     } finally {
       setInviteLoading(false);
     }
   };
 
-  const columns: Column<UserListItemDto>[] = [
+  const copyTemporaryPassword = async () => {
+    if (!createdUser) return;
+    try {
+      await navigator.clipboard.writeText(createdUser.temporaryPassword);
+      setCopiedPwd(true);
+      setTimeout(() => setCopiedPwd(false), 1800);
+    } catch {
+      /* ignore */
+    }
+  };
+
+  // Cerrar el aviso DESCARTA la contraseña del estado (appsec: no se conserva tras cerrar).
+  const dismissCreatedUser = () => {
+    setCreatedUser(null);
+    setCopiedPwd(false);
+  };
+
+  const columns: Column<TenantUser>[] = [
     {
       key: 'name',
       header: 'Usuario',
@@ -156,6 +294,19 @@ export const UsersPage: React.FC = () => {
       key: 'username',
       header: 'Identificador',
       render: (u) => <code className="iot-mono text-xs text-[var(--iot-ink-primary)]">{u.username}</code>
+    },
+    {
+      key: 'customer',
+      header: 'Cliente',
+      render: (u) =>
+        u.customerName ? (
+          <span className="flex items-center gap-1.5 text-xs text-[var(--iot-ink-primary)]">
+            <Building2 className="h-3.5 w-3.5 text-[var(--iot-ink-tertiary)]" />
+            {u.customerName}
+          </span>
+        ) : (
+          <span className="text-xs text-[var(--iot-ink-tertiary)]">—</span>
+        )
     },
     {
       key: 'role',
@@ -245,13 +396,8 @@ export const UsersPage: React.FC = () => {
               </button>
             </div>
 
-            <Button
-              variant="primary"
-              size="sm"
-              icon={UserPlus}
-              onClick={() => setIsInviteModalOpen(true)}
-            >
-              Invitar Usuario
+            <Button variant="primary" size="sm" icon={UserPlus} onClick={openInviteModal}>
+              Dar de Alta Usuario
             </Button>
           </div>
         }
@@ -324,10 +470,10 @@ export const UsersPage: React.FC = () => {
               <EmptyState
                 icon={Users}
                 title="No hay usuarios registrados"
-                description="Invita nuevos miembros a tu organización para delegar responsabilidades."
+                description="Da de alta nuevos miembros de tu organización para delegar responsabilidades."
                 action={
-                  <Button variant="primary" icon={UserPlus} onClick={() => setIsInviteModalOpen(true)}>
-                    Invitar Primer Usuario
+                  <Button variant="primary" icon={UserPlus} onClick={openInviteModal}>
+                    Dar de Alta al Primer Usuario
                   </Button>
                 }
               />
@@ -335,15 +481,15 @@ export const UsersPage: React.FC = () => {
           )}
 
           {state === 'ready' && users.length > 0 && (
-            <Panel padded={false} title="Cuentas con Acceso al Tenant">
+            <Panel padded={false} title="Cuentas con Acceso a la Organización">
               <DataTable columns={columns} rows={users} rowKey={(u) => u.id} />
             </Panel>
           )}
         </>
       ) : (
-        /* Matriz de Roles y Permisos (UI.md §5 L2) */
+        /* Matriz de Roles y Permisos (UI.md §5) */
         <div className="space-y-4">
-          <Panel title="Roles del Sistema y Capacidades de Acceso">
+          <Panel title="Roles y Capacidades de Acceso">
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               {SYSTEM_ROLES.map((r) => (
                 <div
@@ -353,7 +499,7 @@ export const UsersPage: React.FC = () => {
                   <div>
                     <div className="flex items-center justify-between">
                       <h4 className="text-sm font-semibold text-[var(--iot-ink-primary)]">{r.role}</h4>
-                      <Badge tone={r.badge}>{r.role === 'Platform Super Admin' ? 'Root' : 'Tenant'}</Badge>
+                      <Badge tone={r.badge}>Organización</Badge>
                     </div>
                     <p className="mt-1 text-xs text-[var(--iot-ink-secondary)]">{r.desc}</p>
                   </div>
@@ -380,19 +526,35 @@ export const UsersPage: React.FC = () => {
         </div>
       )}
 
-      {/* Modal Invitar Usuario */}
+      {/* Modal: Alta de usuario (formulario real contra POST /api/v1/users) */}
       {isInviteModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="fixed inset-0 bg-black/40 backdrop-blur-sm" onClick={() => setIsInviteModalOpen(false)} />
-          <div className="relative w-full max-w-md rounded-2xl border border-[var(--iot-surface-border)] bg-[var(--iot-surface-1)] p-6 shadow-xl">
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="invite-user-title"
+        >
+          <div
+            className="fixed inset-0 bg-black/40 backdrop-blur-sm"
+            onClick={() => !inviteLoading && setIsInviteModalOpen(false)}
+          />
+          <div
+            ref={inviteDialogRef}
+            tabIndex={-1}
+            className="relative w-full max-w-md rounded-2xl border border-[var(--iot-surface-border)] bg-[var(--iot-surface-1)] p-6 shadow-xl focus:outline-none"
+          >
             <div className="flex items-center justify-between border-b border-[var(--iot-surface-border)] pb-3">
               <div className="flex items-center gap-2">
                 <UserPlus className="h-5 w-5 text-[var(--iot-primary)]" />
-                <h3 className="text-sm font-semibold text-[var(--iot-ink-primary)]">Invitar Nuevo Usuario</h3>
+                <h3 id="invite-user-title" className="text-sm font-semibold text-[var(--iot-ink-primary)]">
+                  Dar de Alta Usuario
+                </h3>
               </div>
               <button
                 onClick={() => setIsInviteModalOpen(false)}
-                className="text-[var(--iot-ink-tertiary)] hover:text-[var(--iot-ink-primary)]"
+                disabled={inviteLoading}
+                className="text-[var(--iot-ink-tertiary)] hover:text-[var(--iot-ink-primary)] disabled:opacity-50"
+                aria-label="Cerrar"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -400,8 +562,25 @@ export const UsersPage: React.FC = () => {
 
             <form onSubmit={handleInviteSubmit} className="mt-4 space-y-3.5">
               <div>
-                <label className="text-xs font-medium text-[var(--iot-ink-secondary)]">Nombre Completo</label>
+                <label htmlFor="invite-username" className="text-xs font-medium text-[var(--iot-ink-secondary)]">
+                  Nombre de Usuario
+                </label>
                 <TextInput
+                  id="invite-username"
+                  placeholder="Ej. cmendoza"
+                  value={inviteUsername}
+                  onChange={(e) => setInviteUsername(e.target.value)}
+                  autoComplete="off"
+                  required
+                />
+              </div>
+
+              <div>
+                <label htmlFor="invite-fullname" className="text-xs font-medium text-[var(--iot-ink-secondary)]">
+                  Nombre Completo
+                </label>
+                <TextInput
+                  id="invite-fullname"
                   placeholder="Ej. Carlos Mendoza"
                   value={inviteFullName}
                   onChange={(e) => setInviteFullName(e.target.value)}
@@ -410,8 +589,11 @@ export const UsersPage: React.FC = () => {
               </div>
 
               <div>
-                <label className="text-xs font-medium text-[var(--iot-ink-secondary)]">Correo Corporativo</label>
+                <label htmlFor="invite-email" className="text-xs font-medium text-[var(--iot-ink-secondary)]">
+                  Correo
+                </label>
                 <TextInput
+                  id="invite-email"
                   type="email"
                   placeholder="carlos@empresa.com"
                   icon={Mail}
@@ -422,23 +604,58 @@ export const UsersPage: React.FC = () => {
               </div>
 
               <div>
-                <label className="text-xs font-medium text-[var(--iot-ink-secondary)]">Rol en la Organización</label>
-                <select
+                <label htmlFor="invite-role" className="text-xs font-medium text-[var(--iot-ink-secondary)]">
+                  Rol
+                </label>
+                <SelectInput
+                  id="invite-role"
+                  className="w-full"
                   value={inviteRole}
                   onChange={(e) => setInviteRole(e.target.value)}
-                  className="h-9 w-full rounded-md border border-[var(--iot-surface-border)] bg-[var(--iot-surface-2)] px-3 text-xs text-[var(--iot-ink-primary)] focus:border-[var(--iot-primary)] focus:outline-none"
                 >
-                  <option value="Organization Admin">Organization Admin</option>
-                  <option value="IoT Administrator">IoT Administrator</option>
-                  <option value="Fleet Operator">Fleet Operator</option>
-                  <option value="Device Operator">Device Operator</option>
-                  <option value="Viewer">Viewer</option>
-                </select>
+                  {ASSIGNABLE_ROLES.map((r) => (
+                    <option key={r.value} value={r.value}>
+                      {r.label}
+                    </option>
+                  ))}
+                </SelectInput>
+                <p className="mt-1 text-[11px] text-[var(--iot-ink-tertiary)]">
+                  {ASSIGNABLE_ROLES.find((r) => r.value === inviteRole)?.desc}
+                </p>
               </div>
 
-              {inviteSuccessMsg && (
-                <div className="rounded-lg bg-[var(--iot-success-soft)] p-2.5 text-xs text-[var(--iot-success)]">
-                  {inviteSuccessMsg}
+              <div>
+                <label htmlFor="invite-customer" className="text-xs font-medium text-[var(--iot-ink-secondary)]">
+                  Cliente / Organización
+                </label>
+                <SelectInput
+                  id="invite-customer"
+                  icon={Building2}
+                  className="w-full"
+                  value={inviteCustomerId}
+                  onChange={(e) => setInviteCustomerId(e.target.value)}
+                >
+                  <option value="">Mi organización (por defecto)</option>
+                  {customers.map((c) => (
+                    <option key={c.id} value={c.id} disabled={!c.isActive}>
+                      {'\u00A0\u00A0'.repeat(c.level)}
+                      {c.name}
+                      {c.isActive ? '' : ' (inactivo)'}
+                    </option>
+                  ))}
+                </SelectInput>
+                <p className="mt-1 text-[11px] text-[var(--iot-ink-tertiary)]">
+                  El usuario pertenecerá a este cliente. Deja "Mi organización" para asignarlo a tu propio nivel.
+                </p>
+              </div>
+
+              {inviteError && (
+                <div
+                  className="flex items-start gap-2 rounded-lg border border-[color:var(--iot-danger)]/30 bg-[color:var(--iot-danger)]/10 p-2.5 text-xs text-[var(--iot-danger)]"
+                  role="alert"
+                >
+                  <AlertCircle className="mt-0.5 h-3.5 w-3.5 flex-shrink-0" />
+                  <span>{inviteError}</span>
                 </div>
               )}
 
@@ -451,11 +668,90 @@ export const UsersPage: React.FC = () => {
                 >
                   Cancelar
                 </Button>
-                <Button type="submit" variant="primary" loading={inviteLoading}>
-                  Enviar Enlace de Acceso
+                <Button type="submit" variant="primary" icon={UserPlus} loading={inviteLoading}>
+                  Crear Usuario
                 </Button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* Aviso de UN SOLO USO: contraseña temporal del usuario recién creado */}
+      {createdUser && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="created-user-title"
+        >
+          {/*
+            Footgun de un solo uso: el fondo NO cierra el aviso. La contraseña temporal
+            sólo puede descartarse con el botón explícito "Entendido, ya la guardé", para
+            evitar perderla de forma irrecuperable por un clic accidental en el backdrop.
+          */}
+          <div className="fixed inset-0 bg-black/50 backdrop-blur-sm" aria-hidden="true" />
+          <div
+            ref={createdDialogRef}
+            tabIndex={-1}
+            className="relative w-full max-w-md rounded-2xl border border-[var(--iot-surface-border)] bg-[var(--iot-surface-1)] p-6 shadow-xl focus:outline-none"
+          >
+            <div className="flex items-center gap-2 border-b border-[var(--iot-surface-border)] pb-3">
+              <ShieldCheck className="h-5 w-5 text-[var(--iot-success)]" />
+              <h3 id="created-user-title" className="text-sm font-semibold text-[var(--iot-ink-primary)]">
+                Usuario creado
+              </h3>
+            </div>
+
+            <div className="mt-4 space-y-3">
+              <div className="rounded-md border border-[var(--iot-surface-border)] bg-[var(--iot-surface-2)] p-3 text-xs">
+                <div className="flex items-center justify-between">
+                  <span className="text-[var(--iot-ink-secondary)]">Usuario</span>
+                  <code className="iot-mono text-[11px] text-[var(--iot-ink-primary)]">{createdUser.username}</code>
+                </div>
+                <div className="mt-1 flex items-center justify-between">
+                  <span className="text-[var(--iot-ink-secondary)]">Rol</span>
+                  <span className="text-[var(--iot-ink-primary)]">{createdUser.roleName}</span>
+                </div>
+              </div>
+
+              <div className="rounded-md border border-[color:var(--iot-warning)]/40 bg-[color:var(--iot-warning)]/10 p-3">
+                <div className="mb-1.5 flex items-center gap-2">
+                  <KeyRound className="h-3.5 w-3.5 text-[var(--iot-warning)]" />
+                  <span className="text-xs font-medium text-[var(--iot-ink-primary)]">
+                    Contraseña temporal (se muestra una sola vez)
+                  </span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <code className="iot-mono flex-1 select-all break-all rounded border border-[var(--iot-surface-border)] bg-[var(--iot-surface-1)] px-2.5 py-1.5 text-[13px] text-[var(--iot-ink-primary)]">
+                    {createdUser.temporaryPassword}
+                  </code>
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    icon={copiedPwd ? Check : Copy}
+                    onClick={copyTemporaryPassword}
+                    title="Copiar contraseña"
+                  >
+                    {copiedPwd ? 'Copiado' : 'Copiar'}
+                  </Button>
+                </div>
+              </div>
+
+              <div className="flex items-start gap-2 text-[11px] text-[var(--iot-ink-tertiary)]">
+                <Info className="mt-0.5 h-3.5 w-3.5 flex-shrink-0" />
+                <span>
+                  {createdUser.notice ||
+                    'Esta contraseña temporal se muestra una sola vez. Entrégala al usuario por un canal seguro; deberá cambiarla al iniciar sesión.'}
+                </span>
+              </div>
+            </div>
+
+            <div className="mt-6 flex items-center justify-end border-t border-[var(--iot-surface-border)] pt-4">
+              <Button id="created-user-confirm" variant="primary" onClick={dismissCreatedUser}>
+                Entendido, ya la guardé
+              </Button>
+            </div>
           </div>
         </div>
       )}

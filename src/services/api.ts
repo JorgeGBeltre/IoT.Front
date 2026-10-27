@@ -1,10 +1,13 @@
 import {
+  CreateUserRequest,
+  CreateUserResponse,
   Customer,
   Device,
   GatewayEndpoints,
   HistoricalPosition,
   HistoricalTelemetry,
   ProtocolProfile,
+  TenantUser,
   Tenant
 } from '../types';
 import { apiClient } from '../shared/api/client';
@@ -320,6 +323,37 @@ export const api = {
     } catch (err: any) {
       const serverMsg = err.response?.data?.error || err.response?.data?.message || err.message;
       throw new Error(serverMsg || 'No se pudo actualizar el cliente');
+    }
+  },
+
+  /**
+   * Listado de usuarios del tenant (GET /api/v1/users). El backend acota automáticamente al
+   * subárbol visible y añade `customerName` (E8.6b) para mostrar a qué cliente pertenece cada
+   * cuenta. Requiere rol admin. Re-lanza con el mensaje del servidor si falla.
+   */
+  async getUsers(): Promise<TenantUser[]> {
+    try {
+      const { data } = await apiClient.get<TenantUser[]>('/users');
+      return data ?? [];
+    } catch (err: any) {
+      const serverMsg = err.response?.data?.error || err.response?.data?.message || err.message;
+      throw new Error(serverMsg || 'No se pudieron cargar los usuarios');
+    }
+  },
+
+  /**
+   * Alta de usuario (POST /api/v1/users, E8.6a). Devuelve la contraseña TEMPORAL en claro UNA sola
+   * vez: el llamante debe mostrarla en un aviso de un solo uso y NO persistirla. Traduce los
+   * errores de negocio del backend (username tomado, rol inválido, cliente fuera de alcance) a un
+   * `Error` con el mensaje del servidor para que la UI lo muestre tal cual.
+   */
+  async createUser(body: CreateUserRequest): Promise<CreateUserResponse> {
+    try {
+      const { data } = await apiClient.post<CreateUserResponse>('/users', body);
+      return data;
+    } catch (err: any) {
+      const serverMsg = err.response?.data?.error || err.response?.data?.message || err.message;
+      throw new Error(serverMsg || 'No se pudo crear el usuario');
     }
   },
 

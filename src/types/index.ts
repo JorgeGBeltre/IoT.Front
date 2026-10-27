@@ -22,6 +22,56 @@ export interface UserProfile {
   tenantId?: string;
 }
 
+/**
+ * Usuario del listado de administración (GET /api/v1/users). `customerId`/`customerName`
+ * (E8.6b, aditivos) indican el cliente/organización al que pertenece la cuenta; pueden faltar
+ * para cuentas sin nodo asignado o cuyo nodo no esté en el árbol visible de la sesión.
+ */
+export interface TenantUser {
+  id: string;
+  username: string;
+  email: string;
+  fullName: string;
+  roleName: string;
+  isActive: boolean;
+  mustChangePassword: boolean;
+  failedLoginAttempts: number;
+  lockoutEndUtc?: string | null;
+  createdAt: string;
+  customerId?: string | null;
+  customerName?: string | null;
+}
+
+/**
+ * Alta de usuario (POST /api/v1/users, E8.6a). `targetCustomerId` opcional: si se omite, el
+ * backend asigna el usuario al nodo del propio invitador (o al raíz del tenant). El rol debe ser
+ * uno de los asignables que el backend acepta (Admin/Operator/Viewer).
+ */
+export interface CreateUserRequest {
+  username: string;
+  email: string;
+  fullName: string;
+  roleName: string;
+  targetCustomerId?: string;
+}
+
+/**
+ * Respuesta del alta: la contraseña TEMPORAL (`temporaryPassword`) viaja en claro UNA sola vez.
+ * No se persiste nunca en el cliente; sólo vive en memoria mientras se muestra el aviso de un
+ * solo uso y se descarta al cerrarlo.
+ */
+export interface CreateUserResponse {
+  id: string;
+  username: string;
+  email: string;
+  fullName: string;
+  roleName: string;
+  customerId: string;
+  mustChangePassword: boolean;
+  temporaryPassword: string;
+  notice: string;
+}
+
 export interface Device {
   id: string;
   tenantId: string;
