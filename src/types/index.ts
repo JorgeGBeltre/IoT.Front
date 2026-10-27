@@ -48,6 +48,24 @@ export interface Tenant {
   description: string;
 }
 
+/**
+ * Cliente / organización dentro de la jerarquía de la cuenta (GET /api/v1/customers).
+ * Es un concepto de NEGOCIO: un nombre comercial dentro del árbol de clientes. El
+ * backend acota automáticamente lo que cada usuario puede ver; el frontend sólo pinta
+ * nombres y nunca expone el detalle interno de cómo se almacena esa jerarquía.
+ */
+export interface Customer {
+  id: string;
+  /** Cliente padre dentro del árbol. Vacío/nulo cuando es el nodo superior visible. */
+  parentCustomerId?: string | null;
+  name: string;
+  /** Código corto opcional para identificar al cliente (p.ej. en reportes). */
+  code?: string | null;
+  /** Profundidad dentro del árbol (0 = nodo superior visible). Sólo para presentación. */
+  level: number;
+  isActive: boolean;
+}
+
 export interface HistoricalPosition {
   recordedAt: string;
   latitude: number;

@@ -20,10 +20,15 @@ import {
   Lock,
   Send,
   Save,
-  RotateCcw
+  RotateCcw,
+  Building2,
+  Check
 } from 'lucide-react';
 import { apiClient } from '../../shared/api/client';
+import { api } from '../../services/api';
 import { useUiStore } from '../../shared/store/uiStore';
+import { useAuthStore } from '../../shared/store/authStore';
+import { isAdminRole } from '../../shared/auth/roles';
 import { SonoffTactileControl } from '../../components/SonoffTactileControl';
 import { mapSwitchChannels } from '../../shared/mappers/switchChannelMapper';
 import {
@@ -35,10 +40,12 @@ import {
   Skeleton,
   StatusDot,
   TextInput,
+  SelectInput,
   Switch,
   cn
 } from '../../shared/ui';
 import { DeviceOtaPanel } from '../../components/DeviceOtaPanel';
+import type { Customer } from '../../types';
 
 interface DeviceDetail {
   id: string;
@@ -55,6 +62,12 @@ interface DeviceDetail {
   capabilities?: string[];
   latestMetrics?: Record<string, unknown>;
   firmwareVersion?: string | null;
+  /**
+   * Cliente de negocio al que pertenece el dispositivo. El DTO del backend puede no
+   * traerlos todavía; en ese caso la UI muestra un estado neutro ("Sin asignar").
+   */
+  customerId?: string | null;
+  customerName?: string | null;
 }
 
 interface HistoricalPosition {
@@ -76,12 +89,21 @@ export const DeviceDetailPage: React.FC = () => {
   const { id = '' } = useParams();
   const navigate = useNavigate();
   const { openTelemetryDrawer, setCredentialsModalOpen } = useUiStore();
+  const isAdmin = isAdminRole(useAuthStore((s) => s.user?.role));
 
   const [activeTab, setActiveTab] = useState<TabType>('overview');
   const [state, setState] = useState<LoadState>('loading');
   const [device, setDevice] = useState<DeviceDetail | null>(null);
   const [positions, setPositions] = useState<HistoricalPosition[]>([]);
   const [error, setError] = useState<string>('');
+
+  // Asignación de cliente (concepto de negocio). Sólo se expone a admins (gating de UX);
+  // la autorización real del endpoint la aplica el backend.
+  const [customers, setCustomers] = useState<Customer[]>([]);
+  const [selectedCustomerId, setSelectedCustomerId] = useState('');
+  const [assigning, setAssigning] = useState(false);
+  const [assignMsg, setAssignMsg] = useState('');
+  const [assignError, setAssignError] = useState('');
 
   // Settings tab form state
   const [editName, setEditName] = useState('');
@@ -149,6 +171,7 @@ export const DeviceDetailPage: React.FC = () => {
       ]);
       setDevice(deviceRes.data);
       setEditName(deviceRes.data.name);
+      setSelectedCustomerId(deviceRes.data.customerId ?? '');
       setPositions(posRes.data?.positions ?? []);
       setState('ready');
     } catch (e) {
@@ -165,6 +188,40 @@ export const DeviceDetailPage: React.FC = () => {
   useEffect(() => {
     load();
   }, [id]);
+
+  // El selector de asignación se alimenta del árbol de clientes (lista plana ya acotada
+  // por el backend). Sólo se carga para admins, que son quienes pueden reasignar.
+  useEffect(() => {
+    if (!isAdmin) return;
+    let mounted = true;
+    api
+      .getCustomers()
+      .then((list) => {
+        if (mounted) setCustomers(list);
+      })
+      .catch(() => {
+        if (mounted) setCustomers([]);
+      });
+    return () => {
+      mounted = false;
+    };
+  }, [isAdmin]);
+
+  const handleAssignCustomer = async () => {
+    if (!device || !selectedCustomerId) return;
+    setAssigning(true);
+    setAssignMsg('');
+    setAssignError('');
+    try {
+      await api.assignDeviceToCustomer(device.id, selectedCustomerId);
+      setAssignMsg('Cliente actualizado correctamente.');
+      await load();
+    } catch (e) {
+      setAssignError((e as Error).message || 'No se pudo asignar el cliente.');
+    } finally {
+      setAssigning(false);
+    }
+  };
 
   if (state === 'loading') {
     return (
@@ -402,6 +459,88 @@ export const DeviceDetailPage: React.FC = () => {
             )}
           </Panel>
           </div>
+
+          {/* Asignación de Cliente / Organización (concepto de negocio) */}
+          <Panel
+            title="Cliente"
+            subtitle="Organización a la que pertenece este dispositivo dentro de tu cuenta."
+          >
+            <div className="flex flex-col gap-4 text-xs">
+              <div className="flex items-center justify-between border-b border-[var(--iot-surface-border)] pb-3">
+                <span className="text-[var(--iot-ink-secondary)]">Cliente actual</span>
+                {device.customerName ? (
+                  <span className="inline-flex items-center gap-1.5 font-semibold text-[var(--iot-ink-primary)]">
+                    <Building2 className="h-3.5 w-3.5 text-[var(--iot-primary)]" />
+                    {device.customerName}
+                  </span>
+                ) : (
+                  <Badge tone="neutral">Sin asignar</Badge>
+                )}
+              </div>
+
+              {isAdmin ? (
+                customers.length > 0 ? (
+                  <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
+                    <div className="flex-1">
+                      <label className="mb-1 block font-medium text-[var(--iot-ink-secondary)]">
+                        Asignar a cliente
+                      </label>
+                      <SelectInput
+                        icon={Building2}
+                        className="w-full"
+                        value={selectedCustomerId}
+                        onChange={(e) => {
+                          setSelectedCustomerId(e.target.value);
+                          setAssignMsg('');
+                          setAssignError('');
+                        }}
+                      >
+                        <option value="">Selecciona un cliente…</option>
+                        {customers.map((c) => (
+                          <option key={c.id} value={c.id} disabled={!c.isActive}>
+                            {' '.repeat(c.level * 2)}
+                            {c.name}
+                            {c.isActive ? '' : ' (inactivo)'}
+                          </option>
+                        ))}
+                      </SelectInput>
+                    </div>
+                    <Button
+                      variant="primary"
+                      size="sm"
+                      icon={assigning ? undefined : Check}
+                      loading={assigning}
+                      disabled={!selectedCustomerId || selectedCustomerId === (device.customerId ?? '')}
+                      onClick={handleAssignCustomer}
+                    >
+                      {device.customerId ? 'Reasignar' : 'Asignar'}
+                    </Button>
+                  </div>
+                ) : (
+                  <p className="text-[var(--iot-ink-tertiary)]">
+                    Aún no hay clientes disponibles. Crea uno en la sección de Clientes para poder asignar este dispositivo.
+                  </p>
+                )
+              ) : (
+                <p className="text-[var(--iot-ink-tertiary)]">
+                  Sólo los administradores pueden cambiar la asignación de cliente.
+                </p>
+              )}
+
+              {assignMsg && (
+                <div className="flex items-center gap-2 rounded-lg border border-[var(--iot-success)]/30 bg-[var(--iot-success-soft)] p-2.5 text-[var(--iot-success)]">
+                  <CheckCircle2 className="h-4 w-4 shrink-0" />
+                  <span>{assignMsg}</span>
+                </div>
+              )}
+              {assignError && (
+                <div className="flex items-center gap-2 rounded-lg border border-[var(--iot-danger)]/30 bg-[var(--iot-danger-soft)] p-2.5 text-[var(--iot-danger)]">
+                  <AlertCircle className="h-4 w-4 shrink-0" />
+                  <span>{assignError}</span>
+                </div>
+              )}
+            </div>
+          </Panel>
         </div>
       )}
 

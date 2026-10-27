@@ -67,6 +67,7 @@ const navItems: Array<{ to: string; label: string; icon: React.ComponentType<{ c
   { to: '/firmware', label: 'Firmware & OTA', icon: HardDriveDownload, adminOnly: true },
   { to: '/reports', label: 'Reports', icon: FileSpreadsheet },
   { to: '/users', label: 'Users & Access', icon: Users, adminOnly: true },
+  { to: '/customers', label: 'Clientes', icon: Building2, adminOnly: true },
   { to: '/settings', label: 'Settings', icon: Settings }
 ];
 

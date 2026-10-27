@@ -1,4 +1,5 @@
 import {
+  Customer,
   Device,
   GatewayEndpoints,
   HistoricalPosition,
@@ -274,6 +275,62 @@ export const api = {
     const res = await this.request(`${API_BASE}/gateways`, { headers: this.getHeaders() });
     if (!res.ok) throw new Error("No se pudieron obtener los canales de conexión de la plataforma");
     return await res.json();
+  },
+
+  /**
+   * Árbol de clientes/organizaciones visible para el usuario. El backend devuelve la
+   * lista plana ya acotada a lo que el usuario puede administrar; el frontend reconstruye
+   * la jerarquía a partir de `parentCustomerId`/`level`. Requiere rol admin.
+   */
+  async getCustomers(): Promise<Customer[]> {
+    const { data } = await apiClient.get<Customer[]>('/customers');
+    return data ?? [];
+  },
+
+  async getCustomer(id: string): Promise<Customer> {
+    const { data } = await apiClient.get<Customer>(`/customers/${id}`);
+    return data;
+  },
+
+  /**
+   * Crea un cliente. Si `parentCustomerId` se omite, el backend lo cuelga del nodo del
+   * propio usuario. No envía más datos que los indicados: la jerarquía la resuelve el backend.
+   */
+  async createCustomer(body: {
+    parentCustomerId?: string;
+    name: string;
+    code?: string;
+  }): Promise<Customer> {
+    try {
+      const { data } = await apiClient.post<Customer>('/customers', body);
+      return data;
+    } catch (err: any) {
+      const serverMsg = err.response?.data?.error || err.response?.data?.message || err.message;
+      throw new Error(serverMsg || 'No se pudo crear el cliente');
+    }
+  },
+
+  async updateCustomer(
+    id: string,
+    body: { name?: string; isActive?: boolean }
+  ): Promise<Customer> {
+    try {
+      const { data } = await apiClient.put<Customer>(`/customers/${id}`, body);
+      return data;
+    } catch (err: any) {
+      const serverMsg = err.response?.data?.error || err.response?.data?.message || err.message;
+      throw new Error(serverMsg || 'No se pudo actualizar el cliente');
+    }
+  },
+
+  /** Asigna/reasigna un dispositivo a un cliente del árbol. Requiere rol admin. */
+  async assignDeviceToCustomer(deviceId: string, targetCustomerId: string): Promise<void> {
+    try {
+      await apiClient.post(`/devices/${deviceId}/customer`, { targetCustomerId });
+    } catch (err: any) {
+      const serverMsg = err.response?.data?.error || err.response?.data?.message || err.message;
+      throw new Error(serverMsg || 'No se pudo asignar el dispositivo al cliente');
+    }
   },
 
   logout() {

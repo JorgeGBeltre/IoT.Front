@@ -94,6 +94,9 @@ const ReportsPage = lazy(() =>
 const UsersPage = lazy(() =>
   import('./routes/users/UsersPage').then((m) => ({ default: m.UsersPage }))
 );
+const CustomersPage = lazy(() =>
+  import('./routes/customers/CustomersPage').then((m) => ({ default: m.CustomersPage }))
+);
 const SettingsPage = lazy(() =>
   import('./routes/settings/SettingsPage').then((m) => ({ default: m.SettingsPage }))
 );
@@ -190,6 +193,7 @@ export const App: React.FC = () => {
               <Route path="firmware" element={withAdmin(<FirmwarePage />)} />
               <Route path="reports" element={withSuspense(<ReportsPage />)} />
               <Route path="users" element={withAdmin(<UsersPage />)} />
+              <Route path="customers" element={withAdmin(<CustomersPage />)} />
               <Route path="settings" element={withSuspense(<SettingsPage />)} />
 
               {/* Vistas técnicas complementarias */}
