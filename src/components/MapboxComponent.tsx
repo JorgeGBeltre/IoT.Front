@@ -107,7 +107,7 @@ export const MapboxComponent: React.FC<MapboxComponentProps> = ({
           'line-cap': 'round',
         },
         paint: {
-          'line-color': '#00F2FE',
+          'line-color': '#3157D5',
           'line-width': 7,
           'line-opacity': 0.45,
           'line-blur': 3,

@@ -102,10 +102,35 @@ const INITIAL_ALERTS: AlertItem[] = [
 ];
 
 export const AlertsPage: React.FC = () => {
-  const [alerts, setAlerts] = useState<AlertItem[]>([]);
+  const realtimeAlerts = useRealtimeStore((s) => s.alerts);
+  const [alerts, setAlerts] = useState<AlertItem[]>(INITIAL_ALERTS);
   const [severityFilter, setSeverityFilter] = useState<'ALL' | 'critical' | 'warning' | 'info'>('ALL');
   const [statusFilter, setStatusFilter] = useState<'ALL' | 'new' | 'acknowledged' | 'in_progress' | 'resolved'>('ALL');
   const [searchQuery, setSearchQuery] = useState('');
+
+  // Sincronizar alertas en tiempo real provenientes de SignalR
+  React.useEffect(() => {
+    if (!realtimeAlerts || realtimeAlerts.length === 0) return;
+    setAlerts((prev) => {
+      const existingIds = new Set(prev.map((a) => a.id));
+      const newItems: AlertItem[] = [];
+      for (const r of realtimeAlerts) {
+        if (!existingIds.has(r.id)) {
+          newItems.push({
+            id: r.id,
+            deviceId: r.deviceId,
+            deviceName: r.deviceName || r.deviceId,
+            severity: r.severity || 'warning',
+            category: 'TELEMETRY',
+            message: r.message,
+            status: 'new',
+            timestamp: r.timestamp
+          });
+        }
+      }
+      return newItems.length > 0 ? [...newItems, ...prev] : prev;
+    });
+  }, [realtimeAlerts]);
 
   // Modal resolution state
   const [resolvingAlert, setResolvingAlert] = useState<AlertItem | null>(null);
@@ -148,6 +173,28 @@ export const AlertsPage: React.FC = () => {
       return true;
     });
   }, [alerts, searchQuery, severityFilter, statusFilter]);
+
+  const handleExportCsv = () => {
+    const headers = ['ID', 'Dispositivo', 'Severidad', 'Categoría', 'Mensaje', 'Estado', 'Timestamp', 'Resolución'];
+    const rows = filteredAlerts.map((a) => [
+      `"${a.id}"`,
+      `"${a.deviceName} (${a.deviceId})"`,
+      `"${a.severity}"`,
+      `"${a.category}"`,
+      `"${a.message.replace(/"/g, '""')}"`,
+      `"${a.status}"`,
+      `"${a.timestamp}"`,
+      `"${(a.resolutionNote || '').replace(/"/g, '""')}"`
+    ]);
+    const csvContent = 'data:text/csv;charset=utf-8,' + [headers.join(','), ...rows.map((e) => e.join(','))].join('\n');
+    const encodedUri = encodeURI(csvContent);
+    const link = document.createElement('a');
+    link.setAttribute('href', encodedUri);
+    link.setAttribute('download', `incidentes_alertas_${new Date().toISOString().slice(0, 10)}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
 
   // Statistics KPIs
   const criticalCount = alerts.filter((a) => a.severity === 'critical' && a.status !== 'resolved').length;
@@ -275,8 +322,14 @@ export const AlertsPage: React.FC = () => {
         icon={Bell}
         actions={
           <div className="flex items-center gap-2">
-            <Button variant="secondary" size="sm" icon={Download}>
-              Exportar Registro
+            <Button
+              variant="secondary"
+              size="sm"
+              icon={Download}
+              onClick={handleExportCsv}
+              disabled={filteredAlerts.length === 0}
+            >
+              Exportar Registro ({filteredAlerts.length})
             </Button>
           </div>
         }

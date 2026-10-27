@@ -139,7 +139,7 @@ export const SonoffSwitchCard: React.FC<SonoffSwitchCardProps> = ({
               className={cn(
                 'flex h-11 w-11 items-center justify-center rounded-xl transition-all',
                 isPowerActive
-                  ? 'bg-[#3157d5] text-white shadow-md shadow-[#3157d5]/25'
+                  ? 'bg-[var(--iot-primary)] text-white shadow-md shadow-[var(--iot-primary)]/25'
                   : 'bg-[var(--iot-surface-secondary)] text-[var(--iot-ink-tertiary)]'
               )}
             >
@@ -221,7 +221,7 @@ export const SonoffSwitchCard: React.FC<SonoffSwitchCardProps> = ({
                     className={cn(
                       'flex h-7 w-7 items-center justify-center rounded-lg text-xs font-bold transition-all',
                       ch.state
-                        ? 'bg-[#3157d5] text-white shadow-xs'
+                        ? 'bg-[var(--iot-primary)] text-white shadow-xs'
                         : 'bg-[var(--iot-surface-secondary)] text-[var(--iot-ink-tertiary)] hover:text-[var(--iot-ink-secondary)]'
                     )}
                     title={`${ch.name}: ${ch.state ? 'ON' : 'OFF'}`}

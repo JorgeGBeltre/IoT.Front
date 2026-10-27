@@ -109,7 +109,7 @@ const INITIAL_RULES: AutomationRule[] = [
 export const AutomationsPage: React.FC = () => {
   const { devices } = useDeviceStore();
 
-  const [rules, setRules] = useState<AutomationRule[]>([]);
+  const [rules, setRules] = useState<AutomationRule[]>(INITIAL_RULES);
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [testNotification, setTestNotification] = useState<string | null>(null);
 

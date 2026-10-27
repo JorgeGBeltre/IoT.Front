@@ -4,7 +4,6 @@ import { useRealtimeStore } from '../../shared/store/realtimeStore';
 import { useUiStore } from '../../shared/store/uiStore';
 import { useAuthStore } from '../../shared/store/authStore';
 import { FleetMap } from '../../components/FleetMap';
-import { ActuatorsDashboard } from '../../components/ActuatorsDashboard';
 import { SonoffSwitchCard } from '../../components/SonoffSwitchCard';
 import {
   LayoutDashboard,

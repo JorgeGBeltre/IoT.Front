@@ -71,7 +71,7 @@ export const SonoffTactileControl: React.FC<SonoffTactileControlProps> = ({
                   className={cn(
                     'transition-all duration-300',
                     layout.isMultiChannel ? 'w-10 h-10' : 'w-14 h-14',
-                    isOn ? 'fill-[#3157d5] dark:fill-[#38bdf8]' : 'fill-slate-400 dark:fill-slate-500'
+                    isOn ? 'fill-[var(--iot-primary)]' : 'fill-[var(--iot-ink-disabled)]'
                   )}
                 >
                   <path d="M7.5 1v7h1V1z" />
@@ -80,7 +80,7 @@ export const SonoffTactileControl: React.FC<SonoffTactileControlProps> = ({
 
                 {/* Pulsing ring when ON */}
                 {isOn && (
-                  <span className="absolute inset-0 rounded-[32px] ring-2 ring-[#3157d5]/40 animate-pulse pointer-events-none" />
+                  <span className="absolute inset-0 rounded-[32px] ring-2 ring-[var(--iot-primary)]/40 animate-pulse pointer-events-none" />
                 )}
               </button>
 
@@ -186,22 +186,22 @@ export const SonoffTactileControl: React.FC<SonoffTactileControlProps> = ({
       {/* Inline Styles for Sonoff Tactile Button (from index.html) */}
       <style>{`
         .sonoff-btn-on {
-          background: #cce0ff;
-          box-shadow: 0 8px 24px rgba(49, 87, 213, 0.35);
-          border: 2px solid rgba(49, 87, 213, 0.5);
+          background: var(--iot-primary-soft);
+          box-shadow: 0 8px 24px rgba(49, 87, 213, 0.25);
+          border: 2px solid var(--iot-primary);
         }
         :is(.dark, [data-theme="dark"]) .sonoff-btn-on {
-          background: #1e293b;
-          box-shadow: 0 0 25px rgba(56, 189, 248, 0.4);
-          border: 2px solid #38bdf8;
+          background: var(--iot-primary-soft);
+          box-shadow: 0 0 25px rgba(68, 109, 246, 0.35);
+          border: 2px solid var(--iot-primary);
         }
         .sonoff-btn-off {
-          background: #eef2f7;
-          border: 2px solid #cbd5e1;
+          background: var(--iot-surface-2);
+          border: 2px solid var(--iot-surface-border);
         }
         :is(.dark, [data-theme="dark"]) .sonoff-btn-off {
-          background: #182234;
-          border: 2px solid #334155;
+          background: var(--iot-surface-2);
+          border: 2px solid var(--iot-surface-border);
         }
         .sonoff-btn-container:hover {
           transform: translateY(-2px);

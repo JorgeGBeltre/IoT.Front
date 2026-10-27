@@ -116,7 +116,7 @@ export const MapComponent: React.FC<MapComponentProps> = ({
           <div class="marker-pulse"></div>
           <div class="marker-arrow" style="transform: rotate(${heading}deg);">
             <svg width="28" height="28" viewBox="0 0 24 24" fill="none">
-              <polygon points="12 2 19 21 12 17 5 21" fill="${isSelected ? '#3157d5' : '#00F2FE'}" stroke="#070B14" stroke-width="2"/>
+              <polygon points="12 2 19 21 12 17 5 21" fill="${isSelected ? '#3157d5' : '#475569'}" stroke="#ffffff" stroke-width="2"/>
             </svg>
           </div>
           <div class="marker-badge">${speed} km/h</div>
@@ -362,7 +362,7 @@ export const MapComponent: React.FC<MapComponentProps> = ({
           width: 24px;
           height: 24px;
           border-radius: 50%;
-          background: rgba(0, 242, 254, 0.3);
+          background: rgba(49, 87, 213, 0.35);
           animation: marker-glow 2s infinite ease-out;
         }
         @keyframes marker-glow {
@@ -373,7 +373,7 @@ export const MapComponent: React.FC<MapComponentProps> = ({
           position: absolute;
           bottom: -10px;
           background: rgba(23, 35, 61, 0.95);
-          border: 1px solid rgba(0, 242, 254, 0.4);
+          border: 1px solid rgba(49, 87, 213, 0.5);
           color: #F8FAFC;
           font-size: 10px;
           font-weight: 700;

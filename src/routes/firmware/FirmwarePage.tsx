@@ -347,65 +347,78 @@ export const FirmwarePage: React.FC = () => {
             </Button>
           </div>
 
-          {campaigns.length === 0 && (
-            <EmptyState
-              icon={HardDriveDownload}
-              title="Sin campañas OTA"
-              description="Las campañas de actualización que lances aparecerán aquí."
-            />
+          {campaigns.length === 0 ? (
+            <Panel>
+              <EmptyState
+                icon={HardDriveDownload}
+                title="Sin campañas OTA activas"
+                description="Las campañas de actualización que lances aparecerán aquí con seguimiento canario de progreso."
+                action={
+                  <Button
+                    variant="primary"
+                    size="sm"
+                    icon={Plus}
+                    onClick={() => setShowCampaignModal(true)}
+                  >
+                    Crear primera campaña
+                  </Button>
+                }
+              />
+            </Panel>
+          ) : (
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+              {campaigns.map((camp) => {
+                const progressPct = Math.round((camp.updatedDevices / camp.totalDevices) * 100);
+                return (
+                  <div
+                    key={camp.id}
+                    className="rounded-xl border border-[var(--iot-border)] bg-[var(--iot-surface)] p-4 shadow-xs"
+                  >
+                    <div className="flex items-start justify-between">
+                      <div>
+                        <h4 className="text-sm font-semibold text-[var(--iot-text-primary)]">
+                          {camp.name}
+                        </h4>
+                        <span className="block mt-0.5 iot-mono text-[11px] text-[var(--iot-text-secondary)]">
+                          Versión: <strong className="text-[var(--iot-primary)]">{camp.targetFirmwareVersion}</strong> · {camp.targetModel}
+                        </span>
+                      </div>
+                      <Badge tone={camp.status === 'Completed' ? 'success' : 'accent'}>
+                        {camp.status === 'Completed' ? 'Completado' : 'En Despliegue'}
+                      </Badge>
+                    </div>
+
+                    {/* Progress Bar */}
+                    <div className="mt-4 space-y-1.5">
+                      <div className="flex justify-between text-xs text-[var(--iot-text-secondary)]">
+                        <span>Etapa: <strong className="text-[var(--iot-text-primary)]">{camp.stage}</strong></span>
+                        <span className="iot-mono font-bold text-[var(--iot-primary)]">
+                          {camp.updatedDevices} / {camp.totalDevices} ({progressPct}%)
+                        </span>
+                      </div>
+                      <div className="h-2 w-full rounded-full bg-[var(--iot-surface-secondary)] overflow-hidden">
+                        <div
+                          className="h-full bg-[var(--iot-primary)] transition-all duration-500"
+                          style={{ width: `${progressPct}%` }}
+                        />
+                      </div>
+                    </div>
+
+                    <div className="mt-3 flex items-center justify-between text-[11px] text-[var(--iot-text-tertiary)] border-t border-[var(--iot-border)] pt-2.5">
+                      <span>Iniciado: {camp.startedAt}</span>
+                      {camp.failedDevices > 0 ? (
+                        <span className="text-[var(--iot-danger)] font-medium">
+                          {camp.failedDevices} nodo(s) fallaron (Rollback preventivo)
+                        </span>
+                      ) : (
+                        <span className="text-[var(--iot-success)] font-medium">0 fallos registrados</span>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
           )}
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-            {campaigns.map((camp) => {
-              const progressPct = Math.round((camp.updatedDevices / camp.totalDevices) * 100);
-              return (
-                <div
-                  key={camp.id}
-                  className="rounded-xl border border-[var(--iot-border)] bg-[var(--iot-surface)] p-4 shadow-xs"
-                >
-                  <div className="flex items-start justify-between">
-                    <div>
-                      <h4 className="text-sm font-semibold text-[var(--iot-text-primary)]">
-                        {camp.name}
-                      </h4>
-                      <span className="block mt-0.5 iot-mono text-[11px] text-[var(--iot-text-secondary)]">
-                        Versión: <strong className="text-[var(--iot-primary)]">{camp.targetFirmwareVersion}</strong> · {camp.targetModel}
-                      </span>
-                    </div>
-                    <Badge tone={camp.status === 'Completed' ? 'success' : 'accent'}>
-                      {camp.status === 'Completed' ? 'Completado' : 'En Despliegue'}
-                    </Badge>
-                  </div>
-
-                  {/* Progress Bar */}
-                  <div className="mt-4 space-y-1.5">
-                    <div className="flex justify-between text-xs text-[var(--iot-text-secondary)]">
-                      <span>Etapa: <strong className="text-[var(--iot-text-primary)]">{camp.stage}</strong></span>
-                      <span className="iot-mono font-bold text-[var(--iot-primary)]">
-                        {camp.updatedDevices} / {camp.totalDevices} ({progressPct}%)
-                      </span>
-                    </div>
-                    <div className="h-2 w-full rounded-full bg-[var(--iot-surface-secondary)] overflow-hidden">
-                      <div
-                        className="h-full bg-[var(--iot-primary)] transition-all duration-500"
-                        style={{ width: `${progressPct}%` }}
-                      />
-                    </div>
-                  </div>
-
-                  <div className="mt-3 flex items-center justify-between text-[11px] text-[var(--iot-text-tertiary)] border-t border-[var(--iot-border)] pt-2.5">
-                    <span>Iniciado: {camp.startedAt}</span>
-                    {camp.failedDevices > 0 ? (
-                      <span className="text-[var(--iot-danger)] font-medium">
-                        {camp.failedDevices} nodo(s) fallaron (Rollback preventivo)
-                      </span>
-                    ) : (
-                      <span className="text-[var(--iot-success)] font-medium">0 fallos registrados</span>
-                    )}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
         </div>
       )}
 
