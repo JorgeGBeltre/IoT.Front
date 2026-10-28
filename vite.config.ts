@@ -47,13 +47,12 @@ export default defineConfig({
         manualChunks(id) {
           if (!id.includes('node_modules')) return undefined;
 
-          // Mapas — son el fardo más pesado del app
-          if (
-            id.includes('mapbox-gl') ||
-            id.includes('leaflet') ||
-            id.includes('@mapbox/')
-          ) {
-            return 'map-vendor';
+          // Mapas: separar Leaflet (ligero, ~140kB) de Mapbox GL (pesado, ~1.9MB)
+          if (id.includes('mapbox-gl') || id.includes('@mapbox/')) {
+            return 'mapbox-vendor';
+          }
+          if (id.includes('leaflet')) {
+            return 'leaflet-vendor';
           }
 
           // SignalR

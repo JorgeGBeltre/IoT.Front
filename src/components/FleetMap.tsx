@@ -1,13 +1,19 @@
 import React from 'react';
 import { Device } from '../types';
-import { MapboxComponent } from './MapboxComponent';
-import {
-  MapComponent,
+import type {
   GeofenceItem,
   RouteStop,
   SignalGap,
   PlaybackPosition
 } from './MapComponent';
+
+const MapboxComponent = React.lazy(() =>
+  import('./MapboxComponent').then((m) => ({ default: m.MapboxComponent }))
+);
+
+const MapComponent = React.lazy(() =>
+  import('./MapComponent').then((m) => ({ default: m.MapComponent }))
+);
 
 /**
  * Obtiene el token de Mapbox desde variables de entorno de Vite o desde localStorage
@@ -46,19 +52,30 @@ export interface FleetMapProps {
 }
 
 /**
- * Selector dinámico de proveedor de mapa.
+ * Selector dinámico de proveedor de mapa con Code-Splitting asíncrono (Item 24).
  *
- *  - Si hay token de Mapbox y el proveedor es 'mapbox' → Mapbox GL (estilos vectoriales HD).
- *  - Si el proveedor es 'leaflet' o no hay token → Leaflet + OpenStreetMap nativo 100% libre sin API key.
+ *  - Si hay token de Mapbox y el proveedor es 'mapbox' → Carga Mapbox GL asíncronamente en su propio chunk.
+ *  - Si el proveedor es 'leaflet' o no hay token → Carga Leaflet + OpenStreetMap sin descargar Mapbox (ahorro de ~1.9 MB).
  */
 export const FleetMap: React.FC<FleetMapProps> = (props) => {
   const token = getActiveMapboxToken();
   const provider = getPreferredMapProvider();
 
-  if (provider === 'mapbox' && token) {
-    return <MapboxComponent {...props} />;
-  }
-  return <MapComponent {...props} />;
+  return (
+    <React.Suspense
+      fallback={
+        <div className="flex h-full w-full items-center justify-center bg-[var(--iot-surface-subtle)] text-xs text-[var(--iot-ink-tertiary)]">
+          Cargando visualización del mapa...
+        </div>
+      }
+    >
+      {provider === 'mapbox' && token ? (
+        <MapboxComponent {...props} />
+      ) : (
+        <MapComponent {...props} />
+      )}
+    </React.Suspense>
+  );
 };
 
 export type { GeofenceItem, RouteStop, SignalGap, PlaybackPosition };
