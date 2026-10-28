@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
+  Layers,
   Lock,
   Mail,
   User as UserIcon,
@@ -80,7 +81,7 @@ const DICTIONARY = {
     // Footer & hints
     pwdHint: 'Mínimo 10 caracteres con mayúsculas, minúsculas, un dígito y un símbolo.',
     footerText: 'Tus datos viajan cifrados y cada organización permanece aislada.',
-    tagline: 'TODO EN UN SOLO LUGAR'
+    tagline: 'ENTERPRISE IOT & GPS'
   },
   en: {
     authorizedAccess: 'AUTHORIZED ACCESS',
@@ -124,7 +125,7 @@ const DICTIONARY = {
     // Footer & hints
     pwdHint: 'At least 10 characters with uppercase, lowercase, numbers and symbols.',
     footerText: 'End-to-end encrypted connection and multi-tenant isolation.',
-    tagline: 'ALL IN ONE PLACE'
+    tagline: 'ENTERPRISE IOT & GPS'
   }
 };
 
@@ -353,7 +354,7 @@ export const LoginPage: React.FC = () => {
       {/* PANEL IZQUIERDO: MARCA & IDENTIDAD VISUAL (Fiel a la referencia)     */}
       {/* ==================================================================== */}
       <div className="relative hidden lg:flex lg:w-1/2 min-h-screen bg-[var(--iot-navy)] text-white p-12 xl:p-16 flex-col justify-between overflow-hidden select-none">
-        {/* Marca superior (Logo + PROZONE + Subtítulo) */}
+        {/* Marca superior (Logo + IoT Nexus + Subtítulo) */}
         <div className="relative z-10 flex items-center gap-4">
           {/* Emblema geométrico circular estilizado con gradiente de la paleta */}
           <div className="relative flex h-14 w-14 items-center justify-center rounded-full bg-[#0d1627] border border-white/10 shadow-lg shadow-black/40 overflow-hidden">
@@ -368,7 +369,7 @@ export const LoginPage: React.FC = () => {
                 cx="50"
                 cy="50"
                 r="44"
-                stroke="url(#pz-gradient-primary)"
+                stroke="url(#nexus-gradient-primary)"
                 strokeWidth="7"
                 strokeLinecap="round"
                 strokeDasharray="210 70"
@@ -377,33 +378,32 @@ export const LoginPage: React.FC = () => {
                 cx="50"
                 cy="50"
                 r="44"
-                stroke="url(#pz-gradient-secondary)"
+                stroke="url(#nexus-gradient-secondary)"
                 strokeWidth="7"
                 strokeLinecap="round"
                 strokeDasharray="50 230"
                 strokeDashoffset="180"
               />
               <defs>
-                <linearGradient id="pz-gradient-primary" x1="0" y1="0" x2="100" y2="100">
+                <linearGradient id="nexus-gradient-primary" x1="0" y1="0" x2="100" y2="100">
                   <stop offset="0%" stopColor="var(--iot-primary)" />
                   <stop offset="100%" stopColor="#7394fa" />
                 </linearGradient>
-                <linearGradient id="pz-gradient-secondary" x1="100" y1="100" x2="0" y2="0">
+                <linearGradient id="nexus-gradient-secondary" x1="100" y1="100" x2="0" y2="0">
                   <stop offset="0%" stopColor="#2747b5" />
                   <stop offset="100%" stopColor="var(--iot-primary)" />
                 </linearGradient>
               </defs>
             </svg>
-            {/* Letras estilizadas PZ en el centro */}
-            <span className="relative z-10 text-xl font-black tracking-tighter text-white font-mono">
-              <span className="text-[var(--iot-accent-300)]">P</span>
-              <span className="text-white">Z</span>
-            </span>
+            {/* Emblema central de IoT Nexus */}
+            <div className="relative z-10 flex items-center justify-center text-white">
+              <Layers className="h-6 w-6 text-[var(--iot-accent-300)]" />
+            </div>
           </div>
 
           <div className="flex flex-col">
-            <span className="text-2xl xl:text-3xl font-black tracking-[0.16em] text-white uppercase font-sans">
-              PROZONE
+            <span className="text-2xl xl:text-3xl font-black tracking-[0.14em] text-white uppercase font-sans">
+              IOT NEXUS
             </span>
             <span className="text-[10px] xl:text-[11px] font-bold tracking-[0.24em] text-[var(--iot-accent-300)] uppercase">
               {t.tagline}
@@ -450,15 +450,13 @@ export const LoginPage: React.FC = () => {
           {/* Logo compacto para pantallas móviles (oculto en pantallas grandes donde está el panel izquierdo) */}
           <div className="lg:hidden mb-6 flex items-center justify-center gap-3">
             <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[var(--iot-navy)] text-white border border-white/10 shadow-sm">
-              <span className="text-sm font-black font-mono">
-                <span className="text-[var(--iot-accent-300)]">P</span>Z
-              </span>
+              <Layers className="h-5 w-5 text-[var(--iot-accent-300)]" />
             </div>
             <div className="flex flex-col">
               <span className="text-lg font-black tracking-wider text-[var(--iot-ink-primary)]">
-                PROZONE
+                IoT Nexus
               </span>
-              <span className="text-[9px] font-bold tracking-widest text-[var(--iot-primary)]">
+              <span className="text-[9px] font-bold tracking-widest text-[var(--iot-primary)] uppercase">
                 {t.tagline}
               </span>
             </div>
