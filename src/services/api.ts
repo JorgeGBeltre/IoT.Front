@@ -8,6 +8,7 @@ import {
   GatewayEndpoints,
   HistoricalPosition,
   HistoricalTelemetry,
+  EventItem,
   ProtocolProfile,
   TenantUser,
   Tenant
@@ -431,6 +432,26 @@ export const api = {
     } catch (err: any) {
       const serverMsg = err.response?.data?.error || err.response?.data?.message || err.message;
       throw new Error(serverMsg || 'No se pudo asignar el dispositivo al cliente');
+    }
+  },
+
+  /**
+   * Consulta la bitácora y stream histórico de eventos (GET /api/v1/events).
+   */
+  async getEvents(params?: {
+    deviceId?: string;
+    severity?: string;
+    eventType?: string;
+    from?: string;
+    to?: string;
+    limit?: number;
+  }): Promise<EventItem[]> {
+    try {
+      const res = await apiClient.get<EventItem[]>('/events', { params });
+      return res.data;
+    } catch (err: any) {
+      console.error('Error fetching events:', err);
+      return [];
     }
   },
 

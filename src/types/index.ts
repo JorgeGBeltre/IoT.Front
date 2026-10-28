@@ -168,6 +168,19 @@ export interface HistoricalTelemetry {
   messageId?: string | null;
 }
 
+export interface EventItem {
+  id: string;
+  deviceId?: string | null;
+  deviceName?: string | null;
+  chipId?: string | null;
+  eventType: 'alert' | 'command' | 'audit' | 'system' | string;
+  severity: 'critical' | 'warning' | 'info' | string;
+  title: string;
+  message: string;
+  dataJson?: string | null;
+  timestampUtc: string;
+}
+
 
 /**
  * Perfil de protocolo del backend (GET /api/v1/profiles): lo que la plataforma sabe

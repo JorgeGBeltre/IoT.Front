@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useCallback } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import {
   Cpu,
@@ -47,7 +47,7 @@ import {
 } from '../../shared/ui';
 import { DeviceOtaPanel } from '../../components/DeviceOtaPanel';
 import { DeviceAttributesPanel } from '../../components/DeviceAttributesPanel';
-import type { Customer } from '../../types';
+import type { Customer, EventItem } from '../../types';
 
 interface DeviceDetail {
   id: string;
@@ -83,6 +83,96 @@ interface HistoricalPosition {
 
 type TabType = 'overview' | 'telemetry' | 'connection' | 'events' | 'attributes' | 'settings' | 'security' | 'firmware';
 type LoadState = 'loading' | 'notfound' | 'error' | 'ready';
+
+const DeviceEventsTab: React.FC<{ deviceId: string }> = ({ deviceId }) => {
+  const [events, setEvents] = useState<EventItem[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  const fetchEvents = useCallback(async () => {
+    setLoading(true);
+    try {
+      const data = await api.getEvents({ deviceId, limit: 100 });
+      setEvents(data);
+    } catch (e) {
+      console.error(e);
+    } finally {
+      setLoading(false);
+    }
+  }, [deviceId]);
+
+  useEffect(() => {
+    fetchEvents();
+  }, [fetchEvents]);
+
+  const getTone = (sev: string): 'danger' | 'warning' | 'neutral' => {
+    if (sev === 'critical') return 'danger';
+    if (sev === 'warning') return 'warning';
+    return 'neutral';
+  };
+
+  return (
+    <Panel
+      title={`Bitácora de Eventos y Comandos · ${events.length} registro(s)`}
+      subtitle="Historial de comandos enviados, respuestas del hardware y alertas registradas."
+      actions={
+        <Button variant="secondary" size="sm" icon={RefreshCw} onClick={fetchEvents} disabled={loading}>
+          {loading ? 'Cargando...' : 'Actualizar'}
+        </Button>
+      }
+      padded={false}
+    >
+      {events.length === 0 ? (
+        <EmptyState
+          icon={Activity}
+          title={loading ? 'Consultando eventos...' : 'Sin eventos recientes'}
+          description="Los eventos y comandos de este dispositivo aparecerán aquí."
+        />
+      ) : (
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-xs">
+            <thead className="border-b border-[var(--iot-surface-border)] bg-[var(--iot-surface-subtle)] text-[11px] font-medium text-[var(--iot-ink-tertiary)]">
+              <tr>
+                <th className="px-4 py-2.5">Fecha y Hora</th>
+                <th className="px-4 py-2.5">Severidad</th>
+                <th className="px-4 py-2.5">Tipo</th>
+                <th className="px-4 py-2.5">Título</th>
+                <th className="px-4 py-2.5">Detalles</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[var(--iot-surface-border)]">
+              {events.map((evt) => (
+                <tr key={evt.id} className="hover:bg-[var(--iot-surface-subtle)]/50 transition-colors">
+                  <td className="whitespace-nowrap px-4 py-3 iot-mono text-[11px] text-[var(--iot-ink-tertiary)]">
+                    {new Date(evt.timestampUtc).toLocaleString()}
+                  </td>
+                  <td className="whitespace-nowrap px-4 py-3">
+                    <Badge tone={getTone(evt.severity)}>
+                      {evt.severity}
+                    </Badge>
+                  </td>
+                  <td className="whitespace-nowrap px-4 py-3 capitalize text-[var(--iot-ink-secondary)]">
+                    {evt.eventType}
+                  </td>
+                  <td className="whitespace-nowrap px-4 py-3 font-medium text-[var(--iot-ink-primary)]">
+                    {evt.title}
+                  </td>
+                  <td className="max-w-md px-4 py-3 text-[var(--iot-ink-secondary)] break-words">
+                    {evt.message}
+                    {evt.dataJson && (
+                      <pre className="mt-1 max-h-16 overflow-y-auto rounded bg-[var(--iot-surface-subtle)] p-1 iot-mono text-[10px] text-[var(--iot-ink-tertiary)]">
+                        {evt.dataJson}
+                      </pre>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </Panel>
+  );
+};
 
 /**
  * C2. Detalle del Dispositivo con 7 Pestañas Canónicas (UI.md §5 C2)
@@ -620,13 +710,7 @@ export const DeviceDetailPage: React.FC = () => {
 
       {/* TAB 4: EVENTS & COMMANDS */}
       {activeTab === 'events' && (
-        <Panel title="Bitácora de Eventos y Comandos">
-          <EmptyState
-            icon={Activity}
-            title="Sin eventos recientes"
-            description="Los eventos y comandos de este dispositivo aparecerán aquí."
-          />
-        </Panel>
+        <DeviceEventsTab deviceId={device.id} />
       )}
 
       {/* TAB: ATRIBUTOS */}
