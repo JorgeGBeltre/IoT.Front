@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
-  Layers,
   Lock,
   Mail,
   User as UserIcon,
@@ -10,15 +9,20 @@ import {
   ArrowLeft,
   CheckCircle2,
   KeyRound,
-  Loader2
+  Loader2,
+  Eye,
+  EyeOff,
+  Globe,
+  ChevronDown
 } from 'lucide-react';
 import { apiClient } from '../../shared/api/client';
 import { useAuthStore } from '../../shared/store/authStore';
 import { ThemeToggle } from '../../components/ui/theme-toggle';
-import { Button, Panel, TextInput, FloatingInput, cn } from '../../shared/ui';
+import { cn } from '../../shared/ui';
 import type { UserProfile } from '../../types';
 
 type ViewState = 'signin' | 'force-change' | 'forgot' | 'otp' | 'reset' | 'reset-done';
+type Language = 'es' | 'en';
 
 interface LoginResponse {
   token: string;
@@ -33,11 +37,105 @@ interface LoginResponse {
   expiresAt: string;
 }
 
+const DICTIONARY = {
+  es: {
+    authorizedAccess: 'ACCESO AUTORIZADO',
+    signIn: 'Iniciar sesión',
+    enterCredentials: 'Ingresa tus credenciales para acceder',
+    usernamePlaceholder: 'USUARIO / CORREO ELECTRÓNICO',
+    passwordPlaceholder: 'CONTRASEÑA',
+    forgotPassword: '¿Olvidaste tu contraseña?',
+    enterApp: 'Ingresar a la plataforma',
+    validating: 'Validando credenciales…',
+    // Force change
+    forceChangeTag: 'CAMBIO OBLIGATORIO',
+    forceChangeTitle: 'Nueva contraseña',
+    forceChangeDesc: 'Debes definir una nueva contraseña antes de continuar.',
+    currentPwdPlaceholder: 'CONTRASEÑA TEMPORAL ACTUAL',
+    newPwdPlaceholder: 'NUEVA CONTRASEÑA',
+    confirmPwdPlaceholder: 'CONFIRMAR NUEVA CONTRASEÑA',
+    saveAndContinue: 'Guardar y continuar',
+    // Forgot
+    forgotTag: 'RECUPERAR ACCESO',
+    forgotTitle: 'Recuperar contraseña',
+    forgotDesc: 'Enviaremos un código de verificación a tu correo.',
+    emailPlaceholder: 'CORREO ELECTRÓNICO REGISTRADO',
+    sendCode: 'Enviar código',
+    back: 'Volver',
+    // OTP
+    otpTag: 'CÓDIGO DE VERIFICACIÓN',
+    otpTitle: 'Introduce el código',
+    otpDesc: 'Revisa tu correo e ingresa los 6 dígitos recibidos.',
+    otpPlaceholder: '000000',
+    verifyCode: 'Verificar código',
+    // Reset
+    resetTag: 'RESTABLECER CLAVE',
+    resetTitle: 'Definir contraseña',
+    resetDesc: 'Elige una contraseña segura que cumpla con las políticas.',
+    resetPassword: 'Restablecer contraseña',
+    // Done
+    resetDoneTitle: 'Contraseña actualizada',
+    resetDoneDesc: 'Tu contraseña se restableció con éxito. Ya puedes iniciar sesión con tus nuevas credenciales.',
+    backToLogin: 'Volver al inicio de sesión',
+    // Footer & hints
+    pwdHint: 'Mínimo 10 caracteres con mayúsculas, minúsculas, un dígito y un símbolo.',
+    footerText: 'Tus datos viajan cifrados y cada organización permanece aislada.',
+    tagline: 'TODO EN UN SOLO LUGAR'
+  },
+  en: {
+    authorizedAccess: 'AUTHORIZED ACCESS',
+    signIn: 'Sign in',
+    enterCredentials: 'Enter your credentials',
+    usernamePlaceholder: 'USERNAME / EMAIL',
+    passwordPlaceholder: 'PASSWORD',
+    forgotPassword: 'Forgot your password?',
+    enterApp: 'Enter application',
+    validating: 'Validating credentials…',
+    // Force change
+    forceChangeTag: 'MANDATORY UPDATE',
+    forceChangeTitle: 'Update password',
+    forceChangeDesc: 'You must set a new password before continuing.',
+    currentPwdPlaceholder: 'CURRENT TEMPORARY PASSWORD',
+    newPwdPlaceholder: 'NEW PASSWORD',
+    confirmPwdPlaceholder: 'CONFIRM NEW PASSWORD',
+    saveAndContinue: 'Save and continue',
+    // Forgot
+    forgotTag: 'ACCOUNT RECOVERY',
+    forgotTitle: 'Reset password',
+    forgotDesc: 'We will send a verification code to your email address.',
+    emailPlaceholder: 'REGISTERED EMAIL ADDRESS',
+    sendCode: 'Send verification code',
+    back: 'Back',
+    // OTP
+    otpTag: 'SECURITY CODE',
+    otpTitle: 'Enter verification code',
+    otpDesc: 'Check your inbox and enter the 6-digit code received.',
+    otpPlaceholder: '000000',
+    verifyCode: 'Verify code',
+    // Reset
+    resetTag: 'NEW CREDENTIALS',
+    resetTitle: 'Set new password',
+    resetDesc: 'Choose a strong password matching security policies.',
+    resetPassword: 'Reset password',
+    // Done
+    resetDoneTitle: 'Password updated',
+    resetDoneDesc: 'Your password was successfully updated. You can now sign in with your new credentials.',
+    backToLogin: 'Back to sign in',
+    // Footer & hints
+    pwdHint: 'At least 10 characters with uppercase, lowercase, numbers and symbols.',
+    footerText: 'End-to-end encrypted connection and multi-tenant isolation.',
+    tagline: 'ALL IN ONE PLACE'
+  }
+};
+
 export const LoginPage: React.FC = () => {
   const navigate = useNavigate();
   const { setAuth } = useAuthStore();
 
   const [view, setView] = useState<ViewState>('signin');
+  const [lang, setLang] = useState<Language>('es');
+  const [showPassword, setShowPassword] = useState(false);
+  const [showNewPassword, setShowNewPassword] = useState(false);
 
   // Form state compartido entre vistas
   const [identifier, setIdentifier] = useState('');
@@ -50,6 +148,8 @@ export const LoginPage: React.FC = () => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+
+  const t = DICTIONARY[lang];
 
   const resetForm = () => {
     setPassword('');
@@ -71,7 +171,9 @@ export const LoginPage: React.FC = () => {
       err?.response?.data?.message ??
       err?.response?.data?.error ??
       err?.message ??
-      'Operación fallida. Verifica los datos e inténtalo de nuevo.'
+      (lang === 'es'
+        ? 'Operación fallida. Verifica los datos e inténtalo de nuevo.'
+        : 'Operation failed. Please verify your credentials and try again.')
     );
   };
 
@@ -90,7 +192,7 @@ export const LoginPage: React.FC = () => {
       const data = res.data;
 
       if (data.mustChangePassword) {
-        setNotice('Debes definir una nueva contraseña antes de continuar.');
+        setNotice(t.forceChangeDesc);
         setView('force-change');
         setLoading(false);
         return;
@@ -121,7 +223,11 @@ export const LoginPage: React.FC = () => {
   const handleForceChange = async (e: React.FormEvent) => {
     e.preventDefault();
     if (newPassword !== confirmPassword) {
-      setError('La nueva contraseña y su confirmación no coinciden.');
+      setError(
+        lang === 'es'
+          ? 'La nueva contraseña y su confirmación no coinciden.'
+          : 'New password and confirmation do not match.'
+      );
       return;
     }
     setLoading(true);
@@ -132,8 +238,7 @@ export const LoginPage: React.FC = () => {
         currentPassword: password,
         newPassword
       });
-      // Tras cambiar la contraseña, hacer login limpio con la nueva
-      setNotice('Contraseña actualizada. Iniciando sesión…');
+      setNotice(lang === 'es' ? 'Contraseña actualizada. Iniciando sesión…' : 'Password updated. Signing in…');
       setPassword(newPassword);
       const res = await apiClient.post<LoginResponse>('/auth/login', {
         username: identifier.trim(),
@@ -168,11 +273,13 @@ export const LoginPage: React.FC = () => {
     setNotice('');
     try {
       await apiClient.post('/auth/forgot-password', { email: identifier.trim() });
-      setNotice('Si el correo existe en el tenant, hemos enviado un código de verificación. Revisa tu bandeja.');
+      setNotice(
+        lang === 'es'
+          ? 'Si el correo existe en el sistema, hemos enviado un código de verificación.'
+          : 'If the email exists in our system, a verification code has been sent.'
+      );
       setView('otp');
     } catch (e) {
-      // Por diseño el backend puede responder OK aunque el email no exista, pero
-      // reportamos cualquier fallo real (p.ej. 500).
       setError(extractErrorMessage(e));
     } finally {
       setLoading(false);
@@ -192,7 +299,11 @@ export const LoginPage: React.FC = () => {
         otpCode: otpCode.trim()
       });
       setResetToken(res.data.resetToken);
-      setNotice('Código verificado. Ahora define tu nueva contraseña.');
+      setNotice(
+        lang === 'es'
+          ? 'Código verificado. Ahora define tu nueva contraseña.'
+          : 'Code verified. Please set your new password.'
+      );
       setView('reset');
     } catch (e) {
       setError(extractErrorMessage(e));
@@ -207,7 +318,11 @@ export const LoginPage: React.FC = () => {
   const handleReset = async (e: React.FormEvent) => {
     e.preventDefault();
     if (newPassword !== confirmPassword) {
-      setError('La nueva contraseña y su confirmación no coinciden.');
+      setError(
+        lang === 'es'
+          ? 'La nueva contraseña y su confirmación no coinciden.'
+          : 'New password and confirmation do not match.'
+      );
       return;
     }
     setLoading(true);
@@ -219,7 +334,7 @@ export const LoginPage: React.FC = () => {
         newPassword
       });
       setView('reset-done');
-      setNotice('Contraseña restablecida. Ya puedes iniciar sesión con tus nuevas credenciales.');
+      setNotice(t.resetDoneDesc);
     } catch (e) {
       setError(extractErrorMessage(e));
     } finally {
@@ -232,309 +347,500 @@ export const LoginPage: React.FC = () => {
     setView(next);
   };
 
-  // ---------------------------------------------------------------------------
-  // Render
-  // ---------------------------------------------------------------------------
   return (
-    <div className="flex min-h-screen w-screen items-center justify-center bg-[var(--iot-surface-0)] px-4 py-10">
-      <div className="absolute right-4 top-4">
-        <ThemeToggle />
+    <div className="min-h-screen w-screen flex flex-col lg:flex-row bg-[var(--iot-surface-0)] overflow-x-hidden selection:bg-[var(--iot-primary)] selection:text-white">
+      {/* ==================================================================== */}
+      {/* PANEL IZQUIERDO: MARCA & IDENTIDAD VISUAL (Fiel a la referencia)     */}
+      {/* ==================================================================== */}
+      <div className="relative hidden lg:flex lg:w-1/2 min-h-screen bg-[var(--iot-navy)] text-white p-12 xl:p-16 flex-col justify-between overflow-hidden select-none">
+        {/* Marca superior (Logo + PROZONE + Subtítulo) */}
+        <div className="relative z-10 flex items-center gap-4">
+          {/* Emblema geométrico circular estilizado con gradiente de la paleta */}
+          <div className="relative flex h-14 w-14 items-center justify-center rounded-full bg-[#0d1627] border border-white/10 shadow-lg shadow-black/40 overflow-hidden">
+            {/* Anillos de color de la paleta institucional */}
+            <svg
+              className="absolute inset-0 h-full w-full"
+              viewBox="0 0 100 100"
+              fill="none"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <circle
+                cx="50"
+                cy="50"
+                r="44"
+                stroke="url(#pz-gradient-primary)"
+                strokeWidth="7"
+                strokeLinecap="round"
+                strokeDasharray="210 70"
+              />
+              <circle
+                cx="50"
+                cy="50"
+                r="44"
+                stroke="url(#pz-gradient-secondary)"
+                strokeWidth="7"
+                strokeLinecap="round"
+                strokeDasharray="50 230"
+                strokeDashoffset="180"
+              />
+              <defs>
+                <linearGradient id="pz-gradient-primary" x1="0" y1="0" x2="100" y2="100">
+                  <stop offset="0%" stopColor="var(--iot-primary)" />
+                  <stop offset="100%" stopColor="#7394fa" />
+                </linearGradient>
+                <linearGradient id="pz-gradient-secondary" x1="100" y1="100" x2="0" y2="0">
+                  <stop offset="0%" stopColor="#2747b5" />
+                  <stop offset="100%" stopColor="var(--iot-primary)" />
+                </linearGradient>
+              </defs>
+            </svg>
+            {/* Letras estilizadas PZ en el centro */}
+            <span className="relative z-10 text-xl font-black tracking-tighter text-white font-mono">
+              <span className="text-[var(--iot-accent-300)]">P</span>
+              <span className="text-white">Z</span>
+            </span>
+          </div>
+
+          <div className="flex flex-col">
+            <span className="text-2xl xl:text-3xl font-black tracking-[0.16em] text-white uppercase font-sans">
+              PROZONE
+            </span>
+            <span className="text-[10px] xl:text-[11px] font-bold tracking-[0.24em] text-[var(--iot-accent-300)] uppercase">
+              {t.tagline}
+            </span>
+          </div>
+        </div>
+
+        {/* Marca de agua geométrica inferior (arco circular grande de la referencia) */}
+        <div className="pointer-events-none absolute -bottom-40 -left-40 h-[640px] w-[640px] rounded-full border-[36px] border-white/[0.04]" />
+        <div className="pointer-events-none absolute -bottom-28 -left-28 h-[520px] w-[520px] rounded-full border-[18px] border-white/[0.02]" />
+
+        {/* Barra de acento inferior izquierda (idéntica a la referencia, con la paleta de color del proyecto) */}
+        <div className="relative z-10">
+          <div className="h-1.5 w-16 rounded-full bg-[var(--iot-primary)] shadow-sm" />
+        </div>
       </div>
 
-      <div className="w-full max-w-md">
-        <header className="mb-6 flex flex-col items-center gap-2 text-center">
-          <div className="flex h-11 w-11 items-center justify-center rounded-md border border-[var(--iot-surface-border)] bg-[var(--iot-surface-2)] text-[var(--iot-accent-500)]">
-            <Layers className="h-5 w-5" />
+      {/* ==================================================================== */}
+      {/* PANEL DERECHO: FORMULARIO Y CONTROLES (Fiel a la referencia)         */}
+      {/* ==================================================================== */}
+      <div className="relative flex-1 min-h-screen flex flex-col justify-between p-6 sm:p-10 lg:p-14 bg-[var(--iot-surface-0)] overflow-y-auto">
+        {/* Controles superiores derechos: Selector de idioma y ThemeToggle */}
+        <div className="flex items-center justify-end gap-2.5 z-20">
+          {/* Selector de idioma píldora */}
+          <button
+            type="button"
+            onClick={() => setLang(lang === 'es' ? 'en' : 'es')}
+            title={lang === 'es' ? 'Switch to English' : 'Cambiar a Español'}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-[var(--iot-surface-border)] bg-[var(--iot-surface-1)] hover:bg-[var(--iot-surface-2)] text-[var(--iot-ink-secondary)] hover:text-[var(--iot-ink-primary)] text-xs font-semibold shadow-sm transition-colors cursor-pointer"
+          >
+            <Globe className="h-3.5 w-3.5" />
+            <span className="uppercase">{lang}</span>
+            <ChevronDown className="h-3 w-3 opacity-60" />
+          </button>
+
+          {/* Selector de tema */}
+          <div className="flex items-center justify-center p-0.5 rounded-full border border-[var(--iot-surface-border)] bg-[var(--iot-surface-1)] shadow-sm">
+            <ThemeToggle className="hover:bg-[var(--iot-surface-2)]" />
           </div>
-          <h1 className="text-lg font-semibold tracking-tight text-[var(--iot-ink-primary)]">
-            IoT Platform
-          </h1>
-          <p className="text-xs text-[var(--iot-ink-secondary)]">
-            Gestión de dispositivos, telemetría y comandos
-          </p>
-        </header>
+        </div>
 
-        <Panel padded>
-          {/* Encabezado dinámico según vista */}
-          <div className="mb-5 flex items-start justify-between gap-3 border-b border-[var(--iot-surface-border)] pb-4">
-            <div className="flex flex-col gap-0.5">
-              <h2 className="text-sm font-semibold text-[var(--iot-ink-primary)]">
-                {view === 'signin' && 'Iniciar sesión'}
-                {view === 'force-change' && 'Cambio de contraseña obligatorio'}
-                {view === 'forgot' && 'Recuperar acceso'}
-                {view === 'otp' && 'Verificar código'}
-                {view === 'reset' && 'Nueva contraseña'}
-                {view === 'reset-done' && 'Contraseña restablecida'}
-              </h2>
-              <p className="text-xs text-[var(--iot-ink-secondary)]">
-                {view === 'signin' && 'Tu organización se selecciona automáticamente al iniciar sesión.'}
-                {view === 'force-change' && 'Esta cuenta tiene asignada una contraseña temporal.'}
-                {view === 'forgot' && 'Enviaremos un código de verificación al correo registrado.'}
-                {view === 'otp' && 'Introduce el código de 6 dígitos recibido por correo.'}
-                {view === 'reset' && 'Elige una contraseña fuerte que cumpla con la política de seguridad.'}
-                {view === 'reset-done' && 'Vuelve a la pantalla principal para iniciar sesión.'}
-              </p>
+        {/* Tarjeta de Login flotante centrada */}
+        <div className="w-full max-w-[430px] mx-auto my-auto py-8">
+          {/* Logo compacto para pantallas móviles (oculto en pantallas grandes donde está el panel izquierdo) */}
+          <div className="lg:hidden mb-6 flex items-center justify-center gap-3">
+            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[var(--iot-navy)] text-white border border-white/10 shadow-sm">
+              <span className="text-sm font-black font-mono">
+                <span className="text-[var(--iot-accent-300)]">P</span>Z
+              </span>
+            </div>
+            <div className="flex flex-col">
+              <span className="text-lg font-black tracking-wider text-[var(--iot-ink-primary)]">
+                PROZONE
+              </span>
+              <span className="text-[9px] font-bold tracking-widest text-[var(--iot-primary)]">
+                {t.tagline}
+              </span>
             </div>
           </div>
 
-          {/* Mensajes */}
-          {notice && (
-            <div className="mb-3 flex items-start gap-2 rounded-md border border-[color:var(--iot-accent-500)]/30 bg-[color:var(--iot-accent-500)]/10 p-3 text-xs text-[var(--iot-accent-300)]">
-              <CheckCircle2 className="mt-0.5 h-4 w-4 flex-shrink-0" />
-              <span>{notice}</span>
-            </div>
-          )}
-          {error && (
-            <div className="mb-3 flex items-start gap-2 rounded-md border border-[color:var(--iot-danger)]/30 bg-[color:var(--iot-danger)]/10 p-3 text-xs text-[var(--iot-danger)]">
-              <AlertCircle className="mt-0.5 h-4 w-4 flex-shrink-0" />
-              <span>{error}</span>
-            </div>
-          )}
+          <div className="rounded-2xl bg-[var(--iot-surface-1)] border border-[var(--iot-surface-border)] shadow-xl shadow-slate-900/5 dark:shadow-black/40 overflow-hidden transition-all">
+            {/* Franja superior de acento con el color primario de la paleta */}
+            <div className="h-1.5 w-full bg-[var(--iot-primary)]" />
 
-          {/* -------------------- VIEWS -------------------- */}
+            <div className="p-7 sm:p-9">
+              {/* Encabezado dinámico según vista */}
+              <div className="mb-6">
+                <div className="flex items-center gap-2 mb-2">
+                  <div className="h-0.5 w-4 rounded-full bg-[var(--iot-primary)]" />
+                  <span className="text-[11px] font-bold tracking-widest uppercase text-[var(--iot-primary)]">
+                    {view === 'signin' && t.authorizedAccess}
+                    {view === 'force-change' && t.forceChangeTag}
+                    {view === 'forgot' && t.forgotTag}
+                    {view === 'otp' && t.otpTag}
+                    {view === 'reset' && t.resetTag}
+                    {view === 'reset-done' && t.authorizedAccess}
+                  </span>
+                </div>
 
-          {view === 'signin' && (
-            <form onSubmit={handleSignin} className="space-y-3.5">
-              <FloatingInput
-                id="identifier"
-                label="Usuario o correo electrónico"
-                icon={UserIcon}
-                autoFocus
-                autoComplete="username"
-                required
-                value={identifier}
-                onChange={(e) => setIdentifier(e.target.value)}
-              />
-              <FloatingInput
-                id="password"
-                type="password"
-                label="Contraseña"
-                icon={Lock}
-                autoComplete="current-password"
-                required
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-              />
+                <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[var(--iot-ink-primary)]">
+                  {view === 'signin' && t.signIn}
+                  {view === 'force-change' && t.forceChangeTitle}
+                  {view === 'forgot' && t.forgotTitle}
+                  {view === 'otp' && t.otpTitle}
+                  {view === 'reset' && t.resetTitle}
+                  {view === 'reset-done' && t.resetDoneTitle}
+                </h1>
 
-              <div className="flex items-center justify-between pt-1 text-xs">
-                <span className="text-[var(--iot-ink-tertiary)]">
-                  Se exige MFA cuando el administrador lo activa.
-                </span>
-                <button
-                  type="button"
-                  onClick={() => goTo('forgot')}
-                  className="text-[var(--iot-accent-500)] hover:underline font-medium"
-                >
-                  ¿Olvidaste tu contraseña?
-                </button>
+                <p className="text-xs sm:text-sm text-[var(--iot-ink-secondary)] mt-1">
+                  {view === 'signin' && t.enterCredentials}
+                  {view === 'force-change' && t.forceChangeDesc}
+                  {view === 'forgot' && t.forgotDesc}
+                  {view === 'otp' && t.otpDesc}
+                  {view === 'reset' && t.resetDesc}
+                  {view === 'reset-done' && t.resetDoneDesc}
+                </p>
               </div>
 
-              <Button type="submit" variant="primary" className="w-full mt-2" loading={loading}>
-                {!loading && (
-                  <>
-                    Iniciar sesión
+              {/* Mensajes de aviso / error */}
+              {notice && (
+                <div className="mb-4 flex items-start gap-2 rounded-xl border border-[var(--iot-primary)]/30 bg-[var(--iot-primary-soft)]/50 p-3 text-xs text-[var(--iot-primary)]">
+                  <CheckCircle2 className="mt-0.5 h-4 w-4 flex-shrink-0" />
+                  <span>{notice}</span>
+                </div>
+              )}
+              {error && (
+                <div className="mb-4 flex items-start gap-2 rounded-xl border border-[color:var(--iot-danger)]/30 bg-[color:var(--iot-danger)]/10 p-3 text-xs text-[var(--iot-danger)]">
+                  <AlertCircle className="mt-0.5 h-4 w-4 flex-shrink-0" />
+                  <span>{error}</span>
+                </div>
+              )}
+
+              {/* -------------------- VISTA: SIGN IN -------------------- */}
+              {view === 'signin' && (
+                <form onSubmit={handleSignin} className="space-y-4">
+                  {/* Campo de Usuario / Email */}
+                  <div>
+                    <input
+                      id="identifier"
+                      type="text"
+                      autoFocus
+                      autoComplete="username"
+                      required
+                      value={identifier}
+                      onChange={(e) => setIdentifier(e.target.value)}
+                      placeholder={t.usernamePlaceholder}
+                      className="w-full h-12 px-4 rounded-xl border border-[var(--iot-surface-border)] bg-[var(--iot-surface-0)]/50 focus:bg-[var(--iot-surface-1)] text-[var(--iot-ink-primary)] placeholder:text-[var(--iot-ink-tertiary)] placeholder:text-[11px] placeholder:font-medium placeholder:tracking-wider text-sm transition-all focus:outline-none focus:border-[var(--iot-primary)] focus:ring-2 focus:ring-[var(--iot-primary)]/20"
+                    />
+                  </div>
+
+                  {/* Campo de Contraseña con toggle de visibilidad */}
+                  <div>
+                    <div className="relative">
+                      <input
+                        id="password"
+                        type={showPassword ? 'text' : 'password'}
+                        autoComplete="current-password"
+                        required
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        placeholder={t.passwordPlaceholder}
+                        className="w-full h-12 pl-4 pr-11 rounded-xl border border-[var(--iot-surface-border)] bg-[var(--iot-surface-0)]/50 focus:bg-[var(--iot-surface-1)] text-[var(--iot-ink-primary)] placeholder:text-[var(--iot-ink-tertiary)] placeholder:text-[11px] placeholder:font-medium placeholder:tracking-wider text-sm transition-all focus:outline-none focus:border-[var(--iot-primary)] focus:ring-2 focus:ring-[var(--iot-primary)]/20"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowPassword(!showPassword)}
+                        aria-label={showPassword ? 'Ocultar contraseña' : 'Ver contraseña'}
+                        className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[var(--iot-ink-tertiary)] hover:text-[var(--iot-ink-primary)] transition-colors p-1"
+                      >
+                        {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Enlace de recuperación a la derecha */}
+                  <div className="flex justify-end pt-0.5">
+                    <button
+                      type="button"
+                      onClick={() => goTo('forgot')}
+                      className="text-xs font-semibold text-[var(--iot-primary)] hover:text-[var(--iot-primary-hover)] hover:underline transition-colors"
+                    >
+                      {t.forgotPassword}
+                    </button>
+                  </div>
+
+                  {/* Botón principal de acceso */}
+                  <button
+                    type="submit"
+                    disabled={loading}
+                    className="w-full h-12 mt-2 rounded-xl bg-[var(--iot-primary)] hover:bg-[var(--iot-primary-hover)] active:scale-[0.99] text-white font-semibold text-sm transition-all shadow-md shadow-[var(--iot-primary)]/20 flex items-center justify-center gap-2 cursor-pointer disabled:opacity-70 disabled:cursor-not-allowed"
+                  >
+                    {loading ? (
+                      <>
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                        <span>{t.validating}</span>
+                      </>
+                    ) : (
+                      <span>{t.enterApp}</span>
+                    )}
+                  </button>
+                </form>
+              )}
+
+              {/* -------------------- VISTA: CAMBIO TEMPORAL -------------------- */}
+              {view === 'force-change' && (
+                <form onSubmit={handleForceChange} className="space-y-3.5">
+                  <input
+                    type="text"
+                    disabled
+                    value={identifier}
+                    className="w-full h-11 px-4 rounded-xl border border-[var(--iot-surface-border)] bg-[var(--iot-surface-2)]/60 text-[var(--iot-ink-secondary)] text-sm opacity-80 cursor-not-allowed"
+                  />
+
+                  <div className="relative">
+                    <input
+                      id="current"
+                      type={showPassword ? 'text' : 'password'}
+                      autoComplete="current-password"
+                      required
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      placeholder={t.currentPwdPlaceholder}
+                      className="w-full h-11 pl-4 pr-11 rounded-xl border border-[var(--iot-surface-border)] bg-[var(--iot-surface-0)]/50 focus:bg-[var(--iot-surface-1)] text-sm text-[var(--iot-ink-primary)] placeholder:text-[var(--iot-ink-tertiary)] placeholder:text-[11px] placeholder:font-medium placeholder:tracking-wider focus:outline-none focus:border-[var(--iot-primary)] focus:ring-2 focus:ring-[var(--iot-primary)]/20"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword(!showPassword)}
+                      className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[var(--iot-ink-tertiary)] hover:text-[var(--iot-ink-primary)] p-1"
+                    >
+                      {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                    </button>
+                  </div>
+
+                  <div className="relative">
+                    <input
+                      id="newpwd"
+                      type={showNewPassword ? 'text' : 'password'}
+                      autoComplete="new-password"
+                      required
+                      minLength={10}
+                      value={newPassword}
+                      onChange={(e) => setNewPassword(e.target.value)}
+                      placeholder={t.newPwdPlaceholder}
+                      className="w-full h-11 pl-4 pr-11 rounded-xl border border-[var(--iot-surface-border)] bg-[var(--iot-surface-0)]/50 focus:bg-[var(--iot-surface-1)] text-sm text-[var(--iot-ink-primary)] placeholder:text-[var(--iot-ink-tertiary)] placeholder:text-[11px] placeholder:font-medium placeholder:tracking-wider focus:outline-none focus:border-[var(--iot-primary)] focus:ring-2 focus:ring-[var(--iot-primary)]/20"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowNewPassword(!showNewPassword)}
+                      className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[var(--iot-ink-tertiary)] hover:text-[var(--iot-ink-primary)] p-1"
+                    >
+                      {showNewPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                    </button>
+                  </div>
+
+                  <input
+                    id="confirmpwd"
+                    type="password"
+                    autoComplete="new-password"
+                    required
+                    minLength={10}
+                    value={confirmPassword}
+                    onChange={(e) => setConfirmPassword(e.target.value)}
+                    placeholder={t.confirmPwdPlaceholder}
+                    className="w-full h-11 px-4 rounded-xl border border-[var(--iot-surface-border)] bg-[var(--iot-surface-0)]/50 focus:bg-[var(--iot-surface-1)] text-sm text-[var(--iot-ink-primary)] placeholder:text-[var(--iot-ink-tertiary)] placeholder:text-[11px] placeholder:font-medium placeholder:tracking-wider focus:outline-none focus:border-[var(--iot-primary)] focus:ring-2 focus:ring-[var(--iot-primary)]/20"
+                  />
+
+                  <p className="text-[11px] text-[var(--iot-ink-tertiary)] leading-tight">{t.pwdHint}</p>
+
+                  <div className="flex items-center justify-between gap-3 pt-2">
+                    <button
+                      type="button"
+                      onClick={() => goTo('signin')}
+                      className="px-4 py-2.5 rounded-xl border border-[var(--iot-surface-border)] hover:bg-[var(--iot-surface-2)] text-xs font-semibold text-[var(--iot-ink-secondary)] transition-colors cursor-pointer"
+                    >
+                      {t.back}
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={loading}
+                      className="flex-1 h-11 rounded-xl bg-[var(--iot-primary)] hover:bg-[var(--iot-primary-hover)] text-white text-xs font-semibold shadow-md shadow-[var(--iot-primary)]/20 transition-all cursor-pointer disabled:opacity-70"
+                    >
+                      {loading ? <Loader2 className="h-4 w-4 animate-spin mx-auto" /> : t.saveAndContinue}
+                    </button>
+                  </div>
+                </form>
+              )}
+
+              {/* -------------------- VISTA: OLVIDÓ CONTRASEÑA -------------------- */}
+              {view === 'forgot' && (
+                <form onSubmit={handleForgot} className="space-y-4">
+                  <input
+                    id="forgot-email"
+                    type="email"
+                    required
+                    autoFocus
+                    autoComplete="email"
+                    value={identifier}
+                    onChange={(e) => setIdentifier(e.target.value)}
+                    placeholder={t.emailPlaceholder}
+                    className="w-full h-12 px-4 rounded-xl border border-[var(--iot-surface-border)] bg-[var(--iot-surface-0)]/50 focus:bg-[var(--iot-surface-1)] text-sm text-[var(--iot-ink-primary)] placeholder:text-[var(--iot-ink-tertiary)] placeholder:text-[11px] placeholder:font-medium placeholder:tracking-wider focus:outline-none focus:border-[var(--iot-primary)] focus:ring-2 focus:ring-[var(--iot-primary)]/20"
+                  />
+
+                  <div className="flex items-center justify-between gap-3 pt-2">
+                    <button
+                      type="button"
+                      onClick={() => goTo('signin')}
+                      className="px-4 py-3 rounded-xl border border-[var(--iot-surface-border)] hover:bg-[var(--iot-surface-2)] text-xs font-semibold text-[var(--iot-ink-secondary)] transition-colors cursor-pointer"
+                    >
+                      {t.back}
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={loading}
+                      className="flex-1 h-12 rounded-xl bg-[var(--iot-primary)] hover:bg-[var(--iot-primary-hover)] text-white text-sm font-semibold shadow-md shadow-[var(--iot-primary)]/20 transition-all cursor-pointer disabled:opacity-70"
+                    >
+                      {loading ? <Loader2 className="h-4 w-4 animate-spin mx-auto" /> : t.sendCode}
+                    </button>
+                  </div>
+                </form>
+              )}
+
+              {/* -------------------- VISTA: VERIFICAR OTP -------------------- */}
+              {view === 'otp' && (
+                <form onSubmit={handleVerifyOtp} className="space-y-4">
+                  <input
+                    type="text"
+                    disabled
+                    value={identifier}
+                    className="w-full h-11 px-4 rounded-xl border border-[var(--iot-surface-border)] bg-[var(--iot-surface-2)]/60 text-[var(--iot-ink-secondary)] text-sm opacity-80 cursor-not-allowed"
+                  />
+
+                  <input
+                    id="otp"
+                    type="text"
+                    autoFocus
+                    required
+                    inputMode="numeric"
+                    pattern="\d{6}"
+                    maxLength={6}
+                    value={otpCode}
+                    onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                    placeholder={t.otpPlaceholder}
+                    className="w-full h-12 px-4 text-center font-mono text-xl tracking-[0.5em] rounded-xl border border-[var(--iot-surface-border)] bg-[var(--iot-surface-0)]/50 focus:bg-[var(--iot-surface-1)] text-[var(--iot-ink-primary)] focus:outline-none focus:border-[var(--iot-primary)] focus:ring-2 focus:ring-[var(--iot-primary)]/20"
+                  />
+
+                  <div className="flex items-center justify-between gap-3 pt-2">
+                    <button
+                      type="button"
+                      onClick={() => goTo('forgot')}
+                      className="px-4 py-3 rounded-xl border border-[var(--iot-surface-border)] hover:bg-[var(--iot-surface-2)] text-xs font-semibold text-[var(--iot-ink-secondary)] transition-colors cursor-pointer"
+                    >
+                      {t.back}
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={loading}
+                      className="flex-1 h-12 rounded-xl bg-[var(--iot-primary)] hover:bg-[var(--iot-primary-hover)] text-white text-sm font-semibold shadow-md shadow-[var(--iot-primary)]/20 transition-all cursor-pointer disabled:opacity-70"
+                    >
+                      {loading ? <Loader2 className="h-4 w-4 animate-spin mx-auto" /> : t.verifyCode}
+                    </button>
+                  </div>
+                </form>
+              )}
+
+              {/* -------------------- VISTA: RESET PASSWORD -------------------- */}
+              {view === 'reset' && (
+                <form onSubmit={handleReset} className="space-y-3.5">
+                  <input
+                    type="text"
+                    disabled
+                    value={identifier}
+                    className="w-full h-11 px-4 rounded-xl border border-[var(--iot-surface-border)] bg-[var(--iot-surface-2)]/60 text-[var(--iot-ink-secondary)] text-sm opacity-80 cursor-not-allowed"
+                  />
+
+                  <div className="relative">
+                    <input
+                      id="rst-pwd"
+                      type={showPassword ? 'text' : 'password'}
+                      autoFocus
+                      required
+                      minLength={10}
+                      value={newPassword}
+                      onChange={(e) => setNewPassword(e.target.value)}
+                      placeholder={t.newPwdPlaceholder}
+                      className="w-full h-11 pl-4 pr-11 rounded-xl border border-[var(--iot-surface-border)] bg-[var(--iot-surface-0)]/50 focus:bg-[var(--iot-surface-1)] text-sm text-[var(--iot-ink-primary)] placeholder:text-[var(--iot-ink-tertiary)] placeholder:text-[11px] placeholder:font-medium placeholder:tracking-wider focus:outline-none focus:border-[var(--iot-primary)] focus:ring-2 focus:ring-[var(--iot-primary)]/20"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword(!showPassword)}
+                      className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[var(--iot-ink-tertiary)] hover:text-[var(--iot-ink-primary)] p-1"
+                    >
+                      {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                    </button>
+                  </div>
+
+                  <input
+                    id="rst-confirm"
+                    type="password"
+                    required
+                    minLength={10}
+                    value={confirmPassword}
+                    onChange={(e) => setConfirmPassword(e.target.value)}
+                    placeholder={t.confirmPwdPlaceholder}
+                    className="w-full h-11 px-4 rounded-xl border border-[var(--iot-surface-border)] bg-[var(--iot-surface-0)]/50 focus:bg-[var(--iot-surface-1)] text-sm text-[var(--iot-ink-primary)] placeholder:text-[var(--iot-ink-tertiary)] placeholder:text-[11px] placeholder:font-medium placeholder:tracking-wider focus:outline-none focus:border-[var(--iot-primary)] focus:ring-2 focus:ring-[var(--iot-primary)]/20"
+                  />
+
+                  <p className="text-[11px] text-[var(--iot-ink-tertiary)] leading-tight">{t.pwdHint}</p>
+
+                  <div className="flex items-center justify-between gap-3 pt-2">
+                    <button
+                      type="button"
+                      onClick={() => goTo('signin')}
+                      className="px-4 py-2.5 rounded-xl border border-[var(--iot-surface-border)] hover:bg-[var(--iot-surface-2)] text-xs font-semibold text-[var(--iot-ink-secondary)] transition-colors cursor-pointer"
+                    >
+                      {t.back}
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={loading}
+                      className="flex-1 h-11 rounded-xl bg-[var(--iot-primary)] hover:bg-[var(--iot-primary-hover)] text-white text-xs font-semibold shadow-md shadow-[var(--iot-primary)]/20 transition-all cursor-pointer disabled:opacity-70"
+                    >
+                      {loading ? <Loader2 className="h-4 w-4 animate-spin mx-auto" /> : t.resetPassword}
+                    </button>
+                  </div>
+                </form>
+              )}
+
+              {/* -------------------- VISTA: RESET COMPLETADO -------------------- */}
+              {view === 'reset-done' && (
+                <div className="flex flex-col items-center gap-4 py-4 text-center">
+                  <div className="flex h-12 w-12 items-center justify-center rounded-full border border-[color:var(--iot-success)]/40 bg-[color:var(--iot-success)]/10 text-[var(--iot-success)]">
+                    <CheckCircle2 className="h-6 w-6" />
+                  </div>
+                  <p className="max-w-xs text-xs text-[var(--iot-ink-secondary)]">
+                    {t.resetDoneDesc}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => goTo('signin')}
+                    className="w-full h-11 rounded-xl bg-[var(--iot-primary)] hover:bg-[var(--iot-primary-hover)] text-white text-xs font-semibold shadow-md shadow-[var(--iot-primary)]/20 transition-all cursor-pointer flex items-center justify-center gap-2"
+                  >
+                    <span>{t.backToLogin}</span>
                     <ArrowRight className="h-3.5 w-3.5" />
-                  </>
-                )}
-                {loading && (
-                  <>
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                    Validando credenciales…
-                  </>
-                )}
-              </Button>
-            </form>
-          )}
-
-          {view === 'force-change' && (
-            <form onSubmit={handleForceChange} className="space-y-3.5">
-              <FloatingInput
-                label="Usuario o correo"
-                icon={UserIcon}
-                value={identifier}
-                disabled
-              />
-              <FloatingInput
-                id="current"
-                type="password"
-                label="Contraseña temporal actual"
-                icon={Lock}
-                autoComplete="current-password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                required
-              />
-              <FloatingInput
-                id="newpwd"
-                type="password"
-                label="Nueva contraseña"
-                icon={KeyRound}
-                autoComplete="new-password"
-                value={newPassword}
-                onChange={(e) => setNewPassword(e.target.value)}
-                required
-                minLength={10}
-              />
-              <FloatingInput
-                id="confirmpwd"
-                type="password"
-                label="Confirmar nueva contraseña"
-                icon={KeyRound}
-                autoComplete="new-password"
-                value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
-                required
-                minLength={10}
-              />
-
-              <PasswordHint />
-
-              <div className="flex items-center justify-between gap-2 pt-1">
-                <Button type="button" variant="ghost" icon={ArrowLeft} onClick={() => goTo('signin')}>
-                  Volver
-                </Button>
-                <Button type="submit" variant="primary" loading={loading}>
-                  Guardar y continuar
-                </Button>
-              </div>
-            </form>
-          )}
-
-          {view === 'forgot' && (
-            <form onSubmit={handleForgot} className="space-y-3.5">
-              <FloatingInput
-                id="forgot-email"
-                type="email"
-                label="Correo electrónico"
-                icon={Mail}
-                autoComplete="email"
-                value={identifier}
-                onChange={(e) => setIdentifier(e.target.value)}
-                required
-                autoFocus
-              />
-
-              <div className="flex items-center justify-between gap-2 pt-1">
-                <Button type="button" variant="ghost" icon={ArrowLeft} onClick={() => goTo('signin')}>
-                  Volver
-                </Button>
-                <Button type="submit" variant="primary" loading={loading}>
-                  Enviar código
-                </Button>
-              </div>
-            </form>
-          )}
-
-          {view === 'otp' && (
-            <form onSubmit={handleVerifyOtp} className="space-y-3.5">
-              <FloatingInput label="Correo electrónico" icon={Mail} value={identifier} disabled />
-              <FloatingInput
-                id="otp"
-                label="Código de verificación (6 dígitos)"
-                value={otpCode}
-                onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                required
-                inputMode="numeric"
-                pattern="\d{6}"
-                autoFocus
-                autoComplete="one-time-code"
-                className="iot-mono tracking-[0.4em]"
-              />
-
-              <div className="flex items-center justify-between gap-2 pt-1">
-                <Button type="button" variant="ghost" icon={ArrowLeft} onClick={() => goTo('forgot')}>
-                  Volver
-                </Button>
-                <Button type="submit" variant="primary" loading={loading}>
-                  Verificar código
-                </Button>
-              </div>
-            </form>
-          )}
-
-          {view === 'reset' && (
-            <form onSubmit={handleReset} className="space-y-3.5">
-              <FloatingInput label="Correo electrónico" icon={Mail} value={identifier} disabled />
-              <FloatingInput
-                id="rst-pwd"
-                type="password"
-                label="Nueva contraseña"
-                icon={KeyRound}
-                autoComplete="new-password"
-                value={newPassword}
-                onChange={(e) => setNewPassword(e.target.value)}
-                required
-                minLength={10}
-                autoFocus
-              />
-              <FloatingInput
-                id="rst-confirm"
-                type="password"
-                label="Confirmar nueva contraseña"
-                icon={KeyRound}
-                autoComplete="new-password"
-                value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
-                required
-                minLength={10}
-              />
-
-              <PasswordHint />
-
-              <div className="flex items-center justify-between gap-2 pt-1">
-                <Button type="button" variant="ghost" icon={ArrowLeft} onClick={() => goTo('signin')}>
-                  Cancelar
-                </Button>
-                <Button type="submit" variant="primary" loading={loading}>
-                  Restablecer contraseña
-                </Button>
-              </div>
-            </form>
-          )}
-
-          {view === 'reset-done' && (
-            <div className="flex flex-col items-center gap-4 py-4 text-center">
-              <div className="flex h-10 w-10 items-center justify-center rounded-full border border-[color:var(--iot-success)]/40 bg-[color:var(--iot-success)]/10 text-[var(--iot-success)]">
-                <CheckCircle2 className="h-5 w-5" />
-              </div>
-              <p className="max-w-xs text-xs text-[var(--iot-ink-secondary)]">
-                Tu contraseña se restableció correctamente. Puedes iniciar sesión con las nuevas
-                credenciales.
-              </p>
-              <Button variant="primary" icon={ArrowRight} onClick={() => goTo('signin')}>
-                Volver al inicio de sesión
-              </Button>
+                  </button>
+                </div>
+              )}
             </div>
-          )}
-        </Panel>
+          </div>
+        </div>
 
-        <footer className="mt-6 text-center text-[11px] text-[var(--iot-ink-tertiary)]">
-          Tus datos viajan cifrados y cada organización permanece aislada de las demás.
+        {/* Footer institucional discreto */}
+        <footer className="w-full text-center py-4 text-[11px] text-[var(--iot-ink-tertiary)]">
+          {t.footerText}
         </footer>
       </div>
     </div>
   );
 };
-
-/* ========================================================================== */
-/* Helpers locales                                                            */
-/* ========================================================================== */
-
-const FieldLabel: React.FC<{ label: string; htmlFor?: string; children: React.ReactNode }> = ({
-  label,
-  htmlFor,
-  children
-}) => (
-  <label htmlFor={htmlFor} className="flex flex-col gap-1.5">
-    <span className="text-xs font-medium text-[var(--iot-ink-secondary)]">{label}</span>
-    {children}
-  </label>
-);
-
-const PasswordHint: React.FC = () => (
-  <p className={cn('text-[11px] text-[var(--iot-ink-tertiary)]')}>
-    La política exige mínimo 10 caracteres con mayúsculas, minúsculas, un dígito y un símbolo.
-  </p>
-);
 
 export default LoginPage;
