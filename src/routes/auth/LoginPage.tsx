@@ -162,6 +162,31 @@ export const LoginPage: React.FC = () => {
     setNotice('');
   };
 
+  // Detección de enlace de invitación o reseteo en query string (?token=...&email=...) (Item 4)
+  React.useEffect(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const tokenParam = params.get('token') || params.get('resetToken');
+      const emailParam = params.get('email');
+      const modeParam = params.get('mode');
+
+      if (tokenParam && emailParam) {
+        setIdentifier(emailParam);
+        setResetToken(tokenParam);
+        setView('reset');
+        setNotice(
+          lang === 'es'
+            ? 'Invitación validada. Por favor define tu contraseña de acceso para comenzar.'
+            : 'Invitation validated. Please set your access password to begin.'
+        );
+      } else if (modeParam === 'forgot') {
+        setView('forgot');
+      }
+    } catch {
+      // no-op en caso de SSR o parsing issues
+    }
+  }, [lang]);
+
   const extractErrorMessage = (e: unknown): string => {
     const err = e as {
       response?: { data?: { detail?: string; message?: string; error?: string } };

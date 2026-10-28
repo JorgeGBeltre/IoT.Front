@@ -14,7 +14,8 @@ import {
   Copy,
   KeyRound,
   ShieldCheck,
-  Info
+  Info,
+  Link as LinkIcon
 } from 'lucide-react';
 import { api } from '../../services/api';
 import {
@@ -167,6 +168,7 @@ export const UsersPage: React.FC = () => {
   // (ni localStorage, ni log, ni estado posterior).
   const [createdUser, setCreatedUser] = useState<CreateUserResponse | null>(null);
   const [copiedPwd, setCopiedPwd] = useState(false);
+  const [copiedLink, setCopiedLink] = useState(false);
 
   // Accesibilidad de los dos modales de esta página.
   // Alta: foco inicial al primer campo; Escape cierra (no hay pérdida de datos).
@@ -245,10 +247,11 @@ export const UsersPage: React.FC = () => {
         // al nodo del propio invitador.
         targetCustomerId: inviteCustomerId || undefined
       });
-      // Cerrar el formulario y abrir el aviso de un solo uso con la contraseña temporal.
+      // Cerrar el formulario y abrir el aviso de un solo uso con la contraseña temporal y link de invitación.
       setIsInviteModalOpen(false);
       resetInviteForm();
       setCopiedPwd(false);
+      setCopiedLink(false);
       setCreatedUser(created);
       // Refrescar la lista para que aparezca el usuario recién creado.
       load();
@@ -271,10 +274,22 @@ export const UsersPage: React.FC = () => {
     }
   };
 
+  const copyInvitationLink = async () => {
+    if (!createdUser?.invitationLink) return;
+    try {
+      await navigator.clipboard.writeText(createdUser.invitationLink);
+      setCopiedLink(true);
+      setTimeout(() => setCopiedLink(false), 1800);
+    } catch {
+      /* ignore */
+    }
+  };
+
   // Cerrar el aviso DESCARTA la contraseña del estado (appsec: no se conserva tras cerrar).
   const dismissCreatedUser = () => {
     setCreatedUser(null);
     setCopiedPwd(false);
+    setCopiedLink(false);
   };
 
   const columns: Column<TenantUser>[] = [
@@ -737,6 +752,37 @@ export const UsersPage: React.FC = () => {
                   </Button>
                 </div>
               </div>
+
+              {createdUser.invitationLink && (
+                <div className="rounded-md border border-[var(--iot-primary)]/40 bg-[var(--iot-primary)]/10 p-3">
+                  <div className="mb-1.5 flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <LinkIcon className="h-3.5 w-3.5 text-[var(--iot-primary)]" />
+                      <span className="text-xs font-medium text-[var(--iot-ink-primary)]">
+                        Enlace de invitación (fijar contraseña)
+                      </span>
+                    </div>
+                    <span className="text-[10px] text-[var(--iot-ink-secondary)]">Válido por 7 días</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <code
+                      className="iot-mono flex-1 select-all truncate rounded border border-[var(--iot-surface-border)] bg-[var(--iot-surface-1)] px-2.5 py-1.5 text-[11px] text-[var(--iot-ink-primary)]"
+                      title={createdUser.invitationLink}
+                    >
+                      {createdUser.invitationLink}
+                    </code>
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      icon={copiedLink ? Check : Copy}
+                      onClick={copyInvitationLink}
+                      title="Copiar enlace de invitación"
+                    >
+                      {copiedLink ? 'Copiado' : 'Copiar'}
+                    </Button>
+                  </div>
+                </div>
+              )}
 
               <div className="flex items-start gap-2 text-[11px] text-[var(--iot-ink-tertiary)]">
                 <Info className="mt-0.5 h-3.5 w-3.5 flex-shrink-0" />

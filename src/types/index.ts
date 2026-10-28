@@ -70,6 +70,7 @@ export interface CreateUserResponse {
   mustChangePassword: boolean;
   temporaryPassword: string;
   notice: string;
+  invitationLink?: string;
 }
 
 export interface Device {
