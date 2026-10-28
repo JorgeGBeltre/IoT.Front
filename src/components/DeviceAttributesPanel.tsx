@@ -39,7 +39,7 @@ function formatWhen(iso: string): string {
 
 /**
  * Panel de Atributos del dispositivo (P1b). Muestra TRES grupos con etiquetas de negocio;
- * nunca expone la jerga técnica de "scope". El grupo reportado por el equipo es sólo lectura;
+ * nunca expone la jerga técnica de "scope". El grupo reportado por el dispositivo es sólo lectura;
  * los de negocio y configuración son editables cuando el backend lo permite.
  */
 export const DeviceAttributesPanel: React.FC<DeviceAttributesPanelProps> = ({ deviceId, canEdit = false }) => {
@@ -94,7 +94,7 @@ export const DeviceAttributesPanel: React.FC<DeviceAttributesPanelProps> = ({ de
   return (
     <div className="space-y-6">
       <ReadOnlyAttributeGroup
-        title="Reportado por el equipo"
+        title="Reportado por el dispositivo"
         subtitle="Valores que el propio dispositivo informa (p. ej. versión de firmware o identificadores). No se pueden editar desde aquí."
         icon={RadioTower}
         items={attributes.client}
@@ -102,7 +102,7 @@ export const DeviceAttributesPanel: React.FC<DeviceAttributesPanelProps> = ({ de
 
       <EditableAttributeGroup
         title="Datos de negocio"
-        subtitle="Información que tú asignas al dispositivo para tu operación (p. ej. responsable, ubicación o número de activo). El equipo nunca la ve."
+        subtitle="Información que tú asignas al dispositivo para tu operación (p. ej. responsable, ubicación o número de activo). El dispositivo nunca la ve."
         icon={Briefcase}
         scope="server"
         items={attributes.server}
@@ -112,7 +112,7 @@ export const DeviceAttributesPanel: React.FC<DeviceAttributesPanelProps> = ({ de
       />
 
       <EditableAttributeGroup
-        title="Configuración del equipo"
+        title="Configuración del dispositivo"
         subtitle="Ajustes deseados que preparas para el dispositivo."
         icon={SlidersHorizontal}
         scope="shared"
@@ -120,14 +120,14 @@ export const DeviceAttributesPanel: React.FC<DeviceAttributesPanelProps> = ({ de
         deviceId={deviceId}
         canEdit={canEdit}
         onChanged={load}
-        note="Los ajustes se guardan como estado deseado en la plataforma y se transmiten automáticamente al dispositivo físico según su protocolo (MQTT o TCP)."
+        note="Los ajustes se guardan como estado deseado en la plataforma y se transmiten automáticamente al dispositivo físico según su protocolo (MQTT, TCP o HTTP)."
       />
     </div>
   );
 };
 
 /* -------------------------------------------------------------------------- */
-/* Grupo de sólo lectura (reportado por el equipo)                            */
+/* Grupo de sólo lectura (reportado por el dispositivo)                       */
 /* -------------------------------------------------------------------------- */
 const ReadOnlyAttributeGroup: React.FC<{
   title: string;
@@ -148,7 +148,7 @@ const ReadOnlyAttributeGroup: React.FC<{
     {items.length === 0 ? (
       <EmptyState
         icon={Icon}
-        title="Sin datos del equipo"
+        title="Sin datos del dispositivo"
         description="El dispositivo aún no ha reportado información de este tipo."
       />
     ) : (
@@ -199,6 +199,10 @@ const EditableAttributeGroup: React.FC<{
   // Edición en línea
   const [editingKey, setEditingKey] = useState<string | null>(null);
   const [editingValue, setEditingValue] = useState('');
+  const editInputRef = React.useRef<HTMLInputElement | null>(null);
+
+  // Confirmación de borrado
+  const [deletingKey, setDeletingKey] = useState<string | null>(null);
 
   // Alta de atributo
   const [newKey, setNewKey] = useState('');
@@ -228,9 +232,14 @@ const EditableAttributeGroup: React.FC<{
   };
 
   const startEdit = (item: DeviceAttributeItem) => {
+    setDeletingKey(null);
     setEditingKey(item.key);
     setEditingValue(item.value);
     setFeedback(null);
+    setTimeout(() => {
+      editInputRef.current?.focus();
+      editInputRef.current?.select();
+    }, 50);
   };
 
   const cancelEdit = () => {
@@ -259,6 +268,7 @@ const EditableAttributeGroup: React.FC<{
     try {
       await api.deleteDeviceAttribute(deviceId, scope, key);
       if (editingKey === key) cancelEdit();
+      setDeletingKey(null);
       await onChanged();
       setFeedback({ tone: 'success', message: `Atributo "${key}" eliminado.` });
     } catch (err) {
@@ -317,6 +327,7 @@ const EditableAttributeGroup: React.FC<{
                       <td className="px-3 py-2">
                         {isEditing ? (
                           <TextInput
+                            ref={editInputRef}
                             aria-label={`Valor de ${item.key}`}
                             value={editingValue}
                             onChange={(ev) => setEditingValue(ev.target.value)}
@@ -347,6 +358,30 @@ const EditableAttributeGroup: React.FC<{
                                   Cancelar
                                 </Button>
                               </>
+                            ) : deletingKey === item.key ? (
+                              <div className="flex items-center gap-1.5">
+                                <span className="text-[11px] font-medium text-[var(--iot-danger)]">¿Eliminar?</span>
+                                <Button
+                                  variant="danger"
+                                  size="sm"
+                                  icon={Check}
+                                  loading={busy}
+                                  onClick={() => handleDelete(item.key)}
+                                  aria-label={`Confirmar eliminar ${item.key}`}
+                                >
+                                  Sí
+                                </Button>
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  icon={X}
+                                  disabled={busy}
+                                  onClick={() => setDeletingKey(null)}
+                                  aria-label="Cancelar eliminación"
+                                >
+                                  No
+                                </Button>
+                              </div>
                             ) : (
                               <>
                                 <Button
@@ -364,7 +399,10 @@ const EditableAttributeGroup: React.FC<{
                                   size="sm"
                                   icon={Trash2}
                                   disabled={busy}
-                                  onClick={() => handleDelete(item.key)}
+                                  onClick={() => {
+                                    if (editingKey === item.key) cancelEdit();
+                                    setDeletingKey(item.key);
+                                  }}
                                   aria-label={`Eliminar ${item.key}`}
                                 >
                                   Eliminar

@@ -356,21 +356,25 @@ export interface TextInputProps extends React.InputHTMLAttributes<HTMLInputEleme
   icon?: React.ComponentType<{ className?: string }>;
 }
 
-export const TextInput: React.FC<TextInputProps> = ({ icon: Icon, className, ...rest }) => (
-  <div className="relative">
-    {Icon && (
-      <Icon className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--iot-ink-tertiary)]" />
-    )}
-    <input
-      {...rest}
-      className={cn(
-        'h-9 w-full rounded-md border border-[var(--iot-surface-border)] bg-[var(--iot-surface-2)] text-sm text-[var(--iot-ink-primary)] placeholder-[var(--iot-ink-tertiary)] transition-colors focus:border-[var(--iot-accent-500)] focus:outline-none',
-        Icon ? 'pl-8 pr-3' : 'px-3',
-        className
+export const TextInput = React.forwardRef<HTMLInputElement, TextInputProps>(
+  ({ icon: Icon, className, ...rest }, ref) => (
+    <div className="relative">
+      {Icon && (
+        <Icon className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--iot-ink-tertiary)]" />
       )}
-    />
-  </div>
+      <input
+        ref={ref}
+        {...rest}
+        className={cn(
+          'h-9 w-full rounded-md border border-[var(--iot-surface-border)] bg-[var(--iot-surface-2)] text-sm text-[var(--iot-ink-primary)] placeholder-[var(--iot-ink-tertiary)] transition-colors focus:border-[var(--iot-accent-500)] focus:outline-none',
+          Icon ? 'pl-8 pr-3' : 'px-3',
+          className
+        )}
+      />
+    </div>
+  )
 );
+TextInput.displayName = 'TextInput';
 
 /* ========================================================================== */
 /* SelectInput                                                                */
