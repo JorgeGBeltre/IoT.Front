@@ -241,7 +241,7 @@ export const NotificationDrawer: React.FC<NotificationDrawerProps> = ({ isOpen, 
                               onClick={() => handleNavigate(`/devices/${alert.deviceId}`)}
                               className="flex items-center gap-0.5 text-[10px] font-medium text-[var(--iot-ink-secondary)] hover:text-[var(--iot-primary)]"
                             >
-                              <span>Ver equipo</span>
+                              <span>Ver dispositivo</span>
                               <ExternalLink className="h-2.5 w-2.5" />
                             </button>
                           )}

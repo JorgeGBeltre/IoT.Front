@@ -465,7 +465,7 @@ export const DeviceDetailPage: React.FC = () => {
           )}
 
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-            <Panel title="Identificación del Equipo" subtitle="Identificadores físicos y registrales">
+            <Panel title="Identificación del Dispositivo" subtitle="Identificadores físicos y registrales">
             <dl className="space-y-2.5 text-xs">
               <div className="flex justify-between border-b border-[var(--iot-surface-border)] pb-1.5">
                 <dt className="text-[var(--iot-ink-secondary)]">Nombre</dt>
@@ -775,7 +775,7 @@ export const DeviceDetailPage: React.FC = () => {
 
           <Panel title="Aislamiento de la Organización">
             <p className="text-xs text-[var(--iot-ink-secondary)] leading-relaxed">
-              Este dispositivo está aislado dentro de tu organización. Solo los equipos autorizados de tu
+              Este dispositivo está aislado dentro de tu organización. Solo los usuarios y dispositivos autorizados de tu
               organización pueden enviar o recibir sus datos; ningún tercero puede acceder a su información.
             </p>
           </Panel>

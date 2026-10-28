@@ -327,10 +327,28 @@ const EditableAttributeGroup: React.FC<{
                       <td className="px-3 py-2">
                         {isEditing ? (
                           <TextInput
-                            ref={editInputRef}
+                            ref={(el) => {
+                              editInputRef.current = el;
+                              if (el) {
+                                requestAnimationFrame(() => {
+                                  el.focus();
+                                  el.select();
+                                });
+                              }
+                            }}
+                            autoFocus
                             aria-label={`Valor de ${item.key}`}
                             value={editingValue}
                             onChange={(ev) => setEditingValue(ev.target.value)}
+                            onKeyDown={(ev) => {
+                              if (ev.key === 'Enter') {
+                                ev.preventDefault();
+                                handleSaveEdit(item.key);
+                              } else if (ev.key === 'Escape') {
+                                ev.preventDefault();
+                                cancelEdit();
+                              }
+                            }}
                             disabled={busy}
                           />
                         ) : (
@@ -359,8 +377,10 @@ const EditableAttributeGroup: React.FC<{
                                 </Button>
                               </>
                             ) : deletingKey === item.key ? (
-                              <div className="flex items-center gap-1.5">
-                                <span className="text-[11px] font-medium text-[var(--iot-danger)]">¿Eliminar?</span>
+                              <div className="flex items-center gap-1.5 rounded-md border border-[var(--iot-danger)]/30 bg-[color:var(--iot-danger)]/10 px-2 py-1">
+                                <span className="text-[11px] font-medium text-[var(--iot-danger)]">
+                                  ¿Eliminar &quot;{item.key}&quot;?
+                                </span>
                                 <Button
                                   variant="danger"
                                   size="sm"
@@ -368,6 +388,7 @@ const EditableAttributeGroup: React.FC<{
                                   loading={busy}
                                   onClick={() => handleDelete(item.key)}
                                   aria-label={`Confirmar eliminar ${item.key}`}
+                                  autoFocus
                                 >
                                   Sí
                                 </Button>
