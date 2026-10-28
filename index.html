@@ -12,19 +12,6 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <!-- Leaflet CSS -->
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
-    <!-- Theme Initializer (Anti-FOUC for Light / Dark / System) -->
-    <script>
-      (function() {
-        try {
-          var key = 'iot_theme';
-          var stored = localStorage.getItem(key) || 'system';
-          var isDark = stored === 'dark' || (stored === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
-          document.documentElement.classList.remove('light', 'dark');
-          document.documentElement.classList.add(isDark ? 'dark' : 'light');
-          document.documentElement.style.colorScheme = isDark ? 'dark' : 'light';
-        } catch (e) {}
-      })();
-    </script>
   </head>
   <body>
     <div id="root"></div>
