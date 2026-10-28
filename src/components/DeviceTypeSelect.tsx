@@ -7,9 +7,9 @@ export interface DeviceTypeOption {
   group: string;
   model: string;
   displayName: string;
-  category: 'gps';
-  transport: 'TCP';
-  protocol: 'GT06' | 'Queclink' | 'Coban' | 'iStartek' | 'Jointech' | 'Mictrack';
+  category: 'gps' | 'iot';
+  transport: 'TCP' | 'MQTT';
+  protocol: 'GT06' | 'Queclink' | 'Coban' | 'iStartek' | 'Jointech' | 'Mictrack' | 'MQTTv5-JSON';
   defaultPort: number;
   framing: string;
   capabilities: string[];
@@ -17,6 +17,34 @@ export interface DeviceTypeOption {
 }
 
 export const DEVICE_CATALOG: DeviceTypeOption[] = [
+  // ESP32 IoT / Microcontroladores
+  {
+    id: 'esp32-gps',
+    group: 'Espressif',
+    model: 'ESP32 GPS Tracker',
+    displayName: 'ESP32 GPS Tracker (MQTT)',
+    category: 'gps',
+    transport: 'MQTT',
+    protocol: 'MQTTv5-JSON',
+    defaultPort: 1883,
+    framing: 'JSON Telemetry (MQTT 5.0)',
+    capabilities: ['GPS', 'Accident', 'RelayCutoff', 'Telemetry'],
+    suggestedName: 'ESP32 GPS Tracker - Flota'
+  },
+  {
+    id: 'esp32-relay',
+    group: 'Espressif',
+    model: 'ESP32 Relay Switch Pro',
+    displayName: 'ESP32 Conmutador Relé (MQTT)',
+    category: 'iot',
+    transport: 'MQTT',
+    protocol: 'MQTTv5-JSON',
+    defaultPort: 1883,
+    framing: 'JSON State & Command (MQTT 5.0)',
+    capabilities: ['RelayCutoff', 'Telemetry'],
+    suggestedName: 'ESP32 Control Relé'
+  },
+
   // SEEWORLD
   {
     id: 'seeworld-r12l-f',

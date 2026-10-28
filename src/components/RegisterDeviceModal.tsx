@@ -88,10 +88,17 @@ export const RegisterDeviceModal: React.FC<RegisterDeviceModalProps> = ({
   const serverHost = getGatewayHost();
   const serverAddress = `${serverHost}:${selectedDevice.defaultPort}`;
 
-  // Manejo de entrada numérica estricta para el IMEI
+  const isMqtt = selectedDevice.transport === 'MQTT';
+
+  // Manejo de entrada: numérico para IMEI (TCP) o alfanumérico para Chip ID (MQTT / ESP32)
   const handleImeiChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const numericOnly = e.target.value.replace(/\D/g, '').slice(0, 15);
-    setUniqueId(numericOnly);
+    if (isMqtt) {
+      const clean = e.target.value.replace(/[^a-zA-Z0-9_\-:.]/g, '').toUpperCase().slice(0, 24);
+      setUniqueId(clean);
+    } else {
+      const numericOnly = e.target.value.replace(/\D/g, '').slice(0, 15);
+      setUniqueId(numericOnly);
+    }
   };
 
   const handleFinish = async () => {
@@ -99,9 +106,16 @@ export const RegisterDeviceModal: React.FC<RegisterDeviceModalProps> = ({
       setErrorMsg('El campo "Name: *" es obligatorio.');
       return;
     }
-    if (!uniqueId || uniqueId.length < 10) {
-      setErrorMsg('El campo "Unique ID: *" (IMEI) es obligatorio y debe contener entre 10 y 15 dígitos numéricos.');
-      return;
+    if (isMqtt) {
+      if (!uniqueId || uniqueId.length < 4) {
+        setErrorMsg('El campo "Unique ID: *" (Chip ID) es obligatorio (mínimo 4 caracteres alfanuméricos).');
+        return;
+      }
+    } else {
+      if (!uniqueId || uniqueId.length < 10) {
+        setErrorMsg('El campo "Unique ID: *" (IMEI) es obligatorio y debe contener entre 10 y 15 dígitos numéricos.');
+        return;
+      }
     }
 
     setLoading(true);
@@ -233,19 +247,27 @@ export const RegisterDeviceModal: React.FC<RegisterDeviceModalProps> = ({
               />
 
               <FloatingInput
-                label="Unique ID (IMEI)"
+                label={isMqtt ? "Unique ID (Chip ID)" : "Unique ID (IMEI)"}
                 required
-                inputMode="numeric"
-                pattern="[0-9]*"
+                inputMode={isMqtt ? "text" : "numeric"}
+                pattern={isMqtt ? undefined : "[0-9]*"}
                 value={uniqueId}
                 onChange={handleImeiChange}
-                placeholder="351969562721598"
+                placeholder={isMqtt ? "B81B05BBBC2C" : "351969562721598"}
                 error={
-                  (!uniqueId || uniqueId.length < 10) && errorMsg
-                    ? 'IMEI numérico obligatorio (10 a 15 dígitos)'
+                  ((isMqtt && (!uniqueId || uniqueId.length < 4)) ||
+                    (!isMqtt && (!uniqueId || uniqueId.length < 10))) &&
+                  errorMsg
+                    ? isMqtt
+                      ? 'Chip ID alfanumérico obligatorio (mínimo 4 caracteres)'
+                      : 'IMEI numérico obligatorio (10 a 15 dígitos)'
                     : undefined
                 }
-                helperText="Identificador numérico exclusivo del hardware (10-15 dígitos)"
+                helperText={
+                  isMqtt
+                    ? 'Identificador de hardware único (Chip ID, MAC o Device ID)'
+                    : 'Identificador numérico exclusivo del hardware (10-15 dígitos)'
+                }
                 className="iot-mono font-semibold"
               />
             </div>
