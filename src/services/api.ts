@@ -328,6 +328,21 @@ export const api = {
     }
   },
 
+  async reparentCustomer(
+    id: string,
+    newParentCustomerId: string | null
+  ): Promise<Customer> {
+    try {
+      const { data } = await apiClient.post<Customer>(`/customers/${id}/reparent`, {
+        newParentCustomerId: newParentCustomerId || null
+      });
+      return data;
+    } catch (err: any) {
+      const serverMsg = err.response?.data?.error || err.response?.data?.message || err.message;
+      throw new Error(serverMsg || 'No se pudo reubicar el cliente');
+    }
+  },
+
   /**
    * Listado de usuarios del tenant (GET /api/v1/users). El backend acota automáticamente al
    * subárbol visible y añade `customerName` (E8.6b) para mostrar a qué cliente pertenece cada
