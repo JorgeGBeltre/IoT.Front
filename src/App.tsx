@@ -224,7 +224,14 @@ export const App: React.FC = () => {
               <Route path="commands" element={withAdmin(<CommandsPage />)} />
               <Route path="events" element={withSuspense(<EventsPage />)} />
               <Route path="profiles" element={withAdmin(<ProfilesPage />)} />
-              <Route path="brokers" element={withSuperAdmin(<BrokersPage />)} />
+              {/* Gestión de brokers: rol ADMIN del tenant (coherente con Integraciones y con el
+                  gate BrokerManage del backend, cuyo default efectivo admite Admin). Antes estaba
+                  tras withSuperAdmin, pero el modelo de roles asignables es cerrado (Admin/Operator/
+                  Viewer): ningún rol satisfacía isSuperAdminRole, así que la página quedaba
+                  inalcanzable para todos. withSuperAdmin/RequireSuperAdmin/isSuperAdminRole quedan
+                  RESERVADOS para un futuro nivel superadmin de plataforma (ADR-013); re-restringir
+                  esta ruta es volver a withSuperAdmin. */}
+              <Route path="brokers" element={withAdmin(<BrokersPage />)} />
               <Route path="history" element={withSuspense(<HistoryPage />)} />
               <Route path="diagnostics" element={withAdmin(<DiagnosticsPage />)} />
               <Route path="audit" element={withAdmin(<AuditPage />)} />
