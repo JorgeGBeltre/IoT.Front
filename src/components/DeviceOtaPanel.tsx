@@ -6,17 +6,15 @@ import {
   Upload,
   CheckCircle2,
   AlertTriangle,
-  FileCode,
   Layers,
   Clock,
-  HardDrive,
   Copy,
   Check,
   Play
 } from 'lucide-react';
 import { apiClient } from '../shared/api/client';
 import { signalRService, OtaProgressEvent } from '../services/signalr';
-import { Badge, Button, Panel, StatusDot } from '../shared/ui';
+import { Badge, Button, Panel, StatusDot, LiveDot } from '../shared/ui';
 
 export interface DeviceOtaPanelProps {
   deviceId: string;
@@ -375,14 +373,14 @@ export const DeviceOtaPanel: React.FC<DeviceOtaPanelProps> = ({
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <div className="rounded-md border border-[var(--iot-surface-border)] bg-[var(--iot-surface-2)] p-3">
             <span className="block text-[11px] text-[var(--iot-ink-secondary)]">Firmware Actual</span>
-            <span className="iot-mono text-sm font-semibold text-[var(--iot-ink-primary)]">
+            <span className="iot-mono iot-tabnum text-sm font-semibold text-[var(--iot-ink-primary)]">
               {currentFirmwareVersion || status?.currentVersion || 'Desconocido'}
             </span>
           </div>
 
           <div className="rounded-md border border-[var(--iot-surface-border)] bg-[var(--iot-surface-2)] p-3">
             <span className="block text-[11px] text-[var(--iot-ink-secondary)]">Versión Objetivo OTA</span>
-            <span className="iot-mono text-sm font-semibold text-[var(--iot-accent-400)]">
+            <span className="iot-mono iot-tabnum text-sm font-semibold text-[var(--iot-accent-400)]">
               {status?.targetVersion || '—'}
             </span>
           </div>
@@ -404,7 +402,7 @@ export const DeviceOtaPanel: React.FC<DeviceOtaPanelProps> = ({
 
           <div className="rounded-md border border-[var(--iot-surface-border)] bg-[var(--iot-surface-2)] p-3">
             <span className="block text-[11px] text-[var(--iot-ink-secondary)]">Última Actividad</span>
-            <span className="inline-flex items-center gap-1 text-xs text-[var(--iot-ink-primary)]">
+            <span className="iot-tabnum inline-flex items-center gap-1 text-xs text-[var(--iot-ink-primary)]">
               <Clock className="h-3 w-3 text-[var(--iot-ink-tertiary)]" />
               {status?.updatedAt ? new Date(status.updatedAt).toLocaleTimeString() : '—'}
             </span>
@@ -416,12 +414,12 @@ export const DeviceOtaPanel: React.FC<DeviceOtaPanelProps> = ({
           <div className="rounded-md border border-[color:var(--iot-warning)]/30 bg-[color:var(--iot-warning)]/5 p-4">
             <div className="flex items-center justify-between text-xs">
               <div className="flex items-center gap-2">
-                <RefreshCw className="h-4 w-4 animate-spin text-[var(--iot-warning)]" />
+                <LiveDot />
                 <span className="font-medium text-[var(--iot-ink-primary)]">
                   Transmitiendo imagen OTA a {chipId}
                 </span>
               </div>
-              <span className="iot-mono font-semibold text-[var(--iot-warning)]">{progressPercent}%</span>
+              <span className="iot-mono iot-tabnum font-semibold text-[var(--iot-warning)]">{progressPercent}%</span>
             </div>
 
             <div className="mt-2.5 h-2.5 w-full overflow-hidden rounded-full bg-[var(--iot-surface-3)]">
@@ -432,7 +430,7 @@ export const DeviceOtaPanel: React.FC<DeviceOtaPanelProps> = ({
             </div>
 
             <div className="mt-2 flex items-center justify-between text-[11px] text-[var(--iot-ink-secondary)]">
-              <span>
+              <span className="iot-tabnum">
                 Bloque {status.lastChunkSent} de {status.totalChunks}
               </span>
               <span>Entrega segura</span>
@@ -473,7 +471,7 @@ export const DeviceOtaPanel: React.FC<DeviceOtaPanelProps> = ({
           ) : (
             <div className="overflow-x-auto rounded-md border border-[var(--iot-surface-border)]">
               <table className="w-full border-collapse text-left text-xs">
-                <thead className="bg-[var(--iot-surface-2)] text-[11px] uppercase tracking-wide text-[var(--iot-ink-secondary)]">
+                <thead className="bg-[var(--iot-surface-2)] text-[11px] text-[var(--iot-ink-secondary)]">
                   <tr>
                     <th className="px-3.5 py-2 font-medium">Versión</th>
                     <th className="px-3.5 py-2 font-medium">Modelo</th>
@@ -488,7 +486,7 @@ export const DeviceOtaPanel: React.FC<DeviceOtaPanelProps> = ({
                   {availableVersions.map((v) => (
                     <tr key={v.id} className="hover:bg-[var(--iot-surface-2)]/50">
                       <td className="px-3.5 py-2">
-                        <span className="iot-mono font-medium text-[var(--iot-ink-primary)]">
+                        <span className="iot-mono iot-tabnum font-medium text-[var(--iot-ink-primary)]">
                           v{v.version}
                         </span>
                         {v.version === currentFirmwareVersion && (
@@ -501,7 +499,7 @@ export const DeviceOtaPanel: React.FC<DeviceOtaPanelProps> = ({
                       <td className="iot-mono px-3.5 py-2 text-[11px] text-[var(--iot-ink-secondary)]">
                         {v.filename}
                       </td>
-                      <td className="iot-mono px-3.5 py-2 text-[11px] text-[var(--iot-ink-secondary)]">
+                      <td className="iot-mono iot-tabnum px-3.5 py-2 text-[11px] text-[var(--iot-ink-secondary)]">
                         {(v.fileSizeBytes / 1024).toFixed(1)} KB
                       </td>
                       <td className="px-3.5 py-2">
@@ -519,7 +517,7 @@ export const DeviceOtaPanel: React.FC<DeviceOtaPanelProps> = ({
                           <span>{v.sha256Hex ? `${v.sha256Hex.slice(0, 10)}...` : '—'}</span>
                         </button>
                       </td>
-                      <td className="px-3.5 py-2 text-[var(--iot-ink-secondary)]">
+                      <td className="iot-tabnum px-3.5 py-2 text-[var(--iot-ink-secondary)]">
                         {new Date(v.uploadedAt).toLocaleDateString()}
                       </td>
                       <td className="px-3.5 py-2 text-right">

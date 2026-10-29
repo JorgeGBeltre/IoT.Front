@@ -18,3 +18,15 @@ export function isAdminRole(role?: string | null): boolean {
   const r = role.toLowerCase();
   return r.includes('admin') || r.includes('owner') || r.includes('super');
 }
+
+/**
+ * ¿El rol corresponde a un SUPERADMIN de plataforma/sistema (por encima del admin
+ * de organización)? Reconoce "Superadmin", "Platform Super Admin", "System ...".
+ * Fail-closed: un rol vacío o de organización (Admin/Operator/Viewer) → NO superadmin.
+ * Es gating de UX para páginas de infraestructura; la autorización real la aplica el backend.
+ */
+export function isSuperAdminRole(role?: string | null): boolean {
+  if (!role) return false;
+  const r = role.toLowerCase();
+  return r.includes('super') || r.includes('platform') || r.includes('system');
+}

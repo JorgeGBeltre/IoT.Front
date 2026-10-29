@@ -4,24 +4,16 @@ import {
   Cpu,
   Search,
   Activity,
-  Terminal,
   Key,
   ExternalLink,
-  Clock,
   Plus,
   Bluetooth,
-  Radio,
   LayoutGrid,
   List,
   Power,
   Navigation,
   Gauge,
-  Sliders,
-  Download,
-  Filter,
-  Layers,
-  CheckCircle2,
-  AlertTriangle
+  Download
 } from 'lucide-react';
 import { useDeviceStore } from '../../shared/store/deviceStore';
 import { useUiStore } from '../../shared/store/uiStore';
@@ -134,7 +126,7 @@ export const InventoryPage: React.FC = () => {
       render: (d) => (
         <div className="flex flex-col gap-0.5">
           <span className="text-sm font-semibold text-[var(--iot-ink-primary)]">{d.name}</span>
-          <span className="iot-mono text-[11px] text-[var(--iot-ink-tertiary)]">ID: {d.id.slice(0, 8)}</span>
+          <span className="iot-mono text-[11px] text-[var(--iot-ink-secondary)]">ID: {d.id.slice(0, 8)}</span>
         </div>
       )
     },
@@ -145,7 +137,7 @@ export const InventoryPage: React.FC = () => {
         <div className="flex flex-col gap-0.5">
           <span className="iot-mono text-xs text-[var(--iot-ink-primary)]">{d.chipId}</span>
           {d.macAddress && (
-            <span className="iot-mono text-[11px] text-[var(--iot-ink-tertiary)]">{d.macAddress}</span>
+            <span className="iot-mono text-[11px] text-[var(--iot-ink-secondary)]">{d.macAddress}</span>
           )}
         </div>
       )
@@ -156,7 +148,7 @@ export const InventoryPage: React.FC = () => {
       render: (d) => (
         <div className="flex flex-col gap-0.5">
           <span className="text-xs font-medium text-[var(--iot-ink-primary)]">{d.model}</span>
-          <span className="text-[11px] text-[var(--iot-ink-tertiary)]">{d.manufacturer}</span>
+          <span className="text-[11px] text-[var(--iot-ink-secondary)]">{d.manufacturer}</span>
         </div>
       )
     },
@@ -191,7 +183,7 @@ export const InventoryPage: React.FC = () => {
       header: 'Última Comunicación',
       render: (d) => {
         const date = d.lastCommunication ? new Date(d.lastCommunication).toLocaleTimeString() : '—';
-        return <span className="text-xs text-[var(--iot-ink-secondary)]">{date}</span>;
+        return <span className="iot-tabnum text-xs text-[var(--iot-ink-secondary)]">{date}</span>;
       }
     },
     {
@@ -239,7 +231,7 @@ export const InventoryPage: React.FC = () => {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Gestión de Dispositivos e Inventario"
+        title="Dispositivos e inventario"
         subtitle="Administración centralizada de sensores, actuadores y unidades de rastreo vehicular."
         icon={Cpu}
         actions={
@@ -321,7 +313,7 @@ export const InventoryPage: React.FC = () => {
         <div className="flex flex-wrap items-center gap-2">
           {/* Filtro por Categoría */}
           <div className="flex items-center gap-1">
-            <span className="text-[11px] font-medium text-[var(--iot-ink-tertiary)] uppercase tracking-wider">Tipo:</span>
+            <span className="text-[11px] font-medium text-[var(--iot-ink-secondary)]">Tipo:</span>
             <div className="inline-flex rounded-lg border border-[var(--iot-surface-border)] bg-[var(--iot-surface-2)] p-0.5 text-xs">
               {[
                 { id: 'All', label: 'Todos' },
@@ -347,7 +339,7 @@ export const InventoryPage: React.FC = () => {
 
           {/* Filtro por Estado de Presencia */}
           <div className="flex items-center gap-1">
-            <span className="text-[11px] font-medium text-[var(--iot-ink-tertiary)] uppercase tracking-wider">Estado:</span>
+            <span className="text-[11px] font-medium text-[var(--iot-ink-secondary)]">Estado:</span>
             <div className="inline-flex rounded-lg border border-[var(--iot-surface-border)] bg-[var(--iot-surface-2)] p-0.5 text-xs">
               {[
                 { id: 'All', label: 'Todos' },
@@ -400,7 +392,7 @@ export const InventoryPage: React.FC = () => {
                     navigate(`/devices/${device.id}`);
                   }}
                   className={cn(
-                    'group relative flex cursor-pointer flex-col justify-between rounded-2xl border bg-[var(--iot-surface)] p-5 shadow-sm transition-all duration-200 hover:border-[var(--iot-primary)]/50 hover:shadow-md',
+                    'group relative flex cursor-pointer flex-col justify-between rounded-2xl border bg-[var(--iot-surface)] p-5 transition-all duration-200 hover:border-[var(--iot-primary)]/50',
                     isOnline
                       ? 'border-[var(--iot-border)]'
                       : 'border-[var(--iot-border)] opacity-85'
@@ -468,7 +460,7 @@ export const InventoryPage: React.FC = () => {
                     {isGps && (
                       <div className="flex items-center justify-between text-[var(--iot-text-secondary)]">
                         <span>Velocidad:</span>
-                        <span className="iot-mono font-semibold text-[var(--iot-primary)]">
+                        <span className="iot-mono iot-tabnum font-semibold text-[var(--iot-primary)]">
                           {pos?.speed !== undefined ? `${pos.speed} km/h` : '0 km/h'}
                         </span>
                       </div>
@@ -476,7 +468,7 @@ export const InventoryPage: React.FC = () => {
 
                     <div className="flex items-center justify-between text-[var(--iot-text-secondary)]">
                       <span>Último reporte:</span>
-                      <span className="text-[11px]">
+                      <span className="iot-tabnum text-[11px]">
                         {device.lastCommunication ? new Date(device.lastCommunication).toLocaleTimeString() : 'Sin datos'}
                       </span>
                     </div>

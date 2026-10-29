@@ -507,21 +507,24 @@ export const MapboxComponent: React.FC<MapboxComponentProps> = ({
               className="timeline-slider"
             />
             <div className="timeline-labels">
-              <span>
+              <span className="iot-tabnum">
                 {new Date(
                   historicalPositions[0]?.recordedAt || ''
                 ).toLocaleTimeString()}
               </span>
               <span className="current-playback-time">
-                {currentPlaybackPos
-                  ? `${new Date(
-                      currentPlaybackPos.recordedAt
-                    ).toLocaleTimeString()} • ${Math.round(
-                      currentPlaybackPos.speedKph || 0
-                    )} km/h`
-                  : ''}
+                {currentPlaybackPos && (
+                  <>
+                    <span className="iot-tabnum">
+                      {new Date(currentPlaybackPos.recordedAt).toLocaleTimeString()}
+                    </span>
+                    <span className="playback-speed iot-tabnum">
+                      {Math.round(currentPlaybackPos.speedKph || 0)} km/h
+                    </span>
+                  </>
+                )}
               </span>
-              <span>
+              <span className="iot-tabnum">
                 {new Date(
                   historicalPositions[
                     historicalPositions.length - 1
@@ -709,12 +712,20 @@ export const MapboxComponent: React.FC<MapboxComponentProps> = ({
           display: flex;
           justify-content: space-between;
           font-size: 0.7rem;
-          color: var(--iot-ink-tertiary);
+          color: var(--iot-ink-secondary);
         }
 
         .current-playback-time {
+          display: inline-flex;
+          align-items: center;
           color: var(--iot-accent-500);
           font-weight: 600;
+        }
+
+        .playback-speed {
+          margin-left: 8px;
+          padding-left: 8px;
+          border-left: 1px solid var(--iot-surface-border);
         }
 
         .player-close-btn {

@@ -433,7 +433,7 @@ export const SettingsPage: React.FC = () => {
               <div>
                 <div className="flex justify-between text-xs">
                   <span className="text-[var(--iot-ink-secondary)]">Dispositivos Permitidos:</span>
-                  <span className="font-semibold text-[var(--iot-ink-primary)]">14 / {maxDevicesQuota}</span>
+                  <span className="iot-tabnum font-semibold text-[var(--iot-ink-primary)]">14 / {maxDevicesQuota}</span>
                 </div>
                 <div className="mt-2 h-2 w-full rounded-full bg-[var(--iot-surface-2)] overflow-hidden">
                   <div className="h-full bg-[var(--iot-primary)]" style={{ width: '14%' }} />
@@ -443,7 +443,7 @@ export const SettingsPage: React.FC = () => {
               <div>
                 <div className="flex justify-between text-xs">
                   <span className="text-[var(--iot-ink-secondary)]">Almacenamiento Telemetría:</span>
-                  <span className="font-semibold text-[var(--iot-ink-primary)]">2.4 GB / 50 GB</span>
+                  <span className="iot-tabnum font-semibold text-[var(--iot-ink-primary)]">2.4 GB / 50 GB</span>
                 </div>
                 <div className="mt-2 h-2 w-full rounded-full bg-[var(--iot-surface-2)] overflow-hidden">
                   <div className="h-full bg-[var(--iot-success)]" style={{ width: '5%' }} />
@@ -531,7 +531,7 @@ export const SettingsPage: React.FC = () => {
                   </button>
                 ))}
               </div>
-              <p className="mt-1 text-[11px] text-[var(--iot-ink-muted)]">
+              <p className="mt-1 text-[11px] text-[var(--iot-ink-secondary)]">
                 Selecciona la apariencia inicial de las capas cartográficas en el visor de flota.
               </p>
             </div>
@@ -559,7 +559,7 @@ export const SettingsPage: React.FC = () => {
                 <option value={30}>Estándar operativo (cada 30 s)</option>
                 <option value={60}>Bajo consumo de datos (cada 60 s)</option>
               </select>
-              <p className="mt-1 text-[11px] text-[var(--iot-ink-muted)]">
+              <p className="mt-1 text-[11px] text-[var(--iot-ink-secondary)]">
                 Intervalo con el que la interfaz sincroniza las posiciones y trayectorias de los activos.
               </p>
             </div>

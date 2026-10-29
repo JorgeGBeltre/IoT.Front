@@ -2,19 +2,10 @@ import React, { useState, useEffect } from 'react';
 import {
   HardDriveDownload,
   Upload,
-  CheckCircle2,
   AlertTriangle,
-  Clock,
   ShieldCheck,
-  FileCode,
-  Layers,
   RefreshCw,
-  Plus,
-  Play,
-  RotateCcw,
-  Cpu,
-  ChevronRight,
-  ShieldAlert
+  Plus
 } from 'lucide-react';
 import {
   PageHeader,
@@ -249,19 +240,19 @@ export const FirmwarePage: React.FC = () => {
     {
       key: 'size',
       header: 'Tamaño',
-      render: (f) => <span className="text-xs text-[var(--iot-text-secondary)]">{f.size}</span>
+      render: (f) => <span className="iot-tabnum text-xs text-[var(--iot-text-secondary)]">{f.size}</span>
     },
     {
       key: 'date',
       header: 'Fecha de Lanzamiento',
-      render: (f) => <span className="text-xs text-[var(--iot-text-tertiary)]">{f.releasedAt}</span>
+      render: (f) => <span className="iot-tabnum text-xs text-[var(--iot-text-secondary)]">{f.releasedAt}</span>
     }
   ];
 
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Inventario de Firmware & Campañas OTA"
+        title="Firmware y OTA"
         subtitle="Control de versiones de firmware de hardware, validación criptográfica de integridad SHA-256 y despliegues graduales canarios (Canary 10% → 50% → 100%)."
         icon={HardDriveDownload}
         actions={
@@ -372,15 +363,17 @@ export const FirmwarePage: React.FC = () => {
                 return (
                   <div
                     key={camp.id}
-                    className="rounded-xl border border-[var(--iot-border)] bg-[var(--iot-surface)] p-4 shadow-xs"
+                    className="rounded-xl border border-[var(--iot-border)] bg-[var(--iot-surface)] p-4"
                   >
                     <div className="flex items-start justify-between">
                       <div>
                         <h4 className="text-sm font-semibold text-[var(--iot-text-primary)]">
                           {camp.name}
                         </h4>
-                        <span className="block mt-0.5 iot-mono text-[11px] text-[var(--iot-text-secondary)]">
-                          Versión: <strong className="text-[var(--iot-primary)]">{camp.targetFirmwareVersion}</strong> · {camp.targetModel}
+                        <span className="mt-0.5 flex items-center gap-2 text-[11px] text-[var(--iot-text-secondary)]">
+                          <span className="iot-mono">Versión <strong className="iot-tabnum text-[var(--iot-primary)]">{camp.targetFirmwareVersion}</strong></span>
+                          <span className="h-3 w-px bg-[var(--iot-surface-border)]" aria-hidden="true" />
+                          <span className="iot-mono">{camp.targetModel}</span>
                         </span>
                       </div>
                       <Badge tone={camp.status === 'Completed' ? 'success' : 'accent'}>
@@ -392,7 +385,7 @@ export const FirmwarePage: React.FC = () => {
                     <div className="mt-4 space-y-1.5">
                       <div className="flex justify-between text-xs text-[var(--iot-text-secondary)]">
                         <span>Etapa: <strong className="text-[var(--iot-text-primary)]">{camp.stage}</strong></span>
-                        <span className="iot-mono font-bold text-[var(--iot-primary)]">
+                        <span className="iot-mono iot-tabnum font-bold text-[var(--iot-primary)]">
                           {camp.updatedDevices} / {camp.totalDevices} ({progressPct}%)
                         </span>
                       </div>
@@ -404,7 +397,7 @@ export const FirmwarePage: React.FC = () => {
                       </div>
                     </div>
 
-                    <div className="mt-3 flex items-center justify-between text-[11px] text-[var(--iot-text-tertiary)] border-t border-[var(--iot-border)] pt-2.5">
+                    <div className="mt-3 flex items-center justify-between text-[11px] text-[var(--iot-text-secondary)] border-t border-[var(--iot-border)] pt-2.5">
                       <span>Iniciado: {camp.startedAt}</span>
                       {camp.failedDevices > 0 ? (
                         <span className="text-[var(--iot-danger)] font-medium">
@@ -468,7 +461,11 @@ export const FirmwarePage: React.FC = () => {
                 <span className="block mt-1 text-xs font-medium text-[var(--iot-text-primary)]">
                   firmware_v2.2.0_release.bin
                 </span>
-                <span className="text-[10px] text-[var(--iot-text-tertiary)]">1.24 MB · SHA-256 Validado</span>
+                <span className="flex items-center justify-center gap-1.5 text-[10px] text-[var(--iot-text-secondary)]">
+                  <span className="iot-tabnum">1.24 MB</span>
+                  <span className="h-2.5 w-px bg-[var(--iot-surface-border)]" aria-hidden="true" />
+                  <span>SHA-256 Validado</span>
+                </span>
               </div>
 
               <div className="flex items-center justify-end gap-2 pt-2">

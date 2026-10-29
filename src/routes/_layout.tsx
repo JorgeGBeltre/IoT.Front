@@ -20,7 +20,6 @@ import {
   ChevronRight,
   ChevronDown,
   Layers,
-  Wifi,
   WifiOff,
   Search,
   Plus,
@@ -46,7 +45,7 @@ import { DeviceCredentialsModal } from '../components/DeviceCredentialsModal';
 import { RegisterDeviceModal } from '../components/RegisterDeviceModal';
 import { NotificationDrawer } from '../components/NotificationDrawer';
 import { ThemeToggle } from '../components/ui/theme-toggle';
-import { Breadcrumbs, BreadcrumbItem, cn } from '../shared/ui';
+import { Breadcrumbs, BreadcrumbItem, LiveDot, cn } from '../shared/ui';
 
 /* ========================================================================== */
 /* 14 MÓDULOS DEL MENÚ PRINCIPAL (UI.md §4)                                   */
@@ -195,8 +194,8 @@ export const RootLayout: React.FC = () => {
                 <span className="truncate text-sm font-semibold tracking-tight text-[var(--iot-ink-primary)]">
                   IoT Nexus
                 </span>
-                <span className="truncate text-[10px] uppercase tracking-wider text-[var(--iot-ink-tertiary)]">
-                  Enterprise IoT & GPS
+                <span className="truncate text-[11px] text-[var(--iot-ink-secondary)]">
+                  Plataforma IoT y GPS
                 </span>
               </div>
             )}
@@ -355,8 +354,8 @@ export const RootLayout: React.FC = () => {
 
               {tenantDropdownOpen && (
                 <div className="absolute left-0 mt-1 w-56 rounded-lg border border-[var(--iot-surface-border)] bg-[var(--iot-surface-1)] p-1 shadow-lg z-50">
-                  <div className="px-2 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-[var(--iot-ink-tertiary)]">
-                    Espacios de Trabajo
+                  <div className="px-2 py-1.5 text-[11px] font-semibold text-[var(--iot-ink-secondary)]">
+                    Espacios de trabajo
                   </div>
                   {tenants.map((t) => (
                     <button
@@ -402,19 +401,25 @@ export const RootLayout: React.FC = () => {
               <span className="hidden sm:inline">Registrar</span>
             </button>
 
-            {/* Indicador de conexión de la plataforma */}
-            <div
-              className={cn(
-                'flex items-center gap-1.5 rounded-lg border px-2 py-1 text-[11px] font-medium transition-colors',
-                isConnected
-                  ? 'border-[var(--iot-success)]/30 bg-[var(--iot-success-soft)] text-[var(--iot-success)]'
-                  : 'border-[var(--iot-warning)]/30 bg-[var(--iot-warning-soft)] text-[var(--iot-warning)]'
-              )}
-              title={isConnected ? 'Conectado en tiempo real' : 'Reconectando con la plataforma…'}
-            >
-              {isConnected ? <Wifi className="h-3 w-3" /> : <WifiOff className="h-3 w-3" />}
-              <span className="hidden xl:inline">{isConnected ? 'En Vivo' : 'Reconectando'}</span>
-            </div>
+            {/* Indicador de conexión — señal viva sólo cuando está genuinamente en vivo */}
+            {isConnected ? (
+              <div
+                className="flex items-center gap-1.5 rounded-lg border border-[color:var(--iot-live)]/30 bg-[var(--iot-live-soft)] px-2 py-1 text-[11px] font-medium"
+                style={{ color: 'var(--iot-live-strong)' }}
+                title="Conectado en tiempo real"
+              >
+                <LiveDot />
+                <span className="hidden xl:inline">En vivo</span>
+              </div>
+            ) : (
+              <div
+                className="flex items-center gap-1.5 rounded-lg border border-[color:var(--iot-warning)]/30 bg-[var(--iot-warning-soft)] px-2 py-1 text-[11px] font-medium text-[var(--iot-warning)]"
+                title="Reconectando con la plataforma…"
+              >
+                <WifiOff className="h-3 w-3" />
+                <span className="hidden xl:inline">Reconectando</span>
+              </div>
+            )}
 
             {/* Theme Toggle (Claro / Oscuro) */}
             <ThemeToggle />

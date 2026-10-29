@@ -112,12 +112,15 @@ const DeviceEventsTab: React.FC<{ deviceId: string }> = ({ deviceId }) => {
 
   return (
     <Panel
-      title={`Bitácora de Eventos y Comandos · ${events.length} registro(s)`}
+      title="Bitácora de Eventos y Comandos"
       subtitle="Historial de comandos enviados, respuestas del hardware y alertas registradas."
       actions={
-        <Button variant="secondary" size="sm" icon={RefreshCw} onClick={fetchEvents} disabled={loading}>
-          {loading ? 'Cargando...' : 'Actualizar'}
-        </Button>
+        <>
+          <Badge tone="neutral">{events.length} registro(s)</Badge>
+          <Button variant="secondary" size="sm" icon={RefreshCw} onClick={fetchEvents} disabled={loading}>
+            {loading ? 'Cargando...' : 'Actualizar'}
+          </Button>
+        </>
       }
       padded={false}
     >
@@ -381,7 +384,7 @@ export const DeviceDetailPage: React.FC = () => {
     <div className="space-y-6">
       <PageHeader
         title={device.name}
-        subtitle={`${device.model} · ${device.manufacturer} · Chip ID: ${device.chipId}`}
+        subtitle={`${device.model} de ${device.manufacturer}. Chip ID: ${device.chipId}`}
         icon={Cpu}
         actions={
           <div className="flex flex-wrap items-center gap-2">
@@ -448,7 +451,7 @@ export const DeviceDetailPage: React.FC = () => {
           {switchLayout?.isSwitch && (
             <Panel
               title="Panel de Conmutación Táctil (Vera Smart / Sonoff)"
-              subtitle={`Automapper de canales: ${switchLayout.channelCount} canal(es) detectado(s) · Control físico interactivo`}
+              subtitle={`Automapper de canales: ${switchLayout.channelCount} canal(es) detectado(s). Control físico interactivo`}
               actions={
                 <Badge tone={switchLayout.allOn ? 'success' : switchLayout.allOff ? 'neutral' : 'warning'}>
                   {switchLayout.summaryLabel}
@@ -523,8 +526,8 @@ export const DeviceDetailPage: React.FC = () => {
               </div>
 
               <div className="pt-2 border-t border-[var(--iot-surface-border)]">
-                <span className="mb-2 block text-[11px] font-semibold uppercase tracking-wider text-[var(--iot-ink-secondary)]">
-                  Capacidades Declaradas:
+                <span className="mb-2 block text-[11px] font-semibold text-[var(--iot-ink-secondary)]">
+                  Capacidades declaradas:
                 </span>
                 <div className="flex flex-wrap gap-1">
                   {(device.capabilities || []).map((c) => (

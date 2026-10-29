@@ -9,9 +9,9 @@ import { apiClient } from '../../shared/api/client';
 import { useDeviceStore } from '../../shared/store/deviceStore';
 import { signalRService } from '../../services/signalr';
 import {
-  Badge,
   Button,
   EmptyState,
+  LiveDot,
   PageHeader,
   Panel,
   SelectInput,
@@ -180,7 +180,7 @@ export const TelemetryPage: React.FC = () => {
       />
 
       {/* Device and Range Selector Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--iot-border)] bg-[var(--iot-surface)] p-3.5 shadow-xs">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--iot-border)] bg-[var(--iot-surface)] p-3.5">
         <div className="flex flex-wrap items-center gap-3">
           <label className="flex items-center gap-2 text-xs text-[var(--iot-text-secondary)]">
             <span className="font-medium">Dispositivo:</span>
@@ -192,7 +192,7 @@ export const TelemetryPage: React.FC = () => {
               {devices.length === 0 && <option value="">— sin dispositivos —</option>}
               {devices.map((d) => (
                 <option key={d.id} value={d.id}>
-                  {d.name} · {d.chipId}
+                  {d.name} ({d.chipId})
                 </option>
               ))}
             </SelectInput>
@@ -225,7 +225,7 @@ export const TelemetryPage: React.FC = () => {
                 className={cn(
                   'flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition-all',
                   isSelected
-                    ? 'border text-white shadow-xs'
+                    ? 'border text-white'
                     : 'border border-[var(--iot-border)] bg-[var(--iot-surface-secondary)] text-[var(--iot-text-secondary)] hover:text-[var(--iot-text-primary)]'
                 )}
                 style={{
@@ -254,23 +254,18 @@ export const TelemetryPage: React.FC = () => {
               return (
                 <div
                   key={metricKey}
-                  className="rounded-xl border border-[var(--iot-border)] bg-[var(--iot-surface)] p-3.5 shadow-xs"
+                  className="flex flex-col gap-2 rounded-lg border border-[var(--iot-surface-border)] bg-[var(--iot-surface-1)] px-4 py-3"
                 >
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-semibold text-[var(--iot-text-secondary)]">
-                      {metricKey}
-                    </span>
-                    <Badge tone="accent">En Vivo</Badge>
-                  </div>
-                  <div className="mt-2 flex items-baseline justify-between">
-                    <span className="iot-mono text-2xl font-bold text-[var(--iot-text-primary)]">
-                      {stats.latest}
-                    </span>
-                    <span className="text-xs text-[var(--iot-text-tertiary)]">Prom: {stats.avg}</span>
-                  </div>
-                  <div className="mt-1 flex items-center justify-between text-[10px] text-[var(--iot-text-tertiary)]">
-                    <span>Mín: {stats.min}</span>
-                    <span>Máx: {stats.max}</span>
+                  <span className="text-xs font-medium text-[var(--iot-ink-secondary)]">
+                    {metricKey}
+                  </span>
+                  <span className="iot-tabnum text-2xl font-semibold tracking-tight text-[var(--iot-ink-primary)]">
+                    {stats.latest}
+                  </span>
+                  <div className="flex items-center gap-3 text-[11px] text-[var(--iot-ink-secondary)]">
+                    <span>Prom <span className="iot-tabnum">{stats.avg}</span></span>
+                    <span>Mín <span className="iot-tabnum">{stats.min}</span></span>
+                    <span>Máx <span className="iot-tabnum">{stats.max}</span></span>
                   </div>
                 </div>
               );
@@ -279,8 +274,10 @@ export const TelemetryPage: React.FC = () => {
 
           {/* Multi-variable Interactive Chart */}
           <Panel
+            tone="hero"
             title="Gráfico Temporal Comparativo"
-            subtitle={`${samples.length} muestras procesadas · Calidad de señal garantizada`}
+            subtitle={`${samples.length} muestras procesadas`}
+            actions={<LiveDot label="En vivo" />}
           >
             <MultiLineChart
               samples={samples}
@@ -297,7 +294,7 @@ export const TelemetryPage: React.FC = () => {
           >
             <div className="overflow-x-auto">
               <table className="w-full border-collapse text-xs">
-                <thead className="bg-[var(--iot-surface-secondary)] text-[11px] uppercase tracking-wide text-[var(--iot-text-secondary)]">
+                <thead className="bg-[var(--iot-surface-secondary)] text-[11px] text-[var(--iot-text-secondary)]">
                   <tr>
                     <th className="px-4 py-2.5 text-left font-medium">Timestamp (UTC)</th>
                     {metricKeys.map((k) => (
@@ -319,7 +316,7 @@ export const TelemetryPage: React.FC = () => {
                           {new Date(s.recordedAt).toLocaleString()}
                         </td>
                         {metricKeys.map((k) => (
-                          <td key={k} className="iot-mono px-4 py-2 font-medium text-[var(--iot-text-primary)]">
+                          <td key={k} className="iot-tabnum px-4 py-2 font-medium text-[var(--iot-text-primary)]">
                             {s.metrics?.[k] !== undefined && s.metrics?.[k] !== null
                               ? String(s.metrics[k])
                               : '—'}

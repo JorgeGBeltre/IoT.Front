@@ -6,15 +6,9 @@ import {
   CheckCircle2,
   XCircle,
   Clock,
-  Activity,
-  Terminal,
   Server,
-  Zap,
   ShieldAlert,
-  BookOpen,
-  Send,
-  Wifi,
-  Check
+  BookOpen
 } from 'lucide-react';
 import { apiClient } from '../../shared/api/client';
 import { useRealtimeStore } from '../../shared/store/realtimeStore';
@@ -22,10 +16,10 @@ import {
   Badge,
   Button,
   EmptyState,
+  LiveDot,
   PageHeader,
   Panel,
   Skeleton,
-  TextInput,
   cn
 } from '../../shared/ui';
 
@@ -99,7 +93,7 @@ export const DiagnosticsPage: React.FC = () => {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Centro de Diagnóstico y Salud Operativa"
+        title="Diagnóstico y salud"
         subtitle="Supervisión de componentes de la plataforma y guía de resolución de incidentes."
         icon={Radio}
         actions={
@@ -188,44 +182,46 @@ export const DiagnosticsPage: React.FC = () => {
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
                 <Panel>
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-[11px] font-medium uppercase tracking-wide text-[var(--iot-ink-secondary)]">
+                    <span className="text-[11px] font-medium text-[var(--iot-ink-secondary)]">
                       Estado global
                     </span>
                     <Badge tone={statusTone(report.overallStatus)}>{report.overallStatus}</Badge>
                   </div>
-                  <div className="mt-2 text-xl font-semibold text-[var(--iot-ink-primary)]">
+                  <div className="iot-tabnum mt-2 text-xl font-semibold text-[var(--iot-ink-primary)]">
                     {report.checks.length} {report.checks.length === 1 ? 'componente' : 'componentes'}
                   </div>
                 </Panel>
 
                 <Panel>
-                  <span className="text-[11px] font-medium uppercase tracking-wide text-[var(--iot-ink-secondary)]">
+                  <span className="text-[11px] font-medium text-[var(--iot-ink-secondary)]">
                     Latencia total
                   </span>
-                  <div className="mt-2 iot-mono text-xl font-semibold text-[var(--iot-ink-primary)]">
+                  <div className="mt-2 iot-tabnum text-xl font-semibold text-[var(--iot-ink-primary)]">
                     {report.totalDurationMs.toFixed(1)} ms
                   </div>
-                  <span className="text-[11px] text-[var(--iot-ink-tertiary)]">tiempo de respuesta del cluster</span>
+                  <span className="text-[11px] text-[var(--iot-ink-secondary)]">tiempo de respuesta del cluster</span>
                 </Panel>
 
                 <Panel>
-                  <span className="text-[11px] font-medium uppercase tracking-wide text-[var(--iot-ink-secondary)]">
+                  <span className="text-[11px] font-medium text-[var(--iot-ink-secondary)]">
                     Verificado
                   </span>
                   <div className="mt-2 flex items-center gap-1.5 text-sm text-[var(--iot-ink-primary)]">
                     <Clock className="h-3.5 w-3.5 text-[var(--iot-ink-tertiary)]" />
-                    {checkedAtFmt ?? '—'}
+                    <span className="iot-tabnum">{checkedAtFmt ?? '—'}</span>
                   </div>
                 </Panel>
 
                 <Panel>
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-[11px] font-medium uppercase tracking-wide text-[var(--iot-ink-secondary)]">
-                      Eventos en Tiempo Real
+                    <span className="text-[11px] font-medium text-[var(--iot-ink-secondary)]">
+                      Eventos en tiempo real
                     </span>
-                    <Badge tone={isConnected ? 'success' : 'warning'}>
-                      {isConnected ? 'En vivo' : 'Reconectando'}
-                    </Badge>
+                    {isConnected ? (
+                      <LiveDot label="En vivo" />
+                    ) : (
+                      <Badge tone="warning">Reconectando</Badge>
+                    )}
                   </div>
                   <div className="mt-2 text-sm text-[var(--iot-ink-primary)]">
                     {isConnected ? 'Sincronización activa de telemetría' : 'Degradado a actualización periódica'}

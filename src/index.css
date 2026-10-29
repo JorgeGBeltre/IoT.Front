@@ -79,6 +79,18 @@ html.light {
   /* Información y estados informativos */
   --iot-info-soft: #e7f6fa;
 
+  /* Señal "en vivo": color único de streaming, distinto de success (operación exitosa) */
+  --iot-live: #0fae78;
+  --iot-live-strong: #0b6e51;
+  --iot-live-soft: #e3f7ef;
+
+  /* Jerarquía de superficies: héroe/elevado + anillo de marca (vs. panel plano con filete) */
+  --iot-surface-elevated: #ffffff;
+  --iot-ring-brand: color-mix(in srgb, var(--iot-primary) 35%, transparent);
+
+  /* Tinta decorativa (marcas NO-texto: ticks, glifos); el texto pequeño usa --iot-ink-secondary */
+  --iot-ink-faint: #9aa4b2;
+
   /* Radios de borde consistentes */
   --radius-card: 14px;
   --radius-input: 10px;
@@ -133,6 +145,13 @@ html.dark {
   --iot-info: #22b2df;
   --iot-info-soft: #102633;
 
+  --iot-live: #27c892;
+  --iot-live-strong: #27c892;
+  --iot-live-soft: #0e2a20;
+  --iot-surface-elevated: #1d2a47;
+  --iot-ring-brand: color-mix(in srgb, var(--iot-primary) 45%, transparent);
+  --iot-ink-faint: #67768c;
+
   color-scheme: dark;
 }
 
@@ -174,6 +193,11 @@ html.dark {
   --color-danger-soft: var(--iot-danger-soft);
   --color-info: var(--iot-info);
   --color-info-soft: var(--iot-info-soft);
+
+  /* Señal viva + superficie elevada */
+  --color-live: var(--iot-live);
+  --color-live-soft: var(--iot-live-soft);
+  --color-surface-elevated: var(--iot-surface-elevated);
 
   /* Radii */
   --radius-sm: 6px;
@@ -246,4 +270,57 @@ body {
   height: 100%;
   min-height: 480px;
   background: var(--iot-surface-1);
+}
+
+/* Numéricos tabulares y alineados para lecturas (KPIs, telemetría, specs) */
+.iot-tabnum {
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings: "tnum" 1, "lnum" 1;
+}
+
+/* ============================================================================
+   SEÑAL VIVA — el gesto propio del sistema. SOLO en datos genuinamente en vivo.
+   Un único momento orquestado; se congela con prefers-reduced-motion.
+   ============================================================================ */
+@keyframes iot-live-pulse {
+  0% {
+    transform: scale(1);
+    opacity: 0.5;
+  }
+  70% {
+    transform: scale(2.6);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(2.6);
+    opacity: 0;
+  }
+}
+
+.iot-live-ping {
+  animation: iot-live-pulse 2s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+
+@keyframes iot-signal-sweep {
+  from {
+    stroke-dashoffset: 118;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.iot-signal-trace {
+  stroke-dasharray: 16 100;
+  animation: iot-signal-sweep 2.4s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .iot-live-ping {
+    animation: none;
+  }
+  .iot-signal-trace {
+    animation: none;
+    stroke-dasharray: none;
+  }
 }

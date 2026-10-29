@@ -156,7 +156,7 @@ const ReadOnlyAttributeGroup: React.FC<{
         <table className="w-full border-collapse text-xs">
           <caption className="sr-only">{title}</caption>
           <thead>
-            <tr className="border-b border-[var(--iot-surface-border)] text-left text-[11px] uppercase tracking-wide text-[var(--iot-ink-secondary)]">
+            <tr className="border-b border-[var(--iot-surface-border)] text-left text-[11px] text-[var(--iot-ink-secondary)]">
               <th scope="col" className="px-3 py-2 font-medium">Clave</th>
               <th scope="col" className="px-3 py-2 font-medium">Valor</th>
               <th scope="col" className="px-3 py-2 font-medium">Última actualización</th>
@@ -307,7 +307,7 @@ const EditableAttributeGroup: React.FC<{
             <table className="w-full border-collapse text-xs">
               <caption className="sr-only">{title}</caption>
               <thead>
-                <tr className="border-b border-[var(--iot-surface-border)] text-left text-[11px] uppercase tracking-wide text-[var(--iot-ink-secondary)]">
+                <tr className="border-b border-[var(--iot-surface-border)] text-left text-[11px] text-[var(--iot-ink-secondary)]">
                   <th scope="col" className="px-3 py-2 font-medium">Clave</th>
                   <th scope="col" className="px-3 py-2 font-medium">Valor</th>
                   <th scope="col" className="px-3 py-2 font-medium">Última actualización</th>

@@ -53,7 +53,7 @@ export const KpiStatsBar: React.FC<KpiStatsBarProps> = ({
       <StatCard
         label="Flota"
         value={stats.total}
-        hint={stats.total > 0 ? `${stats.online} activos · ${onlinePct}%` : 'Sin dispositivos'}
+        hint={stats.total > 0 ? `${stats.online} activos (${onlinePct}%)` : 'Sin dispositivos'}
         icon={Navigation}
         active={activeCategory === 'all'}
         onClick={onFilterCategory ? () => onFilterCategory('all') : undefined}

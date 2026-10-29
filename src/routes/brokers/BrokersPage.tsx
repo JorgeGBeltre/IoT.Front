@@ -55,6 +55,14 @@ const emptyForm: BrokerFormState = {
   isActive: true
 };
 
+// Etiquetas funcionales del método de autenticación (no exponer el enum técnico crudo).
+const AUTH_LABELS: Record<AuthMethod, string> = {
+  none: 'Sin credenciales',
+  'username-password': 'Usuario y clave',
+  'x509-mutual-tls': 'Certificado cliente (mTLS)',
+  'api-key-header': 'Token en cabecera'
+};
+
 type ListState = 'loading' | 'error' | 'ready';
 
 export const BrokersPage: React.FC = () => {
@@ -154,12 +162,12 @@ export const BrokersPage: React.FC = () => {
       )
     },
     {
-      key: 'endpoint',
-      header: 'Dirección de Enlace',
+      key: 'security',
+      header: 'Seguridad',
       render: (b) => (
-        <code className="iot-mono text-xs text-[var(--iot-ink-primary)]">
-          {b.tlsEnabled ? 'Canal Cifrado (TLS)' : 'Estándar'} · {b.host}:{b.port}
-        </code>
+        <Badge tone={b.tlsEnabled ? 'success' : 'neutral'}>
+          {b.tlsEnabled ? 'Cifrado' : 'Estándar'}
+        </Badge>
       )
     },
     {
@@ -174,7 +182,7 @@ export const BrokersPage: React.FC = () => {
     {
       key: 'auth',
       header: 'Autenticación',
-      render: (b) => <span className="text-xs text-[var(--iot-ink-primary)]">{b.authMethod}</span>
+      render: (b) => <span className="text-xs text-[var(--iot-ink-primary)]">{AUTH_LABELS[b.authMethod] ?? b.authMethod}</span>
     },
     {
       key: 'status',
@@ -218,7 +226,7 @@ export const BrokersPage: React.FC = () => {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Pasarelas de Conexión Externa"
+        title="Pasarelas de conexión"
         subtitle="Puntos de conexión y pasarelas externas para recepción de telemetría y eventos."
         icon={Network}
         actions={

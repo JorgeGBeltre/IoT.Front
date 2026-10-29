@@ -29,12 +29,16 @@ import {
   Badge,
   Button,
   EmptyState,
+  LiveDot,
+  LiveSignal,
   PageHeader,
   Panel,
+  StatCard,
+  StatusDot,
   Switch,
   cn
 } from '../../shared/ui';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { apiClient } from '../../shared/api/client';
 import { describeConnectivity } from '../../shared/presentation/connectivity';
 
@@ -43,6 +47,7 @@ export const DashboardPage: React.FC = () => {
   const { positions, alerts, isConnected } = useRealtimeStore();
   const { activeCategory, setActiveCategory, openTelemetryDrawer } = useUiStore();
   const { currentTenantId, user } = useAuthStore();
+  const navigate = useNavigate();
 
   const [activeView, setActiveView] = useState<'overview' | 'actuators'>('overview');
   const [switchStates, setSwitchStates] = useState<Record<string, boolean>>({});
@@ -96,19 +101,17 @@ export const DashboardPage: React.FC = () => {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Centro de Control & Panorama Operativo"
+        title="Panorama operativo"
         subtitle={`Supervisión integral de telemetría, conmutadores en tiempo real y activos GPS para ${user?.fullName || 'la Organización'}.`}
         icon={LayoutDashboard}
         actions={
           <div className="flex items-center gap-2">
-            <span className="flex items-center gap-1.5 rounded-full border border-[var(--iot-border)] bg-[var(--iot-surface)] px-3 py-1 text-xs text-[var(--iot-text-secondary)]">
-              <span
-                className={cn(
-                  'h-2 w-2 rounded-full',
-                  isConnected ? 'bg-[var(--iot-success)] animate-pulse' : 'bg-[var(--iot-danger)]'
-                )}
-              />
-              {isConnected ? 'Conectado en tiempo real' : 'Reconectando…'}
+            <span className="inline-flex items-center rounded-full border border-[var(--iot-surface-border)] bg-[var(--iot-surface-1)] px-3 py-1">
+              {isConnected ? (
+                <LiveDot label="Conectado en tiempo real" />
+              ) : (
+                <StatusDot tone="error" label="Reconectando…" />
+              )}
             </span>
             <Link to="/commands">
               <Button size="sm" variant="secondary" icon={Terminal}>
@@ -121,107 +124,40 @@ export const DashboardPage: React.FC = () => {
 
       {/* KPI Stats Ribbon */}
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-        {/* Total Devices */}
-        <div className="rounded-xl border border-[var(--iot-border)] bg-[var(--iot-surface)] p-4 shadow-xs">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-[var(--iot-text-secondary)]">
-              Dispositivos Totales
-            </span>
-            <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[var(--iot-primary)]/10 text-[var(--iot-primary)]">
-              <Cpu className="h-4 w-4" />
-            </div>
-          </div>
-          <div className="mt-2 flex items-baseline justify-between">
-            <span className="iot-mono text-2xl font-bold text-[var(--iot-text-primary)]">
-              {devices.length}
-            </span>
-            <span className="text-xs text-[var(--iot-success)] font-medium">
-              {onlineCount} en línea
-            </span>
-          </div>
-          <div className="mt-2 flex items-center gap-1.5 text-[11px] text-[var(--iot-text-tertiary)]">
-            <span className="h-1.5 w-1.5 rounded-full bg-[var(--iot-success)]" />
-            <span>{onlineCount} activos</span>
-            <span className="mx-1">·</span>
-            <span className="h-1.5 w-1.5 rounded-full bg-[var(--iot-ink-tertiary)]" />
-            <span>{offlineCount} offline</span>
-          </div>
-        </div>
-
-        {/* Ingestion & Telemetry Traffic */}
-        <div className="rounded-xl border border-[var(--iot-border)] bg-[var(--iot-surface)] p-4 shadow-xs">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-[var(--iot-text-secondary)]">
-              Telemetría en Vivo
-            </span>
-            <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[color:var(--iot-success)]/10 text-[var(--iot-success)]">
-              <Activity className="h-4 w-4" />
-            </div>
-          </div>
-          <div className="mt-2 flex items-baseline justify-between">
-            <span className="iot-mono text-2xl font-bold text-[var(--iot-success)]">
-              {activePositionFeeds > 0 ? `${activePositionFeeds} activos` : (isConnected ? 'En espera' : 'Desconectado')}
-            </span>
-            <span className="text-xs text-[var(--iot-text-tertiary)] font-medium">
-              {isConnected ? 'En vivo' : 'Reconectando'}
-            </span>
-          </div>
-          <div className="mt-2 flex items-center gap-1.5 text-[11px] text-[var(--iot-text-tertiary)]">
-            <span className="text-[var(--iot-success)] font-semibold">{isConnected ? 'Recepción activa' : 'Recepción en pausa'}</span>
-          </div>
-        </div>
-
-        {/* Active Alerts */}
-        <div className="rounded-xl border border-[var(--iot-border)] bg-[var(--iot-surface)] p-4 shadow-xs">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-[var(--iot-text-secondary)]">
-              Alertas Activas
-            </span>
-            <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[color:var(--iot-warning)]/10 text-[var(--iot-warning)]">
-              <AlertTriangle className="h-4 w-4" />
-            </div>
-          </div>
-          <div className="mt-2 flex items-baseline justify-between">
-            <span className="iot-mono text-2xl font-bold text-[var(--iot-warning)]">
-              {alerts.length}
-            </span>
-            <Link to="/alerts" className="text-xs text-[var(--iot-primary)] font-medium hover:underline">
-              Ver detalle →
-            </Link>
-          </div>
-          <div className="mt-2 flex items-center gap-1.5 text-[11px] text-[var(--iot-text-tertiary)]">
-            {alerts.length > 0 ? (
-              <>
-                <span>{criticalAlerts} crítica{criticalAlerts === 1 ? '' : 's'}</span>
-                <span className="mx-1">·</span>
-                <span>{warningAlerts} advertencia{warningAlerts === 1 ? '' : 's'}</span>
-              </>
-            ) : (
-              <span>Sin alertas registradas</span>
-            )}
-          </div>
-        </div>
-
-        {/* Global SLA */}
-        <div className="rounded-xl border border-[var(--iot-border)] bg-[var(--iot-surface)] p-4 shadow-xs">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-[var(--iot-text-secondary)]">
-              Disponibilidad en Vivo
-            </span>
-            <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[color:var(--iot-primary)]/10 text-[var(--iot-primary)]">
-              <CheckCircle2 className="h-4 w-4" />
-            </div>
-          </div>
-          <div className="mt-2 flex items-baseline justify-between">
-            <span className="iot-mono text-2xl font-bold text-[var(--iot-text-primary)]">
-              {isConnected ? '100%' : '0%'}
-            </span>
-            <Badge tone={isConnected ? 'success' : 'warning'}>{isConnected ? 'En Línea' : 'Offline'}</Badge>
-          </div>
-          <div className="mt-2 flex items-center gap-1.5 text-[11px] text-[var(--iot-text-tertiary)]">
-            <span>{isConnected ? 'Servicio en línea' : 'Servicio reconectando'}</span>
-          </div>
-        </div>
+        <StatCard
+          label="Dispositivos Totales"
+          value={devices.length}
+          icon={Cpu}
+          hint={`${onlineCount} en línea, ${offlineCount} fuera de línea`}
+        />
+        <StatCard
+          label="Telemetría en Vivo"
+          value={activePositionFeeds > 0 ? activePositionFeeds : isConnected ? 'En espera' : 'Desconectado'}
+          unit={activePositionFeeds > 0 ? 'activos' : undefined}
+          icon={Activity}
+          tone="success"
+          hint={isConnected ? 'Recepción activa' : 'Recepción en pausa'}
+        />
+        <StatCard
+          label="Alertas Activas"
+          value={alerts.length}
+          icon={AlertTriangle}
+          tone="warning"
+          onClick={() => navigate('/alerts')}
+          hint={
+            alerts.length > 0
+              ? `${criticalAlerts} crítica${criticalAlerts === 1 ? '' : 's'}, ${warningAlerts} advertencia${warningAlerts === 1 ? '' : 's'}`
+              : 'Sin alertas registradas'
+          }
+        />
+        <StatCard
+          label="Disponibilidad en Vivo"
+          value={isConnected ? '100' : '0'}
+          unit="%"
+          icon={CheckCircle2}
+          tone={isConnected ? 'success' : 'warning'}
+          hint={isConnected ? 'Servicio en línea' : 'Servicio reconectando'}
+        />
       </div>
 
       {/* Sonoff Direct Interactive Switches Strip */}
@@ -250,12 +186,16 @@ export const DashboardPage: React.FC = () => {
           <Panel
             title="Mapa en Vivo de la Flota & Dispositivos"
             subtitle="Localización GPS en tiempo real con orientación y telemetría por activo"
+            tone="hero"
             actions={
-              <Link to="/fleet">
-                <Button size="sm" variant="secondary" icon={Navigation}>
-                  Módulo Flotas Completo
-                </Button>
-              </Link>
+              <div className="flex items-center gap-3">
+                {isConnected && <LiveSignal />}
+                <Link to="/fleet">
+                  <Button size="sm" variant="secondary" icon={Navigation}>
+                    Módulo Flotas Completo
+                  </Button>
+                </Link>
+              </div>
             }
             padded={false}
           >
@@ -274,7 +214,7 @@ export const DashboardPage: React.FC = () => {
           {selectedDevice ? (
             <Panel
               title={selectedDevice.name}
-              subtitle={`${selectedDevice.model || 'Universal IoT'} · ${selectedDevice.chipId}`}
+              subtitle={selectedDevice.model || 'Universal IoT'}
               actions={
                 <Badge
                   tone={
@@ -290,12 +230,15 @@ export const DashboardPage: React.FC = () => {
               }
             >
               <div className="space-y-3.5 text-xs">
+                <div className="iot-mono text-[11px] text-[var(--iot-ink-secondary)]">
+                  {selectedDevice.chipId}
+                </div>
                 <div className="grid grid-cols-2 gap-2">
                   <div className="rounded-lg border border-[var(--iot-border)] bg-[var(--iot-surface-secondary)]/50 p-2.5">
                     <span className="block text-[10px] text-[var(--iot-text-secondary)]">
                       Velocidad
                     </span>
-                    <span className="iot-mono font-bold text-[var(--iot-text-primary)]">
+                    <span className="iot-tabnum font-bold text-[var(--iot-text-primary)]">
                       {Math.round(
                         positions[selectedDevice.id]?.speedKph ??
                           selectedDevice.latestPosition?.speedKph ??
@@ -309,7 +252,7 @@ export const DashboardPage: React.FC = () => {
                     <span className="block text-[10px] text-[var(--iot-text-secondary)]">
                       Batería / Voltaje
                     </span>
-                    <span className="iot-mono font-bold text-[var(--iot-text-primary)]">
+                    <span className="iot-tabnum font-bold text-[var(--iot-text-primary)]">
                       {selectedDevice.latestMetrics?.voltage ?? '12.6'} V
                     </span>
                   </div>
@@ -318,7 +261,7 @@ export const DashboardPage: React.FC = () => {
                     <span className="block text-[10px] text-[var(--iot-text-secondary)]">
                       Satélites GPS
                     </span>
-                    <span className="iot-mono font-semibold text-[var(--iot-text-primary)]">
+                    <span className="iot-tabnum font-semibold text-[var(--iot-text-primary)]">
                       {selectedDevice.latestPosition?.satellites ?? 12} Fijo
                     </span>
                   </div>

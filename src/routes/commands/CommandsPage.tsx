@@ -6,18 +6,12 @@ import {
   CheckCircle2,
   Clock,
   RotateCcw,
-  Zap,
   Power,
   Navigation,
   Timer,
   Sliders,
   ShieldAlert,
-  ChevronRight,
-  Filter,
-  Check,
-  XCircle,
-  HelpCircle,
-  Info
+  XCircle
 } from 'lucide-react';
 import { apiClient } from '../../shared/api/client';
 import { useDeviceStore } from '../../shared/store/deviceStore';
@@ -27,6 +21,7 @@ import {
   Badge,
   Button,
   EmptyState,
+  LiveDot,
   PageHeader,
   Panel,
   SelectInput,
@@ -355,16 +350,18 @@ export const CommandsPage: React.FC = () => {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Consola de Comandos y Control Bidireccional"
-        subtitle="Despacha instrucciones inmediatas bajo el ciclo de vida IDeviceCommandLifecycle (Pending → Sent → Delivered → Confirmed). Cada transacción incluye clave de idempotencia y auditoría de operador."
+        title="Consola de comandos"
+        subtitle="Despacha instrucciones inmediatas y sigue su ciclo de vida (Pending → Sent → Delivered → Confirmed). Cada comando queda registrado y auditado."
         icon={Terminal}
         actions={
-          <div className="flex items-center gap-2">
-            <span className="flex items-center gap-1.5 rounded-full border border-[var(--iot-border)] bg-[var(--iot-surface-secondary)] px-3 py-1 text-xs text-[var(--iot-text-secondary)]">
+          <span className="inline-flex items-center gap-2.5 rounded-full border border-[var(--iot-surface-border)] bg-[var(--iot-surface-2)] px-3 py-1 text-xs text-[var(--iot-ink-secondary)]">
+            <span className="inline-flex items-center gap-1.5">
               <span className="h-2 w-2 rounded-full bg-[var(--iot-success)]" />
-              Gateway Activo · Timeout 10s
+              Gateway Activo
             </span>
-          </div>
+            <span className="h-3 w-px bg-[var(--iot-surface-border)]" />
+            <span className="iot-tabnum">Timeout 10s</span>
+          </span>
         }
       />
 
@@ -382,7 +379,7 @@ export const CommandsPage: React.FC = () => {
               className={cn(
                 'flex flex-col items-start rounded-xl border p-3.5 text-left transition-all',
                 isSelected
-                  ? 'border-[var(--iot-primary)] bg-[var(--iot-primary-soft)]/50 shadow-sm ring-2 ring-[var(--iot-primary)]/20'
+                  ? 'border-[var(--iot-primary)] bg-[var(--iot-primary-soft)]/50 ring-2 ring-[var(--iot-primary)]/20'
                   : 'border-[var(--iot-border)] bg-[var(--iot-surface)] hover:border-[var(--iot-border-hover)] hover:bg-[var(--iot-surface-secondary)]/50',
                 !hasCap && 'opacity-60'
               )}
@@ -444,7 +441,7 @@ export const CommandsPage: React.FC = () => {
                     {devices.length === 0 && <option value="">— sin dispositivos —</option>}
                     {devices.map((d) => (
                       <option key={d.id} value={d.id}>
-                        {d.name} · {d.chipId} ({d.model || d.manufacturer})
+                        {d.name} — {d.chipId} ({d.model || d.manufacturer})
                       </option>
                     ))}
                   </SelectInput>
@@ -557,13 +554,14 @@ export const CommandsPage: React.FC = () => {
 
           {/* Active Command State Visualizer */}
           {activeTrackingId && (
-            <Panel title="Ciclo de Vida en Ejecución" subtitle="Progreso de entrega y recepción de ACK">
+            <Panel tone="hero" title="Ciclo de Vida en Ejecución" subtitle="Progreso de entrega y recepción de ACK">
               <div className="space-y-4">
-                <div className="flex items-center justify-between text-xs">
-                  <span className="font-semibold text-[var(--iot-text-primary)]">
+                <div className="flex items-center justify-between gap-2 text-xs">
+                  <span className="flex items-center gap-2 font-semibold text-[var(--iot-ink-primary)]">
+                    <LiveDot />
                     Esperando confirmación del dispositivo...
                   </span>
-                  <span className="iot-mono font-bold text-[var(--iot-primary)]">
+                  <span className="iot-tabnum font-bold text-[var(--iot-primary)]">
                     {activeCountdown}s restantes
                   </span>
                 </div>
@@ -572,19 +570,19 @@ export const CommandsPage: React.FC = () => {
                 <div className="grid grid-cols-4 gap-2 text-center text-xs">
                   <div className="rounded-lg border border-[var(--iot-primary)] bg-[var(--iot-primary-soft)] p-2.5">
                     <span className="block font-semibold text-[var(--iot-primary)]">1. Solicitud</span>
-                    <span className="text-[10px] text-[var(--iot-text-secondary)]">Registrada</span>
+                    <span className="text-[10px] text-[var(--iot-ink-secondary)]">Registrada</span>
                   </div>
                   <div className="rounded-lg border border-[var(--iot-primary)] bg-[var(--iot-primary-soft)] p-2.5">
                     <span className="block font-semibold text-[var(--iot-primary)]">2. Enviada</span>
-                    <span className="text-[10px] text-[var(--iot-text-secondary)]">A la plataforma</span>
+                    <span className="text-[10px] text-[var(--iot-ink-secondary)]">A la plataforma</span>
                   </div>
                   <div className="rounded-lg border border-[var(--iot-primary)] bg-[var(--iot-primary-soft)] p-2.5">
                     <span className="block font-semibold text-[var(--iot-primary)]">3. Entregado</span>
-                    <span className="text-[10px] text-[var(--iot-text-secondary)]">Al dispositivo</span>
+                    <span className="text-[10px] text-[var(--iot-ink-secondary)]">Al dispositivo</span>
                   </div>
-                  <div className="animate-pulse rounded-lg border border-[var(--iot-border)] bg-[var(--iot-surface-secondary)] p-2.5">
-                    <span className="block font-semibold text-[var(--iot-text-secondary)]">4. Ejecución</span>
-                    <span className="text-[10px] text-[var(--iot-text-tertiary)]">Confirmado</span>
+                  <div className="rounded-lg border border-[color:var(--iot-live)]/30 bg-[color:var(--iot-live-soft)] p-2.5">
+                    <span className="block font-semibold" style={{ color: 'var(--iot-live-strong)' }}>4. Ejecución</span>
+                    <span className="text-[10px] text-[var(--iot-ink-secondary)]">Confirmado</span>
                   </div>
                 </div>
               </div>

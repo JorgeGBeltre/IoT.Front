@@ -48,6 +48,7 @@ import {
   Column,
   EmptyState,
   SelectInput,
+  StatCard,
   Switch,
   cn
 } from '../../shared/ui';
@@ -592,7 +593,7 @@ export const FleetPage: React.FC = () => {
                           </div>
                           <div className="mt-1 flex items-center justify-between text-[11px] text-[var(--iot-text-secondary)]">
                             <span className="iot-mono">{d.chipId}</span>
-                            <span className="iot-mono font-bold text-[var(--iot-text-primary)]">
+                            <span className="iot-tabnum font-bold text-[var(--iot-text-primary)]">
                               {Math.round(speed)} km/h
                             </span>
                           </div>
@@ -628,14 +629,12 @@ export const FleetPage: React.FC = () => {
                   {/* Speed and Heading Gauge */}
                   <div className="flex items-center justify-between rounded-xl bg-[var(--iot-surface-secondary)] p-3">
                     <div className="flex items-center gap-3">
-                      <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-[var(--iot-primary)]/10 text-[var(--iot-primary)]">
-                        <Gauge className="h-5 w-5" />
-                      </div>
+                      <Gauge className="h-5 w-5 flex-shrink-0 text-[var(--iot-ink-tertiary)]" />
                       <div>
                         <span className="block text-[11px] text-[var(--iot-text-secondary)]">
                           Velocidad Actual
                         </span>
-                        <span className="iot-mono text-lg font-bold text-[var(--iot-text-primary)]">
+                        <span className="iot-tabnum text-lg font-bold text-[var(--iot-text-primary)]">
                           {Math.round(
                             positions[selectedDevice.id]?.speedKph ??
                               selectedDevice.latestPosition?.speedKph ??
@@ -647,7 +646,7 @@ export const FleetPage: React.FC = () => {
                     </div>
                     <div className="text-right">
                       <span className="block text-[11px] text-[var(--iot-text-secondary)]">Rumbo</span>
-                      <span className="iot-mono font-semibold text-[var(--iot-text-primary)]">
+                      <span className="iot-tabnum font-semibold text-[var(--iot-text-primary)]">
                         {selectedDevice.latestPosition?.heading ?? 0}° NNE
                       </span>
                     </div>
@@ -663,24 +662,24 @@ export const FleetPage: React.FC = () => {
                     </div>
                     <div className="rounded-lg border border-[var(--iot-border)] p-2.5">
                       <span className="block text-[10px] text-[var(--iot-text-secondary)]">Batería Principal</span>
-                      <span className="iot-mono font-semibold text-[var(--iot-text-primary)]">12.6 V</span>
+                      <span className="iot-tabnum font-semibold text-[var(--iot-text-primary)]">12.6 V</span>
                     </div>
                     <div className="rounded-lg border border-[var(--iot-border)] p-2.5">
                       <span className="block text-[10px] text-[var(--iot-text-secondary)]">Satélites GPS</span>
-                      <span className="iot-mono font-semibold text-[var(--iot-text-primary)]">
+                      <span className="iot-tabnum font-semibold text-[var(--iot-text-primary)]">
                         {selectedDevice.latestPosition?.satellites ?? 12} Fijo (3D)
                       </span>
                     </div>
                     <div className="rounded-lg border border-[var(--iot-border)] p-2.5">
                       <span className="block text-[10px] text-[var(--iot-text-secondary)]">Odómetro Total</span>
-                      <span className="iot-mono font-semibold text-[var(--iot-text-primary)]">48,290 km</span>
+                      <span className="iot-tabnum font-semibold text-[var(--iot-text-primary)]">48,290 km</span>
                     </div>
                   </div>
 
                   {/* Coordinates & Location */}
                   <div className="rounded-lg bg-[var(--iot-surface-secondary)] p-2.5 text-[11px]">
                     <span className="block font-medium text-[var(--iot-text-secondary)]">Coordenadas:</span>
-                    <span className="iot-mono font-semibold text-[var(--iot-text-primary)]">
+                    <span className="iot-tabnum font-semibold text-[var(--iot-text-primary)]">
                       {selectedDevice.latestPosition?.latitude.toFixed(6) ?? '18.486100'},{' '}
                       {selectedDevice.latestPosition?.longitude.toFixed(6) ?? '-69.931200'}
                     </span>
@@ -710,7 +709,7 @@ export const FleetPage: React.FC = () => {
                   >
                     {gpsDevices.map((d) => (
                       <option key={d.id} value={d.id}>
-                        {d.name} · {d.chipId}
+                        {d.name} — {d.chipId}
                       </option>
                     ))}
                   </SelectInput>
@@ -747,7 +746,7 @@ export const FleetPage: React.FC = () => {
                       onChange={(e) => setCustomFrom(e.target.value)}
                       className="rounded-md border border-[var(--iot-border)] bg-[var(--iot-surface)] px-2 py-1 text-xs"
                     />
-                    <span className="text-[var(--iot-text-tertiary)]">→</span>
+                    <span className="text-[var(--iot-text-tertiary)]">–</span>
                     <input
                       type="datetime-local"
                       value={customTo}
@@ -769,44 +768,14 @@ export const FleetPage: React.FC = () => {
             </div>
           </Panel>
 
-          {/* Route Metrics Summary Card */}
+          {/* Route Metrics Summary */}
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-            <div className="rounded-xl border border-[var(--iot-border)] bg-[var(--iot-surface)] p-3 text-center">
-              <span className="block text-[11px] text-[var(--iot-text-secondary)]">Distancia Total</span>
-              <span className="iot-mono text-lg font-bold text-[var(--iot-primary)]">
-                {routeMetrics.totalKm} km
-              </span>
-            </div>
-            <div className="rounded-xl border border-[var(--iot-border)] bg-[var(--iot-surface)] p-3 text-center">
-              <span className="block text-[11px] text-[var(--iot-text-secondary)]">Tiempo del Trayecto</span>
-              <span className="iot-mono text-lg font-bold text-[var(--iot-text-primary)]">
-                {routeMetrics.durationHours} h
-              </span>
-            </div>
-            <div className="rounded-xl border border-[var(--iot-border)] bg-[var(--iot-surface)] p-3 text-center">
-              <span className="block text-[11px] text-[var(--iot-text-secondary)]">Velocidad Máxima</span>
-              <span className="iot-mono text-lg font-bold text-[var(--iot-danger)]">
-                {routeMetrics.maxSpeed} km/h
-              </span>
-            </div>
-            <div className="rounded-xl border border-[var(--iot-border)] bg-[var(--iot-surface)] p-3 text-center">
-              <span className="block text-[11px] text-[var(--iot-text-secondary)]">Velocidad Promedio</span>
-              <span className="iot-mono text-lg font-bold text-[var(--iot-text-primary)]">
-                {routeMetrics.avgSpeed} km/h
-              </span>
-            </div>
-            <div className="rounded-xl border border-[var(--iot-border)] bg-[var(--iot-surface)] p-3 text-center">
-              <span className="block text-[11px] text-[var(--iot-text-secondary)]">Paradas Realizadas</span>
-              <span className="iot-mono text-lg font-bold text-[var(--iot-warning)]">
-                {routeStops.length}
-              </span>
-            </div>
-            <div className="rounded-xl border border-[var(--iot-border)] bg-[var(--iot-surface)] p-3 text-center">
-              <span className="block text-[11px] text-[var(--iot-text-secondary)]">Cortes de Señal</span>
-              <span className="iot-mono text-lg font-bold text-[var(--iot-text-secondary)]">
-                {routeGaps.length}
-              </span>
-            </div>
+            <StatCard label="Distancia Total" value={routeMetrics.totalKm} unit="km" />
+            <StatCard label="Tiempo del Trayecto" value={routeMetrics.durationHours} unit="h" />
+            <StatCard label="Velocidad Máxima" value={routeMetrics.maxSpeed} unit="km/h" tone="danger" />
+            <StatCard label="Velocidad Promedio" value={routeMetrics.avgSpeed} unit="km/h" />
+            <StatCard label="Paradas Realizadas" value={routeStops.length} tone="warning" />
+            <StatCard label="Cortes de Señal" value={routeGaps.length} />
           </div>
 
           {/* Map Playback Area */}
@@ -829,7 +798,7 @@ export const FleetPage: React.FC = () => {
               <div className="flex flex-col gap-3">
                 {/* Timeline Scrubber */}
                 <div className="flex items-center gap-3">
-                  <span className="iot-mono text-xs text-[var(--iot-text-secondary)]">
+                  <span className="iot-tabnum text-xs text-[var(--iot-text-secondary)]">
                     {currentPlaybackPos?.recordedAt
                       ? new Date(currentPlaybackPos.recordedAt).toLocaleTimeString()
                       : '00:00:00'}
@@ -845,7 +814,7 @@ export const FleetPage: React.FC = () => {
                     }}
                     className="h-2 flex-1 cursor-pointer accent-[var(--iot-primary)]"
                   />
-                  <span className="iot-mono text-xs text-[var(--iot-text-secondary)]">
+                  <span className="iot-tabnum text-xs text-[var(--iot-text-secondary)]">
                     {historicalData.length > 0
                       ? new Date(historicalData[historicalData.length - 1].recordedAt).toLocaleTimeString()
                       : '00:00:00'}
@@ -877,7 +846,7 @@ export const FleetPage: React.FC = () => {
                   </div>
 
                   <div className="flex items-center gap-3">
-                    <span className="iot-mono text-xs font-semibold text-[var(--iot-text-primary)]">
+                    <span className="iot-tabnum text-xs font-semibold text-[var(--iot-text-primary)]">
                       {Math.round(currentPlaybackPos?.speedKph ?? 0)} km/h
                     </span>
                     <span className="text-[var(--iot-border)]">|</span>
@@ -934,7 +903,7 @@ export const FleetPage: React.FC = () => {
               {geofences.map((geo) => (
                 <div
                   key={geo.id}
-                  className="flex flex-col justify-between rounded-xl border border-[var(--iot-border)] bg-[var(--iot-surface)] p-4 shadow-xs"
+                  className="flex flex-col justify-between rounded-xl border border-[var(--iot-border)] bg-[var(--iot-surface)] p-4"
                 >
                   <div>
                     <div className="flex items-start justify-between">
@@ -954,10 +923,10 @@ export const FleetPage: React.FC = () => {
 
                     <div className="mt-3 space-y-1.5 text-xs text-[var(--iot-text-secondary)]">
                       {geo.type === 'circle' && (
-                        <div>Radio de cobertura: <strong className="text-[var(--iot-text-primary)]">{geo.radius} metros</strong></div>
+                        <div>Radio de cobertura: <strong className="iot-tabnum text-[var(--iot-text-primary)]">{geo.radius} metros</strong></div>
                       )}
                       {geo.type === 'polygon' && (
-                        <div>Vértices: <strong className="text-[var(--iot-text-primary)]">{geo.coordinates?.length || 4} coordenadas</strong></div>
+                        <div>Vértices: <strong className="iot-tabnum text-[var(--iot-text-primary)]">{geo.coordinates?.length || 4} coordenadas</strong></div>
                       )}
                       <div>Regla: Disparar en Entrada y Salida</div>
                       <div>Horario: 24/7 (Continuo)</div>

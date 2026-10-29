@@ -3,7 +3,7 @@ import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-route
 import { Loader2 } from 'lucide-react';
 import { ThemeProvider } from './shared/theme/theme-provider';
 import { useAuthStore } from './shared/store/authStore';
-import { isAdminRole } from './shared/auth/roles';
+import { isAdminRole, isSuperAdminRole } from './shared/auth/roles';
 
 /**
  * Guard de rutas: exige sesión válida (token no vencido).
@@ -32,6 +32,25 @@ const RequireAdmin: React.FC<{ children: React.ReactNode }> = ({ children }) => 
     return <Navigate to="/login" replace state={{ from: location.pathname }} />;
   }
   if (!isAdminRole(role)) {
+    return <Navigate to="/dashboard" replace />;
+  }
+  return <>{children}</>;
+};
+
+/**
+ * Guard de rutas de SUPERADMIN (plataforma/sistema): además de la sesión, exige rol
+ * superadmin. Un usuario autenticado sin ese rol se redirige a /dashboard. Es gating
+ * de UX para páginas de infraestructura (p. ej. pasarelas de conexión); la autorización
+ * real de cada endpoint la sigue aplicando el backend.
+ */
+const RequireSuperAdmin: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
+  const role = useAuthStore((s) => s.user?.role);
+  const location = useLocation();
+  if (!isAuthenticated) {
+    return <Navigate to="/login" replace state={{ from: location.pathname }} />;
+  }
+  if (!isSuperAdminRole(role)) {
     return <Navigate to="/dashboard" replace />;
   }
   return <>{children}</>;
@@ -153,6 +172,11 @@ const withAdmin = (node: React.ReactNode) => (
   <RequireAdmin>{withSuspense(node)}</RequireAdmin>
 );
 
+/** Igual que withSuspense pero sólo para superadmin de plataforma/sistema (infra). */
+const withSuperAdmin = (node: React.ReactNode) => (
+  <RequireSuperAdmin>{withSuspense(node)}</RequireSuperAdmin>
+);
+
 /* ========================================================================== */
 /* App Router                                                                 */
 /* ========================================================================== */
@@ -200,7 +224,7 @@ export const App: React.FC = () => {
               <Route path="commands" element={withAdmin(<CommandsPage />)} />
               <Route path="events" element={withSuspense(<EventsPage />)} />
               <Route path="profiles" element={withAdmin(<ProfilesPage />)} />
-              <Route path="brokers" element={withAdmin(<BrokersPage />)} />
+              <Route path="brokers" element={withSuperAdmin(<BrokersPage />)} />
               <Route path="history" element={withSuspense(<HistoryPage />)} />
               <Route path="diagnostics" element={withAdmin(<DiagnosticsPage />)} />
               <Route path="audit" element={withAdmin(<AuditPage />)} />

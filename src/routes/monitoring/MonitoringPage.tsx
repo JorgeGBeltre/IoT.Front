@@ -31,6 +31,7 @@ import {
   Panel,
   Button,
   Badge,
+  LiveDot,
   EmptyState,
   TextInput,
   Switch,
@@ -123,15 +124,17 @@ export const MonitoringPage: React.FC = () => {
         icon={Activity}
         actions={
           <div className="flex items-center gap-2">
-            <Badge tone={isConnected ? 'success' : 'warning'}>
-              {isConnected ? 'En Vivo' : 'Reconectando...'}
-            </Badge>
+            {isConnected ? (
+              <LiveDot label="En vivo" />
+            ) : (
+              <Badge tone="warning">Reconectando…</Badge>
+            )}
           </div>
         }
       />
 
       {/* Control Bar: Búsqueda, Filtro de Categoría y Salas */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--iot-border)] bg-[var(--iot-surface)] p-3 shadow-xs">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--iot-border)] bg-[var(--iot-surface)] p-3">
         <div className="flex flex-1 items-center gap-2 min-w-[220px]">
           <TextInput
             icon={Search}
@@ -148,7 +151,7 @@ export const MonitoringPage: React.FC = () => {
             className={cn(
               'rounded-lg px-2.5 py-1 text-xs font-semibold transition-all',
               selectedRoom === 'ALL'
-                ? 'bg-[var(--iot-primary)] text-white shadow-xs'
+                ? 'bg-[var(--iot-primary)] text-white'
                 : 'bg-[var(--iot-surface-secondary)] text-[var(--iot-text-secondary)] hover:text-[var(--iot-text-primary)]'
             )}
           >
@@ -163,7 +166,7 @@ export const MonitoringPage: React.FC = () => {
                 className={cn(
                   'rounded-lg px-2.5 py-1 text-xs font-medium transition-all',
                   selectedRoom === room
-                    ? 'bg-[var(--iot-primary)] text-white shadow-xs'
+                    ? 'bg-[var(--iot-primary)] text-white'
                     : 'bg-[var(--iot-surface-secondary)] text-[var(--iot-text-secondary)] hover:text-[var(--iot-text-primary)]'
                 )}
               >

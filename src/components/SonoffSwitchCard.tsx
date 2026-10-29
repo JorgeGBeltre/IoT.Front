@@ -125,9 +125,9 @@ export const SonoffSwitchCard: React.FC<SonoffSwitchCardProps> = ({
         className={cn(
           'group relative flex flex-col justify-between rounded-2xl border p-4 cursor-pointer transition-all duration-200 select-none',
           isSelected
-            ? 'border-[var(--iot-primary)] bg-[var(--iot-primary-soft)]/50 shadow-md ring-2 ring-[var(--iot-primary)]/20'
+            ? 'border-[var(--iot-primary)] bg-[var(--iot-primary-soft)]/50 ring-2 ring-[var(--iot-primary)]/20'
             : isPowerActive
-            ? 'border-[var(--iot-border)] bg-[var(--iot-surface)] hover:border-[var(--iot-primary)]/60 hover:shadow-sm'
+            ? 'border-[var(--iot-border)] bg-[var(--iot-surface)] hover:border-[var(--iot-primary)]/60'
             : 'border-[var(--iot-border)] bg-[var(--iot-surface)]/70 hover:bg-[var(--iot-surface)] hover:border-[var(--iot-border-hover)]'
         )}
       >
@@ -139,7 +139,7 @@ export const SonoffSwitchCard: React.FC<SonoffSwitchCardProps> = ({
               className={cn(
                 'flex h-11 w-11 items-center justify-center rounded-xl transition-all',
                 isPowerActive
-                  ? 'bg-[var(--iot-primary)] text-white shadow-md shadow-[var(--iot-primary)]/25'
+                  ? 'bg-[var(--iot-primary)] text-white'
                   : 'bg-[var(--iot-surface-secondary)] text-[var(--iot-ink-tertiary)]'
               )}
             >
@@ -154,7 +154,7 @@ export const SonoffSwitchCard: React.FC<SonoffSwitchCardProps> = ({
                 <span className="iot-mono">{device.chipId.slice(0, 10)}</span>
                 {device.groupName && (
                   <>
-                    <span>·</span>
+                    <span className="h-3 w-px bg-[var(--iot-surface-border)]" />
                     <span>{device.groupName}</span>
                   </>
                 )}
@@ -165,7 +165,7 @@ export const SonoffSwitchCard: React.FC<SonoffSwitchCardProps> = ({
           {/* Sync / More dots button */}
           <div className="flex items-center gap-1">
             {layout.isMultiChannel && (
-              <span className="rounded-md bg-[var(--iot-surface-secondary)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--iot-primary)]">
+              <span className="iot-tabnum rounded-md bg-[var(--iot-surface-secondary)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--iot-primary)]">
                 {layout.channelCount} CH
               </span>
             )}
@@ -188,7 +188,7 @@ export const SonoffSwitchCard: React.FC<SonoffSwitchCardProps> = ({
             <span
               className={cn(
                 'h-2 w-2 rounded-full',
-                isPowerActive ? 'bg-[var(--iot-success)] shadow-sm shadow-[var(--iot-success)]' : 'bg-[var(--iot-ink-tertiary)]'
+                isPowerActive ? 'bg-[var(--iot-success)]' : 'bg-[var(--iot-ink-tertiary)]'
               )}
             />
             <span
@@ -221,7 +221,7 @@ export const SonoffSwitchCard: React.FC<SonoffSwitchCardProps> = ({
                     className={cn(
                       'flex h-7 w-7 items-center justify-center rounded-lg text-xs font-bold transition-all',
                       ch.state
-                        ? 'bg-[var(--iot-primary)] text-white shadow-xs'
+                        ? 'bg-[var(--iot-primary)] text-white'
                         : 'bg-[var(--iot-surface-secondary)] text-[var(--iot-ink-tertiary)] hover:text-[var(--iot-ink-secondary)]'
                     )}
                     title={`${ch.name}: ${ch.state ? 'ON' : 'OFF'}`}
@@ -258,8 +258,10 @@ export const SonoffSwitchCard: React.FC<SonoffSwitchCardProps> = ({
                 <h3 className="text-base font-bold text-[var(--iot-text-primary)]">
                   {device.name}
                 </h3>
-                <span className="iot-mono text-xs text-[var(--iot-text-secondary)]">
-                  {device.model} · {device.chipId}
+                <span className="iot-mono flex items-center gap-1.5 text-xs text-[var(--iot-text-secondary)]">
+                  <span>{device.model}</span>
+                  <span className="h-3 w-px bg-[var(--iot-border)]" />
+                  <span>{device.chipId}</span>
                 </span>
               </div>
 

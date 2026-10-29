@@ -162,7 +162,7 @@ export const RegisterDeviceModal: React.FC<RegisterDeviceModalProps> = ({
         {/* Header Modal */}
         <div className="flex items-center justify-between border-b border-[var(--iot-surface-border)] px-6 py-3.5 bg-[var(--iot-surface-0)]">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--iot-primary)] text-white shadow-sm">
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--iot-primary)] text-white">
               <Navigation className="h-4 w-4" />
             </div>
             <div>
@@ -238,7 +238,7 @@ export const RegisterDeviceModal: React.FC<RegisterDeviceModalProps> = ({
                 actionButton={
                   <span
                     title={`Puerto de conexión: ${selectedDevice.defaultPort}`}
-                    className="flex h-7 px-2.5 items-center justify-center rounded border border-[var(--iot-surface-border)] bg-[var(--iot-surface-1)] text-[10px] font-bold text-[var(--iot-accent-500)] iot-mono shadow-xs"
+                    className="flex h-7 px-2.5 items-center justify-center rounded border border-[var(--iot-surface-border)] bg-[var(--iot-surface-1)] text-[10px] font-bold text-[var(--iot-accent-500)] iot-mono"
                   >
                     Puerto :{selectedDevice.defaultPort}
                   </span>
@@ -319,8 +319,8 @@ export const RegisterDeviceModal: React.FC<RegisterDeviceModalProps> = ({
 
           {/* Sección de Contadores Operativos (Mileage, Engine hours, GPRS traffic) con Floating Labels */}
           <div className="space-y-3">
-            <h4 className="text-[11px] font-bold uppercase tracking-wider text-[var(--iot-ink-secondary)]">
-              Contadores y Odometría
+            <h4 className="text-[11px] font-semibold text-[var(--iot-ink-secondary)]">
+              Contadores y odometría
             </h4>
 
             {/* Mileage counter */}

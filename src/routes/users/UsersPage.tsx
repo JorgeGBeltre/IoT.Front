@@ -26,6 +26,7 @@ import {
   PageHeader,
   Panel,
   Skeleton,
+  StatCard,
   StatusDot,
   TextInput,
   SelectInput,
@@ -381,7 +382,7 @@ export const UsersPage: React.FC = () => {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Gestión de Usuarios, Roles y Permisos"
+        title="Usuarios y accesos"
         subtitle="Control de acceso basado en roles (RBAC) con permisos granulares por módulo para la organización."
         icon={Users}
         actions={
@@ -422,36 +423,10 @@ export const UsersPage: React.FC = () => {
         <>
           {summary && (
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-              <Panel>
-                <span className="text-[11px] uppercase tracking-wide text-[var(--iot-ink-secondary)]">Total Usuarios</span>
-                <div className="mt-2 iot-mono text-2xl font-bold text-[var(--iot-ink-primary)]">
-                  {summary.total}
-                </div>
-              </Panel>
-              <Panel>
-                <span className="flex items-center gap-1 text-[11px] uppercase tracking-wide text-[var(--iot-ink-secondary)]">
-                  <UserCheck className="h-3 w-3 text-[var(--iot-success)]" /> Activos
-                </span>
-                <div className="mt-2 iot-mono text-2xl font-bold text-[var(--iot-success)]">
-                  {summary.active}
-                </div>
-              </Panel>
-              <Panel>
-                <span className="flex items-center gap-1 text-[11px] uppercase tracking-wide text-[var(--iot-ink-secondary)]">
-                  <Lock className="h-3 w-3 text-[var(--iot-danger)]" /> Bloqueados
-                </span>
-                <div className="mt-2 iot-mono text-2xl font-bold text-[var(--iot-danger)]">
-                  {summary.locked}
-                </div>
-              </Panel>
-              <Panel>
-                <span className="flex items-center gap-1 text-[11px] uppercase tracking-wide text-[var(--iot-ink-secondary)]">
-                  <UserX className="h-3 w-3 text-[var(--iot-warning)]" /> Pendiente Clave
-                </span>
-                <div className="mt-2 iot-mono text-2xl font-bold text-[var(--iot-warning)]">
-                  {summary.pendingPwd}
-                </div>
-              </Panel>
+              <StatCard label="Total usuarios" value={summary.total} />
+              <StatCard label="Activos" value={summary.active} icon={UserCheck} tone="success" />
+              <StatCard label="Bloqueados" value={summary.locked} icon={Lock} tone="danger" />
+              <StatCard label="Pendiente de clave" value={summary.pendingPwd} icon={UserX} tone="warning" />
             </div>
           )}
 
@@ -509,7 +484,7 @@ export const UsersPage: React.FC = () => {
               {SYSTEM_ROLES.map((r) => (
                 <div
                   key={r.role}
-                  className="flex flex-col justify-between rounded-xl border border-[var(--iot-surface-border)] bg-[var(--iot-surface-1)] p-4 shadow-sm"
+                  className="flex flex-col justify-between rounded-xl border border-[var(--iot-surface-border)] bg-[var(--iot-surface-1)] p-4"
                 >
                   <div>
                     <div className="flex items-center justify-between">
@@ -520,8 +495,8 @@ export const UsersPage: React.FC = () => {
                   </div>
 
                   <div className="mt-4 border-t border-[var(--iot-surface-border)] pt-3">
-                    <span className="text-[10px] font-semibold uppercase tracking-wider text-[var(--iot-ink-tertiary)]">
-                      Permisos Otorgados:
+                    <span className="text-[10px] font-semibold text-[var(--iot-ink-secondary)]">
+                      Permisos otorgados
                     </span>
                     <div className="mt-1.5 flex flex-wrap gap-1">
                       {r.perms.map((p) => (

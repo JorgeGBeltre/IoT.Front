@@ -193,7 +193,7 @@ export const AuditPage: React.FC = () => {
         <Panel padded={false}>
           <div className="max-h-[600px] overflow-y-auto">
             <table className="w-full border-collapse text-xs">
-              <thead className="sticky top-0 bg-[var(--iot-surface-2)]/95 text-[11px] uppercase tracking-wide text-[var(--iot-ink-secondary)] backdrop-blur">
+              <thead className="sticky top-0 bg-[var(--iot-surface-2)]/95 text-[11px] text-[var(--iot-ink-secondary)] backdrop-blur">
                 <tr>
                   <th className="px-4 py-2.5 text-left font-medium">Timestamp</th>
                   <th className="px-4 py-2.5 text-left font-medium">Acción</th>
@@ -217,7 +217,7 @@ export const AuditPage: React.FC = () => {
                     <td className="px-4 py-2 text-[var(--iot-ink-secondary)]">
                       <span className="line-clamp-2">{e.details}</span>
                     </td>
-                    <td className="iot-mono px-4 py-2 text-[11px] text-[var(--iot-ink-tertiary)]">
+                    <td className="iot-mono px-4 py-2 text-[11px] text-[var(--iot-ink-secondary)]">
                       {e.ipAddress ?? '—'}
                     </td>
                   </tr>

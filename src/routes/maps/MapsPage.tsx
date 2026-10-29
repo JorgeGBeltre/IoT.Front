@@ -16,7 +16,7 @@ import {
   Sliders,
   Maximize2
 } from 'lucide-react';
-import { PageHeader, Panel, Badge, Button, TextInput, cn } from '../../shared/ui';
+import { PageHeader, Panel, Badge, Button, TextInput, LiveDot, cn } from '../../shared/ui';
 
 const SAMPLE_GEOFENCES: GeofenceItem[] = [
   {
@@ -92,7 +92,7 @@ export const MapsPage: React.FC = () => {
   return (
     <div className="space-y-4">
       <PageHeader
-        title="Explorador GIS y Cobertura Territorial"
+        title="Mapas"
         subtitle="Monitoreo geográfico integral de todos los activos telemáticos, gateways y perímetros de seguridad."
         icon={Map}
         actions={
@@ -110,7 +110,7 @@ export const MapsPage: React.FC = () => {
       />
 
       {/* Floating GIS Control Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--iot-border)] bg-[var(--iot-surface)] p-3 shadow-xs">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--iot-border)] bg-[var(--iot-surface)] p-3">
         <div className="flex items-center gap-2">
           <TextInput
             placeholder="Filtrar unidad o IMEI..."
@@ -128,7 +128,7 @@ export const MapsPage: React.FC = () => {
                 className={cn(
                   'rounded-md px-2.5 py-1 font-medium transition-colors',
                   statusFilter === filter
-                    ? 'bg-[var(--iot-surface)] text-[var(--iot-primary)] font-semibold shadow-xs'
+                    ? 'bg-[var(--iot-surface)] text-[var(--iot-primary)] font-semibold'
                     : 'text-[var(--iot-text-secondary)] hover:text-[var(--iot-text-primary)]'
                 )}
               >
@@ -147,22 +147,22 @@ export const MapsPage: React.FC = () => {
         {/* HUD Telemetry KPI */}
         <div className="hidden sm:flex items-center gap-4 text-xs">
           <div className="flex items-center gap-2">
-            <span className="h-2 w-2 rounded-full bg-[var(--iot-primary)] animate-pulse" />
+            <LiveDot />
             <span className="text-[var(--iot-text-secondary)]">
-              En Movimiento: <strong className="text-[var(--iot-text-primary)]">{movingCount}</strong>
+              En Movimiento: <strong className="iot-tabnum text-[var(--iot-text-primary)]">{movingCount}</strong>
             </span>
           </div>
           <div className="flex items-center gap-2">
             <span className="h-2 w-2 rounded-full bg-[var(--iot-success)]" />
             <span className="text-[var(--iot-text-secondary)]">
-              Detenidos: <strong className="text-[var(--iot-text-primary)]">{onlineCount}</strong>
+              Detenidos: <strong className="iot-tabnum text-[var(--iot-text-primary)]">{onlineCount}</strong>
             </span>
           </div>
         </div>
       </div>
 
       {/* Map Canvas */}
-      <div className="relative overflow-hidden rounded-xl border border-[var(--iot-border)] bg-[var(--iot-surface)] shadow-xs">
+      <div className="relative overflow-hidden rounded-xl border border-[color:var(--iot-primary)]/30 bg-[var(--iot-surface-elevated)] shadow-md ring-1 ring-[color:var(--iot-ring-brand)]">
         <div className="h-[720px] w-full">
           <FleetMap
             devices={filteredDevices}
@@ -198,7 +198,7 @@ export const MapsPage: React.FC = () => {
             <div className="mt-3 space-y-2">
               <div className="flex justify-between">
                 <span className="text-[var(--iot-text-secondary)]">Velocidad:</span>
-                <span className="iot-mono font-bold text-[var(--iot-primary)]">
+                <span className="iot-tabnum font-bold text-[var(--iot-primary)]">
                   {Math.round(
                     positions[selectedDevice.id]?.speedKph ??
                       selectedDevice.latestPosition?.speedKph ??
@@ -209,19 +209,19 @@ export const MapsPage: React.FC = () => {
               </div>
               <div className="flex justify-between">
                 <span className="text-[var(--iot-text-secondary)]">Rumbo:</span>
-                <span className="iot-mono font-medium text-[var(--iot-text-primary)]">
+                <span className="iot-tabnum font-medium text-[var(--iot-text-primary)]">
                   {selectedDevice.latestPosition?.heading ?? 0}°
                 </span>
               </div>
               <div className="flex justify-between">
                 <span className="text-[var(--iot-text-secondary)]">Satélites:</span>
-                <span className="iot-mono text-[var(--iot-text-primary)]">
+                <span className="iot-tabnum text-[var(--iot-text-primary)]">
                   {selectedDevice.latestPosition?.satellites ?? 12}
                 </span>
               </div>
               <div className="flex justify-between">
                 <span className="text-[var(--iot-text-secondary)]">Lat / Lng:</span>
-                <span className="iot-mono text-[10px] text-[var(--iot-text-secondary)]">
+                <span className="iot-tabnum text-[10px] text-[var(--iot-text-secondary)]">
                   {selectedDevice.latestPosition?.latitude.toFixed(4) ?? '18.4861'},{' '}
                   {selectedDevice.latestPosition?.longitude.toFixed(4) ?? '-69.9312'}
                 </span>

@@ -46,7 +46,7 @@ export const ActivityLogView: React.FC<ActivityLogViewProps> = ({ logs }) => {
               className={cn(
                 'px-2.5 py-1 text-xs font-medium rounded transition-colors',
                 filterType === t.key
-                  ? 'bg-[var(--iot-surface-1)] text-[var(--iot-ink-primary)] shadow-xs font-semibold'
+                  ? 'bg-[var(--iot-surface-1)] text-[var(--iot-ink-primary)] font-semibold'
                   : 'text-[var(--iot-ink-secondary)] hover:text-[var(--iot-ink-primary)]'
               )}
             >
@@ -59,7 +59,7 @@ export const ActivityLogView: React.FC<ActivityLogViewProps> = ({ logs }) => {
     >
       <div className="overflow-x-auto">
         <table className="w-full text-left text-xs">
-          <thead className="bg-[var(--iot-surface-2)]/60 text-[var(--iot-ink-secondary)] uppercase text-[10px] tracking-wider border-b border-[var(--iot-surface-border)] font-semibold">
+          <thead className="bg-[var(--iot-surface-2)]/60 text-[var(--iot-ink-secondary)] text-[11px] border-b border-[var(--iot-surface-border)] font-semibold">
             <tr>
               <th className="px-4 py-3 font-medium">Hora / Fecha</th>
               <th className="px-4 py-3 font-medium">Dispositivo / Nodo</th>
@@ -96,10 +96,10 @@ export const ActivityLogView: React.FC<ActivityLogViewProps> = ({ logs }) => {
                       }
                     >
                       {entry.type === 'command'
-                        ? 'COMANDO'
+                        ? 'Comando'
                         : entry.type === 'telemetry'
-                        ? 'TELEMETRÍA'
-                        : 'ALERTA'}
+                        ? 'Telemetría'
+                        : 'Alerta'}
                     </Badge>
                     <span className="text-[var(--iot-ink-secondary)]">{entry.action}</span>
                   </div>
@@ -109,7 +109,7 @@ export const ActivityLogView: React.FC<ActivityLogViewProps> = ({ logs }) => {
                     <Globe className="h-3 w-3 text-[var(--iot-ink-tertiary)]" />
                     <span className="iot-mono text-xs">{entry.ip}</span>
                   </div>
-                  <span className="text-[10px] text-[var(--iot-ink-tertiary)] block">
+                  <span className="block text-[10px] text-[var(--iot-ink-secondary)]">
                     {entry.location}
                   </span>
                 </td>

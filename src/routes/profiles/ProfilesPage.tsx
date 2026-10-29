@@ -47,7 +47,7 @@ export const ProfilesPage: React.FC = () => {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Catálogo de Dispositivos Homologados"
+        title="Catálogo de dispositivos"
         subtitle="Modelos de equipos compatibles con la plataforma: capacidades operativas, telemetría y canales de control."
         icon={FileCode}
         actions={
@@ -106,7 +106,7 @@ export const ProfilesPage: React.FC = () => {
                       {p.displayName}
                     </h3>
                     <span className="truncate text-xs text-[var(--iot-ink-secondary)]">
-                      {p.manufacturer} · {p.model}
+                      {p.manufacturer} {p.model}
                     </span>
                   </div>
                   <Badge tone={conn.tone === 'gps' ? 'success' : conn.tone === 'realtime' ? 'accent' : 'neutral'}>

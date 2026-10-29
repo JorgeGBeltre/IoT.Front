@@ -8,7 +8,8 @@ import {
   PageHeader,
   Panel,
   SelectInput,
-  Skeleton
+  Skeleton,
+  StatCard
 } from '../../shared/ui';
 
 interface HistoricalPosition {
@@ -85,7 +86,7 @@ export const HistoryPage: React.FC = () => {
     <div className="space-y-6">
       <PageHeader
         title="Historial de posiciones"
-        subtitle="Trayectoria histórica persistida en PostgreSQL + PostGIS."
+        subtitle="Trayectoria histórica de posiciones registradas."
         icon={History}
         actions={
           <Button variant="secondary" size="sm" icon={RefreshCw} onClick={load} loading={state === 'loading'}>
@@ -105,7 +106,7 @@ export const HistoryPage: React.FC = () => {
             {devices.length === 0 && <option value="">— sin dispositivos —</option>}
             {devices.map((d) => (
               <option key={d.id} value={d.id}>
-                {d.name} · {d.chipId}
+                {d.name} ({d.chipId})
               </option>
             ))}
           </SelectInput>
@@ -163,39 +164,16 @@ export const HistoryPage: React.FC = () => {
         <>
           {stats && (
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-              <Panel>
-                <span className="text-[11px] uppercase tracking-wide text-[var(--iot-ink-secondary)]">
-                  Posiciones
-                </span>
-                <div className="mt-2 iot-mono text-2xl font-semibold text-[var(--iot-ink-primary)]">
-                  {stats.count}
-                </div>
-              </Panel>
-              <Panel>
-                <span className="text-[11px] uppercase tracking-wide text-[var(--iot-ink-secondary)]">
-                  Velocidad promedio
-                </span>
-                <div className="mt-2 iot-mono text-2xl font-semibold text-[var(--iot-ink-primary)]">
-                  {stats.avgSpeed.toFixed(1)}{' '}
-                  <span className="text-xs text-[var(--iot-ink-secondary)]">km/h</span>
-                </div>
-              </Panel>
-              <Panel>
-                <span className="text-[11px] uppercase tracking-wide text-[var(--iot-ink-secondary)]">
-                  Velocidad máxima
-                </span>
-                <div className="mt-2 iot-mono text-2xl font-semibold text-[var(--iot-ink-primary)]">
-                  {stats.maxSpeed.toFixed(1)}{' '}
-                  <span className="text-xs text-[var(--iot-ink-secondary)]">km/h</span>
-                </div>
-              </Panel>
+              <StatCard label="Posiciones" value={stats.count} />
+              <StatCard label="Velocidad promedio" value={stats.avgSpeed.toFixed(1)} unit="km/h" />
+              <StatCard label="Velocidad máxima" value={stats.maxSpeed.toFixed(1)} unit="km/h" />
             </div>
           )}
 
           <Panel title="Posiciones" subtitle={`${positions.length} registros`} padded={false}>
             <div className="max-h-[480px] overflow-y-auto">
               <table className="w-full border-collapse text-xs">
-                <thead className="sticky top-0 bg-[var(--iot-surface-2)]/95 text-[11px] uppercase tracking-wide text-[var(--iot-ink-secondary)] backdrop-blur">
+                <thead className="sticky top-0 bg-[var(--iot-surface-2)]/95 text-[11px] text-[var(--iot-ink-secondary)] backdrop-blur">
                   <tr>
                     <th className="px-4 py-2.5 text-left font-medium">Timestamp</th>
                     <th className="px-4 py-2.5 text-left font-medium">Latitud</th>

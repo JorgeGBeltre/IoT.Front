@@ -22,8 +22,8 @@ import {
   Button,
   Panel,
   TextInput,
-  SelectInput,
   Badge,
+  LiveDot,
   cn
 } from '../../shared/ui';
 
@@ -101,7 +101,7 @@ export const OnboardingPage: React.FC = () => {
       {/* Top Header */}
       <header className="flex h-16 items-center justify-between border-b border-[var(--iot-surface-border)] bg-[var(--iot-surface-1)] px-6">
         <div className="flex items-center gap-3">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--iot-primary)] text-white shadow-sm">
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--iot-primary)] text-white">
             <Layers className="h-5 w-5" />
           </div>
           <div>
@@ -157,7 +157,7 @@ export const OnboardingPage: React.FC = () => {
         </div>
 
         {/* Step Content Card */}
-        <Panel className="p-8 shadow-sm">
+        <Panel className="p-8">
           {/* Paso 1: Organización */}
           {currentStep === 1 && (
             <div className="space-y-4">
@@ -184,7 +184,7 @@ export const OnboardingPage: React.FC = () => {
                   onChange={(e) => setData({ ...data, orgName: e.target.value })}
                   placeholder="Ej. Distribuidora Caribe Gas"
                 />
-                <p className="text-[11px] text-[var(--iot-ink-tertiary)]">
+                <p className="text-[11px] text-[var(--iot-ink-secondary)]">
                   El aislamiento de datos y la seguridad multi-tenant se aplican estrictamente sobre esta entidad.
                 </p>
               </div>
@@ -407,7 +407,7 @@ export const OnboardingPage: React.FC = () => {
                     connectionSuccess
                       ? 'bg-[var(--iot-success-soft)] text-[var(--iot-success)]'
                       : testingConnection
-                      ? 'bg-[var(--iot-primary-soft)] text-[var(--iot-primary)] animate-pulse'
+                      ? 'bg-[var(--iot-primary-soft)] text-[var(--iot-primary)]'
                       : 'bg-[var(--iot-surface-2)] text-[var(--iot-ink-tertiary)]'
                   )}
                 >
@@ -434,6 +434,8 @@ export const OnboardingPage: React.FC = () => {
                       : 'Inicia la prueba para verificar la conexión del dispositivo.'}
                   </p>
                 </div>
+
+                {connectionSuccess && <LiveDot label="Enlace en vivo" />}
 
                 {!connectionSuccess && (
                   <Button
@@ -490,7 +492,10 @@ export const OnboardingPage: React.FC = () => {
                 </div>
                 <div className="flex justify-between">
                   <span className="text-[var(--iot-ink-secondary)]">Primera Telemetría:</span>
-                  <Badge tone="success">Presión: 4.8 bar · Temp: 24.2 °C</Badge>
+                  <div className="flex items-center gap-1.5">
+                    <Badge tone="success">Presión <span className="iot-tabnum">4.8</span> bar</Badge>
+                    <Badge tone="success">Temp <span className="iot-tabnum">24.2</span> °C</Badge>
+                  </div>
                 </div>
               </div>
             </div>

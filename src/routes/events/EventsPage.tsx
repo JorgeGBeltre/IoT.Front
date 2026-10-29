@@ -70,8 +70,8 @@ export const EventsPage: React.FC = () => {
 
       {/* Stream en vivo de la sesión actual */}
       <Panel
-        title={`Stream en vivo de la sesión · ${alerts.length} alerta(s)`}
-        subtitle="Las alertas emitidas por hardware vía SignalR se acumulan en memoria durante la sesión."
+        title={`Stream en vivo de la sesión: ${alerts.length} alerta(s)`}
+        subtitle="Las alertas emitidas por los equipos se acumulan en memoria durante la sesión."
         padded={false}
       >
         {alerts.length === 0 ? (
@@ -111,7 +111,7 @@ export const EventsPage: React.FC = () => {
 
       {/* Histórico persistido en base de datos */}
       <Panel
-        title={`Histórico persistido · ${persistedEvents.length} registro(s)`}
+        title={`Histórico persistido: ${persistedEvents.length} registro(s)`}
         subtitle="Eventos de hardware, comandos enviados y auditoría registrados en la plataforma."
         actions={
           <div className="flex items-center gap-2">

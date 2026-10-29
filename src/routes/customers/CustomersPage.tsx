@@ -22,6 +22,7 @@ import {
   PageHeader,
   Panel,
   Skeleton,
+  StatCard,
   TextInput,
   cn
 } from '../../shared/ui';
@@ -263,30 +264,9 @@ export const CustomersPage: React.FC = () => {
 
       {state === 'ready' && customers.length > 0 && (
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-          <Panel>
-            <span className="text-[11px] uppercase tracking-wide text-[var(--iot-ink-secondary)]">
-              Clientes
-            </span>
-            <div className="mt-2 iot-mono text-2xl font-bold text-[var(--iot-ink-primary)]">
-              {customers.length}
-            </div>
-          </Panel>
-          <Panel>
-            <span className="text-[11px] uppercase tracking-wide text-[var(--iot-ink-secondary)]">
-              Activos
-            </span>
-            <div className="mt-2 iot-mono text-2xl font-bold text-[var(--iot-success)]">
-              {activeCount}
-            </div>
-          </Panel>
-          <Panel>
-            <span className="text-[11px] uppercase tracking-wide text-[var(--iot-ink-secondary)]">
-              Inactivos
-            </span>
-            <div className="mt-2 iot-mono text-2xl font-bold text-[var(--iot-warning)]">
-              {customers.length - activeCount}
-            </div>
-          </Panel>
+          <StatCard label="Clientes" value={customers.length} />
+          <StatCard label="Activos" value={activeCount} tone="success" />
+          <StatCard label="Inactivos" value={customers.length - activeCount} tone="warning" />
         </div>
       )}
 

@@ -3,19 +3,9 @@ import {
   Workflow,
   Plus,
   Play,
-  Pause,
-  Clock,
-  Zap,
-  Sliders,
-  Bell,
   Trash2,
   CheckCircle2,
-  AlertTriangle,
-  ArrowRight,
-  ShieldAlert,
-  Send,
-  Sparkles,
-  ExternalLink
+  ArrowRight
 } from 'lucide-react';
 import {
   PageHeader,
@@ -23,6 +13,7 @@ import {
   Button,
   Badge,
   Switch,
+  StatCard,
   DataTable,
   Column,
   EmptyState,
@@ -241,10 +232,10 @@ export const AutomationsPage: React.FC = () => {
       header: 'Auditoría',
       render: (r) => (
         <div className="flex flex-col text-xs">
-          <span className="iot-mono font-semibold text-[var(--iot-text-primary)]">
+          <span className="iot-tabnum font-semibold text-[var(--iot-ink-primary)]">
             {r.executionCount} ejecuciones
           </span>
-          <span className="text-[10px] text-[var(--iot-text-tertiary)]">
+          <span className="text-[10px] text-[var(--iot-ink-secondary)]">
             {r.lastExecutedAt || 'Sin ejecuciones'}
           </span>
         </div>
@@ -290,7 +281,7 @@ export const AutomationsPage: React.FC = () => {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Motor de Automatizaciones & Reglas Reactivas"
+        title="Automatizaciones"
         subtitle="Constructor visual de reglas lógicas evento-condición-acción. Despacha comandos de hardware, genera alertas o dispara webhooks ante cualquier desviación de telemetría."
         icon={Workflow}
         actions={
@@ -301,7 +292,7 @@ export const AutomationsPage: React.FC = () => {
       />
 
       {testNotification && (
-        <div className="flex items-center gap-2 rounded-xl border border-[color:var(--iot-success)]/30 bg-[color:var(--iot-success)]/10 p-3 text-xs text-[var(--iot-success)] shadow-xs">
+        <div className="flex items-center gap-2 rounded-xl border border-[color:var(--iot-success)]/30 bg-[color:var(--iot-success)]/10 p-3 text-xs text-[var(--iot-success)]">
           <CheckCircle2 className="h-4 w-4 flex-shrink-0" />
           <span>{testNotification}</span>
         </div>
@@ -309,62 +300,15 @@ export const AutomationsPage: React.FC = () => {
 
       {/* Visual Rule Builder Cards Preview */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="rounded-xl border border-[var(--iot-border)] bg-[var(--iot-surface)] p-4 shadow-xs">
-          <div className="flex items-center gap-2">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--iot-primary)]/10 text-[var(--iot-primary)]">
-              <Zap className="h-4 w-4" />
-            </div>
-            <div>
-              <span className="block text-xs font-semibold text-[var(--iot-text-primary)]">
-                Reglas Activas
-              </span>
-              <span className="iot-mono text-xl font-bold text-[var(--iot-primary)]">
-                {rules.filter((r) => r.isActive).length} / {rules.length}
-              </span>
-            </div>
-          </div>
-        </div>
-
-        <div className="rounded-xl border border-[var(--iot-border)] bg-[var(--iot-surface)] p-4 shadow-xs">
-          <div className="flex items-center gap-2">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[color:var(--iot-success)]/10 text-[var(--iot-success)]">
-              <CheckCircle2 className="h-4 w-4" />
-            </div>
-            <div>
-              <span className="block text-xs font-semibold text-[var(--iot-text-primary)]">
-                Disparos Hoy
-              </span>
-              <span className="iot-mono text-xl font-bold text-[var(--iot-success)]">59</span>
-            </div>
-          </div>
-        </div>
-
-        <div className="rounded-xl border border-[var(--iot-border)] bg-[var(--iot-surface)] p-4 shadow-xs">
-          <div className="flex items-center gap-2">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[color:var(--iot-warning)]/10 text-[var(--iot-warning)]">
-              <Clock className="h-4 w-4" />
-            </div>
-            <div>
-              <span className="block text-xs font-semibold text-[var(--iot-text-primary)]">
-                Latencia de Regla
-              </span>
-              <span className="iot-mono text-xl font-bold text-[var(--iot-text-primary)]">8 ms</span>
-            </div>
-          </div>
-        </div>
-
-        <div className="rounded-xl border border-[var(--iot-border)] bg-[var(--iot-surface)] p-4 shadow-xs">
-          <div className="flex items-center gap-2">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[color:var(--iot-primary)]/10 text-[var(--iot-primary)]">
-              <ExternalLink className="h-4 w-4" />
-            </div>
-            <div>
-              <span className="block text-xs font-semibold text-[var(--iot-text-primary)]">
-                Integraciones
-              </span>
-              <span className="iot-mono text-xl font-bold text-[var(--iot-primary)]">Webhooks & Relé</span>
-            </div>
-          </div>
+        <StatCard
+          label="Reglas activas"
+          value={`${rules.filter((r) => r.isActive).length} / ${rules.length}`}
+        />
+        <StatCard label="Disparos hoy" value={59} tone="success" />
+        <StatCard label="Latencia de regla" value={8} unit="ms" />
+        <div className="flex min-w-0 flex-col gap-2 rounded-lg border border-[var(--iot-surface-border)] bg-[var(--iot-surface-1)] px-4 py-3">
+          <span className="text-xs font-medium text-[var(--iot-ink-secondary)]">Integraciones</span>
+          <span className="text-sm font-semibold text-[var(--iot-ink-primary)]">Webhooks & Relé</span>
         </div>
       </div>
 
@@ -416,7 +360,7 @@ export const AutomationsPage: React.FC = () => {
 
               {/* Step 1: Disparador */}
               <div className="rounded-xl border border-[var(--iot-border)] bg-[var(--iot-surface-secondary)]/50 p-3.5 space-y-2">
-                <span className="font-bold text-[var(--iot-primary)] uppercase tracking-wider text-[10px]">
+                <span className="font-bold text-[var(--iot-primary)] text-[10px]">
                   1. Disparador (Cuando ocurre...)
                 </span>
                 <SelectInput
@@ -433,7 +377,7 @@ export const AutomationsPage: React.FC = () => {
               {/* Step 2: Condición */}
               {triggerType === 'TELEMETRY_THRESHOLD' && (
                 <div className="rounded-xl border border-[var(--iot-border)] bg-[var(--iot-surface-secondary)]/50 p-3.5 space-y-2">
-                  <span className="font-bold text-[var(--iot-warning)] uppercase tracking-wider text-[10px]">
+                  <span className="font-bold text-[var(--iot-warning)] text-[10px]">
                     2. Condición (Si se cumple...)
                   </span>
                   <div className="grid grid-cols-3 gap-2">
@@ -465,7 +409,7 @@ export const AutomationsPage: React.FC = () => {
 
               {/* Step 3: Acción */}
               <div className="rounded-xl border border-[var(--iot-border)] bg-[var(--iot-surface-secondary)]/50 p-3.5 space-y-2">
-                <span className="font-bold text-[var(--iot-success)] uppercase tracking-wider text-[10px]">
+                <span className="font-bold text-[var(--iot-success)] text-[10px]">
                   3. Acción (Entonces ejecutar...)
                 </span>
                 <SelectInput

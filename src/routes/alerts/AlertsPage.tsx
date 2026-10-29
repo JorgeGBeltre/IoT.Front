@@ -2,26 +2,18 @@ import React, { useState, useMemo } from 'react';
 import { useRealtimeStore } from '../../shared/store/realtimeStore';
 import {
   Bell,
-  AlertTriangle,
   CheckCircle2,
   Clock,
-  Filter,
-  ShieldAlert,
-  ArrowRight,
-  Radio,
   Search,
   Check,
-  RotateCcw,
-  Download,
-  AlertCircle,
-  HelpCircle,
-  Eye
+  Download
 } from 'lucide-react';
 import {
   PageHeader,
   Panel,
   Button,
   Badge,
+  StatCard,
   DataTable,
   Column,
   EmptyState,
@@ -317,7 +309,7 @@ export const AlertsPage: React.FC = () => {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Centro de Alertas & Gestión de Incidentes"
+        title="Alertas e incidentes"
         subtitle="Detección de anomalías en tiempo real, priorización por severidad y ciclo de vida operativo (Nueva → Reconocida → En Proceso → Resuelta)."
         icon={Bell}
         actions={
@@ -337,63 +329,34 @@ export const AlertsPage: React.FC = () => {
 
       {/* KPI Summary Cards */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="rounded-xl border border-[var(--iot-border)] bg-[var(--iot-surface)] p-4 shadow-xs">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-[var(--iot-text-secondary)]">
-              Alertas No Atendidas
-            </span>
-            <Badge tone="danger">Nuevas</Badge>
-          </div>
-          <div className="mt-2 flex items-baseline justify-between">
-            <span className="iot-mono text-2xl font-bold text-[var(--iot-danger)]">{newCount}</span>
-            <span className="text-xs text-[var(--iot-text-tertiary)]">Requieren acción inmediata</span>
-          </div>
-        </div>
-
-        <div className="rounded-xl border border-[var(--iot-border)] bg-[var(--iot-surface)] p-4 shadow-xs">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-[var(--iot-text-secondary)]">
-              Incidentes Críticos
-            </span>
-            <Badge tone="danger">Peligro</Badge>
-          </div>
-          <div className="mt-2 flex items-baseline justify-between">
-            <span className="iot-mono text-2xl font-bold text-[var(--iot-danger)]">{criticalCount}</span>
-            <span className="text-xs text-[var(--iot-text-tertiary)]">SLA &lt; 15 min</span>
-          </div>
-        </div>
-
-        <div className="rounded-xl border border-[var(--iot-border)] bg-[var(--iot-surface)] p-4 shadow-xs">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-[var(--iot-text-secondary)]">
-              En Tratamiento
-            </span>
-            <Badge tone="warning">En Proceso</Badge>
-          </div>
-          <div className="mt-2 flex items-baseline justify-between">
-            <span className="iot-mono text-2xl font-bold text-[var(--iot-warning)]">
-              {alerts.filter((a) => a.status === 'in_progress' || a.status === 'acknowledged').length}
-            </span>
-            <span className="text-xs text-[var(--iot-text-tertiary)]">Operadores asignados</span>
-          </div>
-        </div>
-
-        <div className="rounded-xl border border-[var(--iot-border)] bg-[var(--iot-surface)] p-4 shadow-xs">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-[var(--iot-text-secondary)]">
-              Resueltas Hoy
-            </span>
-            <Badge tone="success">Al Día</Badge>
-          </div>
-          <div className="mt-2 flex items-baseline justify-between">
-            <span className="iot-mono text-2xl font-bold text-[var(--iot-success)]">{resolvedCount}</span>
-            <span className="text-xs text-[var(--iot-text-tertiary)]">MTTR Promedio: 18 min</span>
-          </div>
-        </div>
+        <StatCard
+          label="Alertas no atendidas"
+          value={newCount}
+          tone="danger"
+          hint="Requieren acción inmediata"
+        />
+        <StatCard
+          label="Incidentes críticos"
+          value={criticalCount}
+          tone="danger"
+          hint="SLA < 15 min"
+        />
+        <StatCard
+          label="En tratamiento"
+          value={alerts.filter((a) => a.status === 'in_progress' || a.status === 'acknowledged').length}
+          tone="warning"
+          hint="Operadores asignados"
+        />
+        <StatCard
+          label="Resueltas hoy"
+          value={resolvedCount}
+          tone="success"
+          hint="MTTR promedio: 18 min"
+        />
       </div>
 
       {/* Filter and Search Ribbon */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--iot-border)] bg-[var(--iot-surface)] p-3.5 shadow-xs">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--iot-border)] bg-[var(--iot-surface)] p-3.5">
         <TextInput
           placeholder="Buscar por mensaje, dispositivo o identificador..."
           value={searchQuery}

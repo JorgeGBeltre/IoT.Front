@@ -42,7 +42,7 @@ export const SonoffTactileControl: React.FC<SonoffTactileControlProps> = ({
           return (
             <div key={channel.channelIndex} className="flex flex-col items-center gap-3">
               {layout.isMultiChannel && (
-                <span className="text-xs font-semibold text-[var(--iot-text-secondary)] uppercase tracking-wider">
+                <span className="text-xs font-semibold text-[var(--iot-text-secondary)]">
                   {channel.name}
                 </span>
               )}
@@ -55,8 +55,8 @@ export const SonoffTactileControl: React.FC<SonoffTactileControlProps> = ({
                 className={cn(
                   'sonoff-btn-container relative flex items-center justify-center transition-all duration-300 focus:outline-none',
                   isOn
-                    ? 'sonoff-btn-on shadow-lg scale-105'
-                    : 'sonoff-btn-off shadow-sm opacity-85 hover:opacity-100'
+                    ? 'sonoff-btn-on scale-105'
+                    : 'sonoff-btn-off opacity-85 hover:opacity-100'
                 )}
                 style={{
                   width: layout.isMultiChannel ? '100px' : '130px',
@@ -77,11 +77,6 @@ export const SonoffTactileControl: React.FC<SonoffTactileControlProps> = ({
                   <path d="M7.5 1v7h1V1z" />
                   <path d="M3.05 3.05a7 7 0 1 0 9.9 0l-.7.7a6 6 0 1 1-8.5 0z" />
                 </svg>
-
-                {/* Pulsing ring when ON */}
-                {isOn && (
-                  <span className="absolute inset-0 rounded-[32px] ring-2 ring-[var(--iot-primary)]/40 animate-pulse pointer-events-none" />
-                )}
               </button>
 
               {/* Status Label (del index.html) */}
@@ -187,12 +182,10 @@ export const SonoffTactileControl: React.FC<SonoffTactileControlProps> = ({
       <style>{`
         .sonoff-btn-on {
           background: var(--iot-primary-soft);
-          box-shadow: 0 8px 24px rgba(49, 87, 213, 0.25);
           border: 2px solid var(--iot-primary);
         }
         :is(.dark, [data-theme="dark"]) .sonoff-btn-on {
           background: var(--iot-primary-soft);
-          box-shadow: 0 0 25px rgba(68, 109, 246, 0.35);
           border: 2px solid var(--iot-primary);
         }
         .sonoff-btn-off {

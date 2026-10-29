@@ -50,14 +50,19 @@ export interface PanelProps {
   subtitle?: string;
   actions?: React.ReactNode;
   padded?: boolean;
+  /** 'flat' = dato (filete de pelo, sin sombra) · 'hero' = vivo/destacado (elevado + anillo de marca) */
+  tone?: 'flat' | 'hero';
   className?: string;
   children: React.ReactNode;
 }
 
-export const Panel: React.FC<PanelProps> = ({ title, subtitle, actions, padded = true, className, children }) => (
+export const Panel: React.FC<PanelProps> = ({ title, subtitle, actions, padded = true, tone = 'flat', className, children }) => (
   <section
     className={cn(
-      'rounded-lg border border-[var(--iot-surface-border)] bg-[var(--iot-surface-1)] shadow-sm',
+      'rounded-lg border',
+      tone === 'hero'
+        ? 'border-[color:var(--iot-primary)]/30 bg-[var(--iot-surface-elevated)] shadow-md ring-1 ring-[color:var(--iot-ring-brand)]'
+        : 'border-[var(--iot-surface-border)] bg-[var(--iot-surface-1)]',
       className
     )}
   >
@@ -169,17 +174,17 @@ export const StatCard: React.FC<StatCardProps> = ({
       )}
     >
       <div className="flex items-center justify-between gap-2">
-        <span className="text-[11px] font-medium uppercase tracking-wide text-[var(--iot-ink-secondary)]">
+        <span className="text-xs font-medium text-[var(--iot-ink-secondary)]">
           {label}
         </span>
         {Icon && <Icon className="h-3.5 w-3.5 text-[var(--iot-ink-tertiary)]" />}
       </div>
       <div className="flex items-baseline gap-1.5">
-        <span className={cn('text-2xl font-semibold tracking-tight', toneAccent[tone])}>{value}</span>
+        <span className={cn('iot-tabnum text-2xl font-semibold tracking-tight', toneAccent[tone])}>{value}</span>
         {unit && <span className="text-xs text-[var(--iot-ink-secondary)]">{unit}</span>}
       </div>
       {(hint || trend) && (
-        <div className="flex items-center justify-between gap-2 text-[11px] text-[var(--iot-ink-tertiary)]">
+        <div className="flex items-center justify-between gap-2 text-[11px] text-[var(--iot-ink-secondary)]">
           {hint && <span className="truncate">{hint}</span>}
           {trend && (
             <span
@@ -221,7 +226,7 @@ export const Badge: React.FC<BadgeProps> = ({ tone = 'neutral', children, classN
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1 rounded-sm border px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide',
+        'inline-flex items-center gap-1 rounded-sm border px-1.5 py-0.5 text-[11px] font-medium',
         toneStyles[tone],
         className
       )}
@@ -254,6 +259,51 @@ export const StatusDot: React.FC<StatusDotProps> = ({ tone, label }) => {
     </span>
   );
 };
+
+/* ========================================================================== */
+/* LiveDot & LiveSignal — lenguaje de "señal viva": SOLO en datos en vivo       */
+/* ========================================================================== */
+export interface LiveDotProps {
+  label?: string;
+  className?: string;
+}
+
+export const LiveDot: React.FC<LiveDotProps> = ({ label, className }) => (
+  <span className={cn('inline-flex items-center gap-1.5', className)}>
+    <span className="relative inline-flex h-2 w-2 flex-shrink-0">
+      <span
+        className="iot-live-ping absolute inline-flex h-full w-full rounded-full"
+        style={{ backgroundColor: 'var(--iot-live)' }}
+      />
+      <span className="relative inline-flex h-2 w-2 rounded-full" style={{ backgroundColor: 'var(--iot-live)' }} />
+    </span>
+    {label && (
+      <span className="text-xs font-medium" style={{ color: 'var(--iot-live-strong)' }}>
+        {label}
+      </span>
+    )}
+  </span>
+);
+
+export interface LiveSignalProps extends React.SVGProps<SVGSVGElement> {
+  width?: number;
+  height?: number;
+}
+
+/** Traza fina tipo osciloscopio; el barrido se confina a contextos genuinamente en vivo. */
+export const LiveSignal: React.FC<LiveSignalProps> = ({ width = 72, height = 18, className, ...rest }) => (
+  <svg width={width} height={height} viewBox="0 0 72 18" fill="none" role="img" className={className} {...rest}>
+    <path
+      d="M0 9 H13 l3 -6 l4 12 l3 -6 H39 l3 -5 l4 10 l3 -5 H72"
+      stroke="var(--iot-live)"
+      strokeWidth="1.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      pathLength={100}
+      className="iot-signal-trace"
+    />
+  </svg>
+);
 
 /* ========================================================================== */
 /* EmptyState                                                                 */
@@ -310,7 +360,7 @@ export function DataTable<T>({ columns, rows, rowKey, onRowClick, empty, dense }
     <div className="overflow-x-auto">
       <table className="w-full border-collapse text-sm">
         <thead>
-          <tr className="border-b border-[var(--iot-surface-border)] bg-[var(--iot-surface-2)]/40 text-[11px] uppercase tracking-wide text-[var(--iot-ink-secondary)]">
+          <tr className="border-b border-[var(--iot-surface-border)] bg-[var(--iot-surface-2)]/40 text-[11px] font-medium text-[var(--iot-ink-secondary)]">
             {columns.map((c) => (
               <th
                 key={c.key}

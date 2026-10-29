@@ -2,14 +2,9 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Layers,
-  Lock,
-  Mail,
-  User as UserIcon,
   AlertCircle,
   ArrowRight,
-  ArrowLeft,
   CheckCircle2,
-  KeyRound,
   Loader2,
   Eye,
   EyeOff,
@@ -19,7 +14,6 @@ import {
 import { apiClient } from '../../shared/api/client';
 import { useAuthStore } from '../../shared/store/authStore';
 import { ThemeToggle } from '../../components/ui/theme-toggle';
-import { cn } from '../../shared/ui';
 import type { UserProfile } from '../../types';
 
 type ViewState = 'signin' | 'force-change' | 'forgot' | 'otp' | 'reset' | 'reset-done';
@@ -40,37 +34,37 @@ interface LoginResponse {
 
 const DICTIONARY = {
   es: {
-    authorizedAccess: 'ACCESO AUTORIZADO',
+    authorizedAccess: 'Acceso autorizado',
     signIn: 'Iniciar sesión',
     enterCredentials: 'Ingresa tus credenciales para acceder',
-    usernamePlaceholder: 'USUARIO / CORREO ELECTRÓNICO',
-    passwordPlaceholder: 'CONTRASEÑA',
+    usernamePlaceholder: 'Usuario / correo electrónico',
+    passwordPlaceholder: 'Contraseña',
     forgotPassword: '¿Olvidaste tu contraseña?',
     enterApp: 'Ingresar a la plataforma',
     validating: 'Validando credenciales…',
     // Force change
-    forceChangeTag: 'CAMBIO OBLIGATORIO',
+    forceChangeTag: 'Cambio obligatorio',
     forceChangeTitle: 'Nueva contraseña',
     forceChangeDesc: 'Debes definir una nueva contraseña antes de continuar.',
-    currentPwdPlaceholder: 'CONTRASEÑA TEMPORAL ACTUAL',
-    newPwdPlaceholder: 'NUEVA CONTRASEÑA',
-    confirmPwdPlaceholder: 'CONFIRMAR NUEVA CONTRASEÑA',
+    currentPwdPlaceholder: 'Contraseña temporal actual',
+    newPwdPlaceholder: 'Nueva contraseña',
+    confirmPwdPlaceholder: 'Confirmar nueva contraseña',
     saveAndContinue: 'Guardar y continuar',
     // Forgot
-    forgotTag: 'RECUPERAR ACCESO',
+    forgotTag: 'Recuperar acceso',
     forgotTitle: 'Recuperar contraseña',
     forgotDesc: 'Enviaremos un código de verificación a tu correo.',
-    emailPlaceholder: 'CORREO ELECTRÓNICO REGISTRADO',
+    emailPlaceholder: 'Correo electrónico registrado',
     sendCode: 'Enviar código',
     back: 'Volver',
     // OTP
-    otpTag: 'CÓDIGO DE VERIFICACIÓN',
+    otpTag: 'Código de verificación',
     otpTitle: 'Introduce el código',
     otpDesc: 'Revisa tu correo e ingresa los 6 dígitos recibidos.',
     otpPlaceholder: '000000',
     verifyCode: 'Verificar código',
     // Reset
-    resetTag: 'RESTABLECER CLAVE',
+    resetTag: 'Restablecer clave',
     resetTitle: 'Definir contraseña',
     resetDesc: 'Elige una contraseña segura que cumpla con las políticas.',
     resetPassword: 'Restablecer contraseña',
@@ -81,40 +75,40 @@ const DICTIONARY = {
     // Footer & hints
     pwdHint: 'Mínimo 10 caracteres con mayúsculas, minúsculas, un dígito y un símbolo.',
     footerText: 'Tus datos viajan cifrados y cada organización permanece aislada.',
-    tagline: 'ENTERPRISE IOT & GPS'
+    tagline: 'Enterprise IoT & GPS'
   },
   en: {
-    authorizedAccess: 'AUTHORIZED ACCESS',
+    authorizedAccess: 'Authorized access',
     signIn: 'Sign in',
     enterCredentials: 'Enter your credentials',
-    usernamePlaceholder: 'USERNAME / EMAIL',
-    passwordPlaceholder: 'PASSWORD',
+    usernamePlaceholder: 'Username / email',
+    passwordPlaceholder: 'Password',
     forgotPassword: 'Forgot your password?',
     enterApp: 'Enter application',
     validating: 'Validating credentials…',
     // Force change
-    forceChangeTag: 'MANDATORY UPDATE',
+    forceChangeTag: 'Mandatory update',
     forceChangeTitle: 'Update password',
     forceChangeDesc: 'You must set a new password before continuing.',
-    currentPwdPlaceholder: 'CURRENT TEMPORARY PASSWORD',
-    newPwdPlaceholder: 'NEW PASSWORD',
-    confirmPwdPlaceholder: 'CONFIRM NEW PASSWORD',
+    currentPwdPlaceholder: 'Current temporary password',
+    newPwdPlaceholder: 'New password',
+    confirmPwdPlaceholder: 'Confirm new password',
     saveAndContinue: 'Save and continue',
     // Forgot
-    forgotTag: 'ACCOUNT RECOVERY',
+    forgotTag: 'Account recovery',
     forgotTitle: 'Reset password',
     forgotDesc: 'We will send a verification code to your email address.',
-    emailPlaceholder: 'REGISTERED EMAIL ADDRESS',
+    emailPlaceholder: 'Registered email address',
     sendCode: 'Send verification code',
     back: 'Back',
     // OTP
-    otpTag: 'SECURITY CODE',
+    otpTag: 'Security code',
     otpTitle: 'Enter verification code',
     otpDesc: 'Check your inbox and enter the 6-digit code received.',
     otpPlaceholder: '000000',
     verifyCode: 'Verify code',
     // Reset
-    resetTag: 'NEW CREDENTIALS',
+    resetTag: 'New credentials',
     resetTitle: 'Set new password',
     resetDesc: 'Choose a strong password matching security policies.',
     resetPassword: 'Reset password',
@@ -125,7 +119,7 @@ const DICTIONARY = {
     // Footer & hints
     pwdHint: 'At least 10 characters with uppercase, lowercase, numbers and symbols.',
     footerText: 'End-to-end encrypted connection and multi-tenant isolation.',
-    tagline: 'ENTERPRISE IOT & GPS'
+    tagline: 'Enterprise IoT & GPS'
   }
 };
 
@@ -427,10 +421,10 @@ export const LoginPage: React.FC = () => {
           </div>
 
           <div className="flex flex-col">
-            <span className="text-2xl xl:text-3xl font-black tracking-[0.14em] text-white uppercase font-sans">
-              IOT NEXUS
+            <span className="text-2xl xl:text-3xl font-black tracking-tight text-white font-sans">
+              IoT Nexus
             </span>
-            <span className="text-[10px] xl:text-[11px] font-bold tracking-[0.24em] text-[var(--iot-accent-300)] uppercase">
+            <span className="text-[10px] xl:text-[11px] font-semibold text-[var(--iot-accent-300)]">
               {t.tagline}
             </span>
           </div>
@@ -478,10 +472,10 @@ export const LoginPage: React.FC = () => {
               <Layers className="h-5 w-5 text-[var(--iot-accent-300)]" />
             </div>
             <div className="flex flex-col">
-              <span className="text-lg font-black tracking-wider text-[var(--iot-ink-primary)]">
+              <span className="text-lg font-black tracking-tight text-[var(--iot-ink-primary)]">
                 IoT Nexus
               </span>
-              <span className="text-[9px] font-bold tracking-widest text-[var(--iot-primary)] uppercase">
+              <span className="text-[9px] font-semibold text-[var(--iot-primary)]">
                 {t.tagline}
               </span>
             </div>
@@ -494,18 +488,6 @@ export const LoginPage: React.FC = () => {
             <div className="p-7 sm:p-9">
               {/* Encabezado dinámico según vista */}
               <div className="mb-6">
-                <div className="flex items-center gap-2 mb-2">
-                  <div className="h-0.5 w-4 rounded-full bg-[var(--iot-primary)]" />
-                  <span className="text-[11px] font-bold tracking-widest uppercase text-[var(--iot-primary)]">
-                    {view === 'signin' && t.authorizedAccess}
-                    {view === 'force-change' && t.forceChangeTag}
-                    {view === 'forgot' && t.forgotTag}
-                    {view === 'otp' && t.otpTag}
-                    {view === 'reset' && t.resetTag}
-                    {view === 'reset-done' && t.authorizedAccess}
-                  </span>
-                </div>
-
                 <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[var(--iot-ink-primary)]">
                   {view === 'signin' && t.signIn}
                   {view === 'force-change' && t.forceChangeTitle}
@@ -553,7 +535,7 @@ export const LoginPage: React.FC = () => {
                       value={identifier}
                       onChange={(e) => setIdentifier(e.target.value)}
                       placeholder={t.usernamePlaceholder}
-                      className="w-full h-12 px-4 rounded-xl border border-[var(--iot-surface-border)] bg-[var(--iot-surface-0)]/50 focus:bg-[var(--iot-surface-1)] text-[var(--iot-ink-primary)] placeholder:text-[var(--iot-ink-tertiary)] placeholder:text-[11px] placeholder:font-medium placeholder:tracking-wider text-sm transition-all focus:outline-none focus:border-[var(--iot-primary)] focus:ring-2 focus:ring-[var(--iot-primary)]/20"
+                      className="w-full h-12 px-4 rounded-xl border border-[var(--iot-surface-border)] bg-[var(--iot-surface-0)]/50 focus:bg-[var(--iot-surface-1)] text-[var(--iot-ink-primary)] placeholder:text-[var(--iot-ink-tertiary)] placeholder:text-[11px] placeholder:font-medium text-sm transition-all focus:outline-none focus:border-[var(--iot-primary)] focus:ring-2 focus:ring-[var(--iot-primary)]/20"
                     />
                   </div>
 
@@ -568,7 +550,7 @@ export const LoginPage: React.FC = () => {
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
                         placeholder={t.passwordPlaceholder}
-                        className="w-full h-12 pl-4 pr-11 rounded-xl border border-[var(--iot-surface-border)] bg-[var(--iot-surface-0)]/50 focus:bg-[var(--iot-surface-1)] text-[var(--iot-ink-primary)] placeholder:text-[var(--iot-ink-tertiary)] placeholder:text-[11px] placeholder:font-medium placeholder:tracking-wider text-sm transition-all focus:outline-none focus:border-[var(--iot-primary)] focus:ring-2 focus:ring-[var(--iot-primary)]/20"
+                        className="w-full h-12 pl-4 pr-11 rounded-xl border border-[var(--iot-surface-border)] bg-[var(--iot-surface-0)]/50 focus:bg-[var(--iot-surface-1)] text-[var(--iot-ink-primary)] placeholder:text-[var(--iot-ink-tertiary)] placeholder:text-[11px] placeholder:font-medium text-sm transition-all focus:outline-none focus:border-[var(--iot-primary)] focus:ring-2 focus:ring-[var(--iot-primary)]/20"
                       />
                       <button
                         type="button"
@@ -629,7 +611,7 @@ export const LoginPage: React.FC = () => {
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       placeholder={t.currentPwdPlaceholder}
-                      className="w-full h-11 pl-4 pr-11 rounded-xl border border-[var(--iot-surface-border)] bg-[var(--iot-surface-0)]/50 focus:bg-[var(--iot-surface-1)] text-sm text-[var(--iot-ink-primary)] placeholder:text-[var(--iot-ink-tertiary)] placeholder:text-[11px] placeholder:font-medium placeholder:tracking-wider focus:outline-none focus:border-[var(--iot-primary)] focus:ring-2 focus:ring-[var(--iot-primary)]/20"
+                      className="w-full h-11 pl-4 pr-11 rounded-xl border border-[var(--iot-surface-border)] bg-[var(--iot-surface-0)]/50 focus:bg-[var(--iot-surface-1)] text-sm text-[var(--iot-ink-primary)] placeholder:text-[var(--iot-ink-tertiary)] placeholder:text-[11px] placeholder:font-medium focus:outline-none focus:border-[var(--iot-primary)] focus:ring-2 focus:ring-[var(--iot-primary)]/20"
                     />
                     <button
                       type="button"
@@ -650,7 +632,7 @@ export const LoginPage: React.FC = () => {
                       value={newPassword}
                       onChange={(e) => setNewPassword(e.target.value)}
                       placeholder={t.newPwdPlaceholder}
-                      className="w-full h-11 pl-4 pr-11 rounded-xl border border-[var(--iot-surface-border)] bg-[var(--iot-surface-0)]/50 focus:bg-[var(--iot-surface-1)] text-sm text-[var(--iot-ink-primary)] placeholder:text-[var(--iot-ink-tertiary)] placeholder:text-[11px] placeholder:font-medium placeholder:tracking-wider focus:outline-none focus:border-[var(--iot-primary)] focus:ring-2 focus:ring-[var(--iot-primary)]/20"
+                      className="w-full h-11 pl-4 pr-11 rounded-xl border border-[var(--iot-surface-border)] bg-[var(--iot-surface-0)]/50 focus:bg-[var(--iot-surface-1)] text-sm text-[var(--iot-ink-primary)] placeholder:text-[var(--iot-ink-tertiary)] placeholder:text-[11px] placeholder:font-medium focus:outline-none focus:border-[var(--iot-primary)] focus:ring-2 focus:ring-[var(--iot-primary)]/20"
                     />
                     <button
                       type="button"
@@ -670,10 +652,10 @@ export const LoginPage: React.FC = () => {
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
                     placeholder={t.confirmPwdPlaceholder}
-                    className="w-full h-11 px-4 rounded-xl border border-[var(--iot-surface-border)] bg-[var(--iot-surface-0)]/50 focus:bg-[var(--iot-surface-1)] text-sm text-[var(--iot-ink-primary)] placeholder:text-[var(--iot-ink-tertiary)] placeholder:text-[11px] placeholder:font-medium placeholder:tracking-wider focus:outline-none focus:border-[var(--iot-primary)] focus:ring-2 focus:ring-[var(--iot-primary)]/20"
+                    className="w-full h-11 px-4 rounded-xl border border-[var(--iot-surface-border)] bg-[var(--iot-surface-0)]/50 focus:bg-[var(--iot-surface-1)] text-sm text-[var(--iot-ink-primary)] placeholder:text-[var(--iot-ink-tertiary)] placeholder:text-[11px] placeholder:font-medium focus:outline-none focus:border-[var(--iot-primary)] focus:ring-2 focus:ring-[var(--iot-primary)]/20"
                   />
 
-                  <p className="text-[11px] text-[var(--iot-ink-tertiary)] leading-tight">{t.pwdHint}</p>
+                  <p className="text-[11px] text-[var(--iot-ink-secondary)] leading-tight">{t.pwdHint}</p>
 
                   <div className="flex items-center justify-between gap-3 pt-2">
                     <button
@@ -706,7 +688,7 @@ export const LoginPage: React.FC = () => {
                     value={identifier}
                     onChange={(e) => setIdentifier(e.target.value)}
                     placeholder={t.emailPlaceholder}
-                    className="w-full h-12 px-4 rounded-xl border border-[var(--iot-surface-border)] bg-[var(--iot-surface-0)]/50 focus:bg-[var(--iot-surface-1)] text-sm text-[var(--iot-ink-primary)] placeholder:text-[var(--iot-ink-tertiary)] placeholder:text-[11px] placeholder:font-medium placeholder:tracking-wider focus:outline-none focus:border-[var(--iot-primary)] focus:ring-2 focus:ring-[var(--iot-primary)]/20"
+                    className="w-full h-12 px-4 rounded-xl border border-[var(--iot-surface-border)] bg-[var(--iot-surface-0)]/50 focus:bg-[var(--iot-surface-1)] text-sm text-[var(--iot-ink-primary)] placeholder:text-[var(--iot-ink-tertiary)] placeholder:text-[11px] placeholder:font-medium focus:outline-none focus:border-[var(--iot-primary)] focus:ring-2 focus:ring-[var(--iot-primary)]/20"
                   />
 
                   <div className="flex items-center justify-between gap-3 pt-2">
@@ -749,7 +731,7 @@ export const LoginPage: React.FC = () => {
                     value={otpCode}
                     onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
                     placeholder={t.otpPlaceholder}
-                    className="w-full h-12 px-4 text-center font-mono text-xl tracking-[0.5em] rounded-xl border border-[var(--iot-surface-border)] bg-[var(--iot-surface-0)]/50 focus:bg-[var(--iot-surface-1)] text-[var(--iot-ink-primary)] focus:outline-none focus:border-[var(--iot-primary)] focus:ring-2 focus:ring-[var(--iot-primary)]/20"
+                    className="w-full h-12 px-4 text-center font-mono text-xl tracking-[0.5em] iot-tabnum rounded-xl border border-[var(--iot-surface-border)] bg-[var(--iot-surface-0)]/50 focus:bg-[var(--iot-surface-1)] text-[var(--iot-ink-primary)] focus:outline-none focus:border-[var(--iot-primary)] focus:ring-2 focus:ring-[var(--iot-primary)]/20"
                   />
 
                   <div className="flex items-center justify-between gap-3 pt-2">
@@ -791,7 +773,7 @@ export const LoginPage: React.FC = () => {
                       value={newPassword}
                       onChange={(e) => setNewPassword(e.target.value)}
                       placeholder={t.newPwdPlaceholder}
-                      className="w-full h-11 pl-4 pr-11 rounded-xl border border-[var(--iot-surface-border)] bg-[var(--iot-surface-0)]/50 focus:bg-[var(--iot-surface-1)] text-sm text-[var(--iot-ink-primary)] placeholder:text-[var(--iot-ink-tertiary)] placeholder:text-[11px] placeholder:font-medium placeholder:tracking-wider focus:outline-none focus:border-[var(--iot-primary)] focus:ring-2 focus:ring-[var(--iot-primary)]/20"
+                      className="w-full h-11 pl-4 pr-11 rounded-xl border border-[var(--iot-surface-border)] bg-[var(--iot-surface-0)]/50 focus:bg-[var(--iot-surface-1)] text-sm text-[var(--iot-ink-primary)] placeholder:text-[var(--iot-ink-tertiary)] placeholder:text-[11px] placeholder:font-medium focus:outline-none focus:border-[var(--iot-primary)] focus:ring-2 focus:ring-[var(--iot-primary)]/20"
                     />
                     <button
                       type="button"
@@ -810,10 +792,10 @@ export const LoginPage: React.FC = () => {
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
                     placeholder={t.confirmPwdPlaceholder}
-                    className="w-full h-11 px-4 rounded-xl border border-[var(--iot-surface-border)] bg-[var(--iot-surface-0)]/50 focus:bg-[var(--iot-surface-1)] text-sm text-[var(--iot-ink-primary)] placeholder:text-[var(--iot-ink-tertiary)] placeholder:text-[11px] placeholder:font-medium placeholder:tracking-wider focus:outline-none focus:border-[var(--iot-primary)] focus:ring-2 focus:ring-[var(--iot-primary)]/20"
+                    className="w-full h-11 px-4 rounded-xl border border-[var(--iot-surface-border)] bg-[var(--iot-surface-0)]/50 focus:bg-[var(--iot-surface-1)] text-sm text-[var(--iot-ink-primary)] placeholder:text-[var(--iot-ink-tertiary)] placeholder:text-[11px] placeholder:font-medium focus:outline-none focus:border-[var(--iot-primary)] focus:ring-2 focus:ring-[var(--iot-primary)]/20"
                   />
 
-                  <p className="text-[11px] text-[var(--iot-ink-tertiary)] leading-tight">{t.pwdHint}</p>
+                  <p className="text-[11px] text-[var(--iot-ink-secondary)] leading-tight">{t.pwdHint}</p>
 
                   <div className="flex items-center justify-between gap-3 pt-2">
                     <button
@@ -858,7 +840,7 @@ export const LoginPage: React.FC = () => {
         </div>
 
         {/* Footer institucional discreto */}
-        <footer className="w-full text-center py-4 text-[11px] text-[var(--iot-ink-tertiary)]">
+        <footer className="w-full text-center py-4 text-[11px] text-[var(--iot-ink-secondary)]">
           {t.footerText}
         </footer>
       </div>
