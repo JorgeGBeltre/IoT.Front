@@ -122,26 +122,29 @@ const ASSIGNABLE_ROLES = [
   { value: 'Viewer', label: 'Lector', desc: 'Acceso de solo lectura para consulta y auditoría.' }
 ] as const;
 
-// Matriz informativa de roles de la plataforma (UI.md §5). Describe capacidades conceptuales; el
-// alta en runtime usa el conjunto cerrado ASSIGNABLE_ROLES de arriba.
+// Referencia informativa de los roles de la organización y lo que cada uno puede hacer. El acceso
+// es POR ROL: no hay permisos individuales por usuario, así que las capacidades se describen en
+// lenguaje llano (no como una matriz de códigos de permiso configurable, que no existe). El alta
+// en runtime usa el mismo conjunto cerrado ASSIGNABLE_ROLES de arriba; la autorización real la
+// aplica el backend por rol.
 const SYSTEM_ROLES = [
   {
     role: 'Administrador',
     desc: 'Administra su organización: usuarios, dispositivos y políticas de acceso',
     badge: 'accent' as const,
-    perms: ['devices.*', 'telemetry.*', 'gps.*', 'automations.*', 'users.*', 'settings.manage']
+    perms: ['Gestión de usuarios y accesos', 'Dispositivos, firmware y comandos', 'Clientes y configuración']
   },
   {
     role: 'Operador',
     desc: 'Opera la flota: supervisión, control remoto y comandos a dispositivos',
     badge: 'neutral' as const,
-    perms: ['devices.read', 'devices.command', 'telemetry.read', 'gps.*', 'alerts.read']
+    perms: ['Supervisión de la flota', 'Comandos y control de dispositivos', 'Telemetría, mapa y reportes']
   },
   {
     role: 'Lector',
     desc: 'Acceso de solo lectura para consulta, reportes o auditoría',
     badge: 'neutral' as const,
-    perms: ['devices.read', 'telemetry.read', 'gps.read', 'reports.read']
+    perms: ['Consulta de dispositivos y telemetría', 'Mapa y reportes (solo lectura)']
   }
 ];
 
@@ -383,7 +386,7 @@ export const UsersPage: React.FC = () => {
     <div className="space-y-6">
       <PageHeader
         title="Usuarios y accesos"
-        subtitle="Control de acceso basado en roles (RBAC) con permisos granulares por módulo para la organización."
+        subtitle="Control de acceso basado en roles: cada usuario recibe un rol (Administrador, Operador o Lector) que define qué puede hacer en la organización."
         icon={Users}
         actions={
           <div className="flex items-center gap-2">
@@ -408,7 +411,7 @@ export const UsersPage: React.FC = () => {
                     : 'text-[var(--iot-ink-secondary)] hover:text-[var(--iot-ink-primary)]'
                 )}
               >
-                Matriz de Roles
+                Roles
               </button>
             </div>
 
@@ -477,7 +480,7 @@ export const UsersPage: React.FC = () => {
           )}
         </>
       ) : (
-        /* Matriz de Roles y Permisos (UI.md §5) */
+        /* Roles de la organización y sus capacidades (el acceso es por rol) */
         <div className="space-y-4">
           <Panel title="Roles y Capacidades de Acceso">
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
@@ -496,13 +499,13 @@ export const UsersPage: React.FC = () => {
 
                   <div className="mt-4 border-t border-[var(--iot-surface-border)] pt-3">
                     <span className="text-[10px] font-semibold text-[var(--iot-ink-secondary)]">
-                      Permisos otorgados
+                      Puede hacer
                     </span>
                     <div className="mt-1.5 flex flex-wrap gap-1">
                       {r.perms.map((p) => (
                         <span
                           key={p}
-                          className="iot-mono rounded bg-[var(--iot-surface-2)] px-2 py-0.5 text-[10px] font-medium text-[var(--iot-primary)]"
+                          className="rounded bg-[var(--iot-surface-2)] px-2 py-0.5 text-[10px] font-medium text-[var(--iot-ink-secondary)]"
                         >
                           {p}
                         </span>

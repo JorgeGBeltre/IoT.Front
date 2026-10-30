@@ -3,7 +3,7 @@ import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-route
 import { Loader2 } from 'lucide-react';
 import { ThemeProvider } from './shared/theme/theme-provider';
 import { useAuthStore } from './shared/store/authStore';
-import { isAdminRole, isSuperAdminRole } from './shared/auth/roles';
+import { isAdminRole } from './shared/auth/roles';
 
 /**
  * Guard de rutas: exige sesión válida (token no vencido).
@@ -32,25 +32,6 @@ const RequireAdmin: React.FC<{ children: React.ReactNode }> = ({ children }) => 
     return <Navigate to="/login" replace state={{ from: location.pathname }} />;
   }
   if (!isAdminRole(role)) {
-    return <Navigate to="/dashboard" replace />;
-  }
-  return <>{children}</>;
-};
-
-/**
- * Guard de rutas de SUPERADMIN (plataforma/sistema): además de la sesión, exige rol
- * superadmin. Un usuario autenticado sin ese rol se redirige a /dashboard. Es gating
- * de UX para páginas de infraestructura (p. ej. pasarelas de conexión); la autorización
- * real de cada endpoint la sigue aplicando el backend.
- */
-const RequireSuperAdmin: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
-  const role = useAuthStore((s) => s.user?.role);
-  const location = useLocation();
-  if (!isAuthenticated) {
-    return <Navigate to="/login" replace state={{ from: location.pathname }} />;
-  }
-  if (!isSuperAdminRole(role)) {
     return <Navigate to="/dashboard" replace />;
   }
   return <>{children}</>;
@@ -172,11 +153,6 @@ const withAdmin = (node: React.ReactNode) => (
   <RequireAdmin>{withSuspense(node)}</RequireAdmin>
 );
 
-/** Igual que withSuspense pero sólo para superadmin de plataforma/sistema (infra). */
-const withSuperAdmin = (node: React.ReactNode) => (
-  <RequireSuperAdmin>{withSuspense(node)}</RequireSuperAdmin>
-);
-
 /* ========================================================================== */
 /* App Router                                                                 */
 /* ========================================================================== */
@@ -224,13 +200,10 @@ export const App: React.FC = () => {
               <Route path="commands" element={withAdmin(<CommandsPage />)} />
               <Route path="events" element={withSuspense(<EventsPage />)} />
               <Route path="profiles" element={withAdmin(<ProfilesPage />)} />
-              {/* Gestión de brokers: rol ADMIN del tenant (coherente con Integraciones y con el
-                  gate BrokerManage del backend, cuyo default efectivo admite Admin). Antes estaba
-                  tras withSuperAdmin, pero el modelo de roles asignables es cerrado (Admin/Operator/
-                  Viewer): ningún rol satisfacía isSuperAdminRole, así que la página quedaba
-                  inalcanzable para todos. withSuperAdmin/RequireSuperAdmin/isSuperAdminRole quedan
-                  RESERVADOS para un futuro nivel superadmin de plataforma (ADR-013); re-restringir
-                  esta ruta es volver a withSuperAdmin. */}
+              {/* Gestión de brokers: gating de UX a rol ADMIN del tenant (coherente con Integraciones).
+                  La autorización real la aplica el backend con la política BrokerManage, cuyo default
+                  efectivo admite Admin. El modelo de roles asignables es cerrado (Admin/Operator/Viewer)
+                  y hoy no existe un nivel superadmin de plataforma, por eso se usa withAdmin. */}
               <Route path="brokers" element={withAdmin(<BrokersPage />)} />
               <Route path="history" element={withSuspense(<HistoryPage />)} />
               <Route path="diagnostics" element={withAdmin(<DiagnosticsPage />)} />
