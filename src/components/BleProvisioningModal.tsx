@@ -12,17 +12,20 @@ import {
   Loader2
 } from 'lucide-react';
 import { apiClient } from '../shared/api/client';
-import { Badge, Button, Panel, FloatingInput, FloatingSelect, cn } from '../shared/ui';
+import { Badge, Button, FloatingInput, FloatingSelect, cn } from '../shared/ui';
 
 /* ========================================================================== */
 /* Tipos mínimos de Web Bluetooth (no están en lib.dom.d.ts por defecto)       */
 /* Spec: https://webbluetoothcg.github.io/web-bluetooth/                        */
 /* ========================================================================== */
 interface BluetoothRemoteGATTCharacteristicLite {
-  properties: { write: boolean; writeWithoutResponse: boolean };
+  uuid: string;
+  properties: { read: boolean; write: boolean; writeWithoutResponse: boolean };
+  readValue: () => Promise<DataView>;
   writeValue: (data: BufferSource) => Promise<void>;
 }
 interface BluetoothRemoteGATTServiceLite {
+  getCharacteristic: (uuid: string) => Promise<BluetoothRemoteGATTCharacteristicLite>;
   getCharacteristics: () => Promise<BluetoothRemoteGATTCharacteristicLite[]>;
 }
 interface BluetoothRemoteGATTServerLite {
@@ -49,12 +52,22 @@ declare global {
 }
 
 /**
- * Aprovisionamiento BLE sobre Web Bluetooth real.
+ * Aprovisionamiento (emparejamiento) BLE sobre Web Bluetooth real.
  *
- * No simulamos ni listamos dispositivos ficticios. Si Web Bluetooth no está
- * disponible, mostramos las instrucciones oficiales (Chromium 56+ con flag
- * habilitado, HTTPS, etc.). La detección se delega al navegador vía
- * `navigator.bluetooth.requestDevice`, que abre el picker nativo del SO.
+ * Flujo end-to-end, sin inventar nada en el cliente:
+ *  1. El navegador abre su selector nativo y el operador elige el equipo en modo
+ *     emparejamiento.
+ *  2. Se LEE del equipo, por BLE, su identidad (ChipId) en el canal de aprovisionamiento.
+ *  3. Se llama a `POST /devices/provision`: el backend registra o reutiliza el equipo por su
+ *     ChipId dentro del tenant (del JWT), acuña su credencial MQTT por-dispositivo y devuelve
+ *     el PAQUETE de conexión (broker host/puerto, cuenta = ApiKey, clientId = ChipId).
+ *  4. Se INYECTA en el equipo, por BLE, el Wi-Fi + ese paquete; el firmware lo persiste y
+ *     reinicia para conectarse a la plataforma.
+ *
+ * Las credenciales NO se fabrican aquí (DIAGNOSTIC-FASE1 §3.2): las emite el backend. La
+ * "cuenta" que recibe el equipo ES su ApiKey (va en el usuario MQTT); el broker exige que el
+ * ClientId sea el ChipId y acepta la clave con contraseña vacía. Si Web Bluetooth no está
+ * disponible, se muestran las instrucciones oficiales (Chromium 56+, HTTPS).
  */
 interface BleProvisioningModalProps {
   isOpen: boolean;
@@ -70,26 +83,45 @@ interface BleProvisioningModalProps {
 
 type Step = 'intro' | 'ble-scan' | 'wifi-config' | 'identity' | 'submitting' | 'done' | 'error';
 
-// GATT UUIDs convencionales usados en firmware de microcontroladores para aprovisionamiento.
-// Puedes sobreescribirlos en el perfil del dispositivo cuando el firmware
-// no siga el patrón más común.
-const DEFAULT_SERVICE_UUID = '0000ffe0-0000-1000-8000-00805f9b34fb';
+// Contrato GATT del firmware de aprovisionamiento (el mismo para toda la familia ESP32 de la
+// plataforma). Fuente de verdad: el firmware; la plataforma se adapta a él.
+const PROVISIONING_SERVICE_UUID = '12345678-1234-1234-1234-123456789abc';
+// Canal de trama: LEE un JSON de identidad ({device_id, device_key, ...}) y ACEPTA la trama de
+// aprovisionamiento por escritura (la persiste y confirma con "OK").
+const PROVISIONING_FRAME_CHAR_UUID = 'aaaaaaaa-bbbb-cccc-dddd-000000000014';
+// Canal dedicado de DeviceId (lectura), por si la trama de identidad no estuviera disponible.
+const PROVISIONING_DEVID_CHAR_UUID = 'aaaaaaaa-bbbb-cccc-dddd-000000000008';
 
 interface DiscoveredBleDevice {
   nativeDevice: BluetoothDeviceLite;
-  id: string;
   name: string;
+}
+
+// Forma (camelCase) de la respuesta de POST /devices/provision.
+interface ProvisioningCredentials {
+  mqttClientId: string;
+  mqttUsername?: string | null;
+  brokerHost: string;
+  brokerPort: number;
+  brokerTls: boolean;
+  mqttTopicPrefix: string;
+}
+interface ProvisioningResult {
+  created: boolean;
+  credentials: ProvisioningCredentials;
 }
 
 export const BleProvisioningModal: React.FC<BleProvisioningModalProps> = ({
   isOpen,
   onClose,
-  currentTenantId,
+  // El tenant lo resuelve el backend desde el JWT (ADR-004); no se envía al equipo ni al API.
+  currentTenantId: _currentTenantId,
   onDeviceProvisioned
 }) => {
   const [step, setStep] = useState<Step>('intro');
   const [error, setError] = useState<string>('');
   const [discovered, setDiscovered] = useState<DiscoveredBleDevice | null>(null);
+  const [result, setResult] = useState<{ chipId: string; created: boolean } | null>(null);
 
   const [ssid, setSsid] = useState('');
   const [wifiPassword, setWifiPassword] = useState('');
@@ -106,6 +138,7 @@ export const BleProvisioningModal: React.FC<BleProvisioningModalProps> = ({
     setStep('intro');
     setError('');
     setDiscovered(null);
+    setResult(null);
     setSsid('');
     setWifiPassword('');
     setDeviceName('');
@@ -130,20 +163,26 @@ export const BleProvisioningModal: React.FC<BleProvisioningModalProps> = ({
       const bt = navigator.bluetooth!;
       const device = await bt.requestDevice({
         acceptAllDevices: false,
-        filters: [{ namePrefix: 'ESP' }, { namePrefix: 'IoT' }, { namePrefix: 'TRACKER' }],
-        optionalServices: [DEFAULT_SERVICE_UUID]
+        // Se muestran los equipos que anuncian el servicio de aprovisionamiento de la
+        // plataforma, o cuyo nombre empieza por uno de los prefijos conocidos de la familia.
+        filters: [
+          { services: [PROVISIONING_SERVICE_UUID] },
+          { namePrefix: 'RELAY' },
+          { namePrefix: 'ESP' },
+          { namePrefix: 'IoT' },
+          { namePrefix: 'TRACKER' },
+          { namePrefix: 'FLIGO' }
+        ],
+        optionalServices: [PROVISIONING_SERVICE_UUID]
       });
-      setDiscovered({
-        nativeDevice: device,
-        id: device.id,
-        name: device.name ?? 'Dispositivo sin nombre'
-      });
+      const name = device.name ?? 'Dispositivo sin nombre';
+      setDiscovered({ nativeDevice: device, name });
       setDeviceName(device.name ?? '');
       setStep('wifi-config');
     } catch (e) {
       const err = e as DOMException;
       if (err.name === 'NotFoundError') {
-        setError('No se seleccionó ningún dispositivo. Verifica que esté encendido y en modo aprovisionamiento.');
+        setError('No se seleccionó ningún dispositivo. Verifica que esté encendido y en modo emparejamiento.');
       } else {
         setError((e as Error).message || 'No se pudo abrir el selector BLE.');
       }
@@ -151,75 +190,74 @@ export const BleProvisioningModal: React.FC<BleProvisioningModalProps> = ({
   };
 
   // -------------------------------------------------------------------------
-  // Paso final — transmitir configuración al dispositivo y registrar en backend
+  // Paso final — leer identidad, aprovisionar en el backend e inyectar por BLE
   // -------------------------------------------------------------------------
   const submit = async () => {
     if (!discovered) return;
     setStep('submitting');
     setError('');
+
+    let gatt: BluetoothRemoteGATTServerLite | undefined;
     try {
-      // Conectar al GATT y escribir la configuración.
-      const gatt = await discovered.nativeDevice.gatt?.connect();
+      gatt = await discovered.nativeDevice.gatt?.connect();
       if (!gatt) throw new Error('No se pudo establecer la conexión inalámbrica con el dispositivo.');
 
+      let service: BluetoothRemoteGATTServiceLite;
       try {
-        const service = await gatt.getPrimaryService(DEFAULT_SERVICE_UUID);
-        const characteristics = await service.getCharacteristics();
-        if (characteristics.length === 0) {
-          throw new Error('El dispositivo no respondió con el canal de configuración esperado. Verifica que esté en modo de vinculación.');
-        }
-        const payload = JSON.stringify({
-          ssid: ssid.trim(),
-          password: wifiPassword,
-          security,
-          deviceName: deviceName.trim(),
-          tenantId: currentTenantId
-        });
-        const bytes = new TextEncoder().encode(payload);
-        // Escribimos en la primera característica writable.
-        const writable = characteristics.find(
-          (c: BluetoothRemoteGATTCharacteristicLite) =>
-            c.properties.write || c.properties.writeWithoutResponse
-        );
-        if (!writable) throw new Error('El canal de comunicación del dispositivo no admite escritura de parámetros.');
-        await writable.writeValue(bytes);
-      } finally {
-        try {
-          gatt.disconnect();
-        } catch {
-          /* ignore */
-        }
-      }
-
-      // Registrar el dispositivo en el backend.
-      try {
-        await apiClient.post('/devices', {
-          chipId: discovered.id,
-          name: deviceName.trim(),
-          manufacturer: 'Unknown (BLE provisioning)',
-          model: 'Unknown',
-          capabilities: [category],
-          groupName: groupName.trim() || null
-        });
-      } catch (apiError) {
-        // El registro en backend puede fallar si el endpoint es estricto;
-        // propagamos como error visible.
+        service = await gatt.getPrimaryService(PROVISIONING_SERVICE_UUID);
+      } catch {
         throw new Error(
-          'Dispositivo configurado por BLE pero no se pudo registrar en el servidor: ' +
-            ((apiError as Error).message || 'error desconocido')
+          'El dispositivo no expone el canal de aprovisionamiento de la plataforma. ¿Está en modo emparejamiento y es un equipo compatible?'
         );
       }
 
+      // 1) Identidad autoritativa del equipo (ChipId) leída por BLE.
+      const chipId = await readChipId(service, discovered.name);
+      if (!chipId) {
+        throw new Error('El dispositivo no entregó su identificador (ChipId) por BLE. Verifica que esté en modo emparejamiento.');
+      }
+
+      // 2) Aprovisionar en el backend: registra/reutiliza por ChipId + acuña la credencial y
+      //    devuelve el paquete de conexión. 'Other' no es una capacidad real: se omite.
+      const capabilities = category === 'Other' ? null : [category];
+      const res = await apiClient.post<ProvisioningResult>('/devices/provision', {
+        chipId,
+        name: deviceName.trim() || null,
+        capabilities
+      });
+      const { created, credentials } = res.data;
+
+      // 3) Inyectar Wi-Fi + paquete de conexión en el equipo. 'account' = ApiKey del equipo
+      //    (usuario MQTT); 'device_id' = ChipId (ClientId MQTT, que el broker exige que coincida).
+      const frame = JSON.stringify({
+        ssid: ssid.trim(),
+        password: wifiPassword,
+        server: credentials.brokerHost,
+        port: credentials.brokerPort,
+        account: credentials.mqttUsername ?? '',
+        device_id: credentials.mqttClientId
+      });
+      await writeProvisioningFrame(service, frame);
+
+      setResult({ chipId, created });
       onDeviceProvisioned({
-        name: deviceName.trim(),
-        chipId: discovered.id,
+        name: deviceName.trim() || `Dispositivo ${chipId}`,
+        chipId,
         category,
         groupName: groupName.trim() || 'Default'
       });
       setStep('done');
     } catch (e) {
-      setError((e as Error).message || 'Fallo al transmitir la configuración.');
+      const apiErr = e as { response?: { data?: { error?: string } }; message?: string };
+      setError(apiErr.response?.data?.error || apiErr.message || 'Fallo al aprovisionar el dispositivo.');
       setStep('error');
+    } finally {
+      // El equipo se reinicia al guardar una trama válida, así que desconectar puede fallar.
+      try {
+        gatt?.disconnect();
+      } catch {
+        /* ignore */
+      }
     }
   };
 
@@ -271,7 +309,7 @@ export const BleProvisioningModal: React.FC<BleProvisioningModalProps> = ({
                   Antes de empezar
                 </div>
                 <ul className="list-disc space-y-1 pl-5 text-[var(--iot-ink-secondary)]">
-                  <li>El dispositivo debe estar encendido y en modo aprovisionamiento BLE.</li>
+                  <li>El dispositivo debe estar encendido y en modo emparejamiento.</li>
                   <li>Habilita Bluetooth en el equipo y permite el acceso al navegador.</li>
                   <li>
                     Esta plataforma usa Web Bluetooth: se requiere Chromium 56+ y conexión HTTPS en producción.
@@ -309,7 +347,7 @@ export const BleProvisioningModal: React.FC<BleProvisioningModalProps> = ({
             <div className="flex flex-col items-center gap-3 py-6 text-center">
               <Loader2 className="h-6 w-6 animate-spin text-[var(--iot-accent-500)]" />
               <p className="text-xs text-[var(--iot-ink-secondary)]">
-                Se abrió el selector nativo del navegador. Elige el dispositivo IoT en modo aprovisionamiento.
+                Se abrió el selector nativo del navegador. Elige el dispositivo IoT en modo emparejamiento.
               </p>
               <Button variant="ghost" icon={ArrowLeft} onClick={() => setStep('intro')}>
                 Cancelar y volver
@@ -327,12 +365,11 @@ export const BleProvisioningModal: React.FC<BleProvisioningModalProps> = ({
             >
               <div className="rounded-md border border-[var(--iot-surface-border)] bg-[var(--iot-surface-2)] p-3 text-xs">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[var(--iot-ink-secondary)]">Conectado a</span>
-                  <span className="text-[var(--iot-ink-primary)]">{discovered.name}</span>
+                  <span className="text-[var(--iot-ink-secondary)]">Dispositivo detectado</span>
+                  <code className="iot-mono text-[11px] text-[var(--iot-ink-primary)]">{discovered.name}</code>
                 </div>
-                <div className="mt-1 flex items-center justify-between gap-2">
-                  <span className="text-[var(--iot-ink-secondary)]">Identificador de Enlace</span>
-                  <code className="iot-mono text-[11px] text-[var(--iot-ink-primary)]">{discovered.id}</code>
+                <div className="mt-1 text-[11px] text-[var(--iot-ink-tertiary)]">
+                  Su identificador (ChipId) y credencial de enlace se leen y emiten de forma segura al enviar.
                 </div>
               </div>
 
@@ -386,7 +423,6 @@ export const BleProvisioningModal: React.FC<BleProvisioningModalProps> = ({
                 label="Nombre operativo del dispositivo"
                 value={deviceName}
                 onChange={(e) => setDeviceName(e.target.value)}
-                required
                 maxLength={120}
               />
               <FloatingSelect
@@ -427,7 +463,7 @@ export const BleProvisioningModal: React.FC<BleProvisioningModalProps> = ({
             <div className="flex flex-col items-center gap-3 py-6 text-center">
               <Loader2 className="h-6 w-6 animate-spin text-[var(--iot-accent-500)]" />
               <p className="text-xs text-[var(--iot-ink-secondary)]">
-                Transmitiendo configuración por BLE y registrando el dispositivo en el servidor…
+                Leyendo la identidad del equipo, registrándolo en la plataforma e inyectando la configuración por BLE…
               </p>
             </div>
           )}
@@ -437,9 +473,17 @@ export const BleProvisioningModal: React.FC<BleProvisioningModalProps> = ({
               <div className="flex h-10 w-10 items-center justify-center rounded-full border border-[color:var(--iot-success)]/40 bg-[color:var(--iot-success)]/10 text-[var(--iot-success)]">
                 <CheckCircle2 className="h-5 w-5" />
               </div>
+              {result && (
+                <div className="flex items-center gap-2 text-xs">
+                  <Badge tone={result.created ? 'success' : 'neutral'}>
+                    {result.created ? 'Registrado' : 'Re-emparejado'}
+                  </Badge>
+                  <code className="iot-mono text-[11px] text-[var(--iot-ink-primary)]">{result.chipId}</code>
+                </div>
+              )}
               <p className="max-w-xs text-xs text-[var(--iot-ink-secondary)]">
-                Dispositivo aprovisionado. En unos segundos aparecerá en el inventario con su primera
-                telemetría cuando se conecte a la plataforma.
+                Configuración enviada al dispositivo. En unos segundos aparecerá en el inventario con su
+                primera telemetría cuando se conecte a la plataforma.
               </p>
               <Button variant="primary" onClick={close}>
                 Cerrar
@@ -464,7 +508,73 @@ export const BleProvisioningModal: React.FC<BleProvisioningModalProps> = ({
 };
 
 /* ========================================================================== */
-/* Helpers                                                                    */
+/* Helpers BLE                                                                */
+/* ========================================================================== */
+
+/**
+ * Lee el ChipId del equipo por BLE. Prefiere la trama de identidad (JSON con device_id); si no,
+ * el characteristic dedicado de DeviceId; como último recurso, lo deriva del nombre anunciado
+ * (PREFIJO-&lt;ChipId&gt;). No inventa un ChipId: si nada lo entrega, devuelve "" y el llamador aborta.
+ */
+async function readChipId(
+  service: BluetoothRemoteGATTServiceLite,
+  advertisedName: string
+): Promise<string> {
+  const decoder = new TextDecoder();
+
+  try {
+    const frameChar = await service.getCharacteristic(PROVISIONING_FRAME_CHAR_UUID);
+    const view = await frameChar.readValue();
+    const parsed = JSON.parse(decoder.decode(view)) as Record<string, unknown>;
+    const id = String(parsed.device_id ?? parsed.deviceid ?? parsed.id ?? '').trim();
+    if (id) return id;
+  } catch {
+    /* intentar el siguiente canal */
+  }
+
+  try {
+    const devIdChar = await service.getCharacteristic(PROVISIONING_DEVID_CHAR_UUID);
+    const id = decoder.decode(await devIdChar.readValue()).trim();
+    if (id) return id;
+  } catch {
+    /* intentar el nombre anunciado */
+  }
+
+  // Nombre anunciado tipo "RELAY-0000A1B2C3D4": el ChipId es lo que sigue al primer guion.
+  const dash = advertisedName.indexOf('-');
+  return dash >= 0 ? advertisedName.slice(dash + 1).trim() : '';
+}
+
+/**
+ * Escribe la trama de aprovisionamiento en el equipo. Prefiere el canal de trama (que la
+ * persiste y confirma); si no, la primera característica escribible del servicio.
+ */
+async function writeProvisioningFrame(
+  service: BluetoothRemoteGATTServiceLite,
+  frameJson: string
+): Promise<void> {
+  const bytes = new TextEncoder().encode(frameJson);
+
+  try {
+    const frameChar = await service.getCharacteristic(PROVISIONING_FRAME_CHAR_UUID);
+    await frameChar.writeValue(bytes);
+    return;
+  } catch {
+    /* fallback a la primera característica escribible */
+  }
+
+  const characteristics = await service.getCharacteristics();
+  const writable = characteristics.find(
+    (c) => c.properties.write || c.properties.writeWithoutResponse
+  );
+  if (!writable) {
+    throw new Error('El canal de comunicación del dispositivo no admite escritura de parámetros.');
+  }
+  await writable.writeValue(bytes);
+}
+
+/* ========================================================================== */
+/* Helpers UI                                                                 */
 /* ========================================================================== */
 
 const StepProgress: React.FC<{ step: Step }> = ({ step }) => {
