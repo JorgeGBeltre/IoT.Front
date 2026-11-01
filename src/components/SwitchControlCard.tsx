@@ -18,9 +18,9 @@ import {
 } from 'lucide-react';
 import { Badge, Button, Switch, cn } from '../shared/ui';
 import { apiClient } from '../shared/api/client';
-import { SonoffTactileControl } from './SonoffTactileControl';
+import { TactileSwitchControl } from './TactileSwitchControl';
 
-interface SonoffSwitchCardProps {
+interface SwitchControlCardProps {
   device: Device;
   isSelected?: boolean;
   onSelect?: (deviceId: string) => void;
@@ -28,17 +28,17 @@ interface SonoffSwitchCardProps {
 }
 
 /**
- * SonoffSwitchCard — Tarjeta de Conmutador estilo Sonoff / eWeLink / iHost.
+ * SwitchControlCard — Tarjeta de conmutador/relé.
  *
  * - Vista NO seleccionada (Collapsed/Grid):
  *   Presenta icono del equipo, nombre, resumen de estado ("• ON", "• OFF" o "1 On 1 Off"),
  *   y un SWITCH TOGGLE en el lateral derecho para conmutación inmediata con 1 clic.
  *
  * - Vista SELECCIONADA (Expanded / Tactile):
- *   Abre el control táctil con botones grandes redondeados con icono SVG de encendido (index.html),
+ *   Abre el control táctil con botones grandes redondeados con icono SVG de encendido,
  *   soporte para 1 vs 2+ canales con "All ON / All OFF" y accesos a Horario/Timer.
  */
-export const SonoffSwitchCard: React.FC<SonoffSwitchCardProps> = ({
+export const SwitchControlCard: React.FC<SwitchControlCardProps> = ({
   device,
   isSelected = false,
   onSelect,
@@ -131,10 +131,10 @@ export const SonoffSwitchCard: React.FC<SonoffSwitchCardProps> = ({
             : 'border-[var(--iot-border)] bg-[var(--iot-surface)]/70 hover:bg-[var(--iot-surface)] hover:border-[var(--iot-border-hover)]'
         )}
       >
-        {/* Card Header (iHost & eWeLink style) */}
+        {/* Card Header */}
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-3">
-            {/* Device Icon Container (iHost styled) */}
+            {/* Device Icon Container */}
             <div
               className={cn(
                 'flex h-11 w-11 items-center justify-center rounded-xl transition-all',
@@ -182,7 +182,7 @@ export const SonoffSwitchCard: React.FC<SonoffSwitchCardProps> = ({
           </div>
         </div>
 
-        {/* Card Footer: Status Text on Left & Interactive Switch Toggle on Right (eWeLink style) */}
+        {/* Card Footer: Status Text on Left & Interactive Switch Toggle on Right */}
         <div className="mt-4 pt-3 border-t border-[var(--iot-border)]/60 flex items-center justify-between">
           <div className="flex items-center gap-2 text-xs">
             <span
@@ -201,7 +201,7 @@ export const SonoffSwitchCard: React.FC<SonoffSwitchCardProps> = ({
             </span>
           </div>
 
-          {/* Unselected Direct Switch Toggle (eWeLink style from screenshot 3 & 5) */}
+          {/* Unselected Direct Switch Toggle */}
           <div
             onClick={(e) => e.stopPropagation()}
             className="flex items-center gap-1.5"
@@ -248,7 +248,7 @@ export const SonoffSwitchCard: React.FC<SonoffSwitchCardProps> = ({
         )}
       </div>
 
-      {/* Selected Detailed View Modal (Tactile button from index.html & Screenshot 4) */}
+      {/* Selected Detailed View Modal (Tactile control) */}
       {showDetailModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs">
           <div className="w-full max-w-lg rounded-2xl border border-[var(--iot-border)] bg-[var(--iot-surface)] p-6 shadow-2xl animate-scale-up">
@@ -279,8 +279,8 @@ export const SonoffSwitchCard: React.FC<SonoffSwitchCardProps> = ({
               </div>
             </div>
 
-            {/* Tactile Large Button Controller (index.html) */}
-            <SonoffTactileControl
+            {/* Tactile Large Button Controller */}
+            <TactileSwitchControl
               layout={layout}
               onToggleChannel={handleToggleChannel}
               onTurnAll={handleTurnAll}

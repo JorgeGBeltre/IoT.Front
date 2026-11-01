@@ -20,7 +20,7 @@ export interface SwitchDeviceLayout {
 /**
  * Automapper de canales para dispositivos de conmutación / relés.
  * Detecta automáticamente si el dispositivo es un solo canal (Single Gang)
- * o si tiene 2 o más canales (2-Gang, 3-Gang, 4-Gang como Sonoff Dual, 4CH Pro, NSPanel o Vera Smart).
+ * o si tiene 2 o más canales (2-Gang, 3-Gang, 4-Gang).
  */
 export interface SwitchDeviceLike {
   id: string;
@@ -58,7 +58,6 @@ export function mapSwitchChannels(
     caps.some((c) => c.includes('switch') || c.includes('relay') || c.includes('conmutador') || c.includes('actuator')) ||
     modelLower.includes('relay') ||
     modelLower.includes('switch') ||
-    modelLower.includes('sonoff') ||
     modelLower.includes('minir') ||
     modelLower.includes('dual') ||
     modelLower.includes('4ch') ||

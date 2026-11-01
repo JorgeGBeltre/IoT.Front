@@ -12,7 +12,7 @@ import {
 import { Button, cn } from '../shared/ui';
 import { SwitchDeviceLayout, SwitchChannel } from '../shared/mappers/switchChannelMapper';
 
-interface SonoffTactileControlProps {
+interface TactileSwitchControlProps {
   layout: SwitchDeviceLayout;
   onToggleChannel: (channelIndex: number, nextState: boolean) => Promise<void> | void;
   onTurnAll: (nextState: boolean) => Promise<void> | void;
@@ -20,11 +20,11 @@ interface SonoffTactileControlProps {
 }
 
 /**
- * Control Táctil Inspirado en Vera Smart / Sonoff (index.html) y eWeLink App.
+ * Control táctil de conmutación.
  * Presenta el botón físico central de encendido táctil con icono SVG,
  * automapper para 1 canal vs 2+ canales (All ON / All OFF), y barra inferior de control.
  */
-export const SonoffTactileControl: React.FC<SonoffTactileControlProps> = ({
+export const TactileSwitchControl: React.FC<TactileSwitchControlProps> = ({
   layout,
   onToggleChannel,
   onTurnAll,
@@ -33,7 +33,7 @@ export const SonoffTactileControl: React.FC<SonoffTactileControlProps> = ({
   const [activeActionModal, setActiveActionModal] = useState<string | null>(null);
 
   return (
-    <div className="sonoff-tactile-wrapper flex flex-col items-center justify-between w-full py-6 select-none">
+    <div className="tactile-switch-wrapper flex flex-col items-center justify-between w-full py-6 select-none">
       {/* Central Buttons Area (Automapper: 1 canal vs 2 o más) */}
       <div className="flex flex-wrap items-center justify-center gap-8 my-6">
         {layout.channels.map((channel) => {
@@ -47,16 +47,16 @@ export const SonoffTactileControl: React.FC<SonoffTactileControlProps> = ({
                 </span>
               )}
 
-              {/* Tactile Power Button (del index.html) */}
+              {/* Botón táctil de encendido */}
               <button
                 type="button"
                 disabled={isToggling}
                 onClick={() => onToggleChannel(channel.channelIndex, !isOn)}
                 className={cn(
-                  'sonoff-btn-container relative flex items-center justify-center transition-all duration-300 focus:outline-none',
+                  'tactile-switch-btn relative flex items-center justify-center transition-all duration-300 focus:outline-none',
                   isOn
-                    ? 'sonoff-btn-on scale-105'
-                    : 'sonoff-btn-off opacity-85 hover:opacity-100'
+                    ? 'tactile-switch-btn-on scale-105'
+                    : 'tactile-switch-btn-off opacity-85 hover:opacity-100'
                 )}
                 style={{
                   width: layout.isMultiChannel ? '100px' : '130px',
@@ -64,7 +64,7 @@ export const SonoffTactileControl: React.FC<SonoffTactileControlProps> = ({
                   borderRadius: '32px'
                 }}
               >
-                {/* Sonoff Power SVG Icon */}
+                {/* Icono SVG de encendido */}
                 <svg
                   xmlns="http://www.w3.org/2000/svg"
                   viewBox="0 0 16 16"
@@ -79,7 +79,7 @@ export const SonoffTactileControl: React.FC<SonoffTactileControlProps> = ({
                 </svg>
               </button>
 
-              {/* Status Label (del index.html) */}
+              {/* Etiqueta de estado */}
               <div className="status-label text-sm font-bold text-center">
                 <span
                   className={cn(
@@ -95,7 +95,7 @@ export const SonoffTactileControl: React.FC<SonoffTactileControlProps> = ({
         })}
       </div>
 
-      {/* Control Buttons Bar (del index.html y eWeLink App) */}
+      {/* Barra de botones de control */}
       <div className="control-buttons-bar flex flex-wrap items-center justify-center gap-4 sm:gap-8 pt-6 border-t border-[var(--iot-border)] w-full max-w-lg mt-4">
         {/* Schedule */}
         <button
@@ -133,7 +133,7 @@ export const SonoffTactileControl: React.FC<SonoffTactileControlProps> = ({
           <span className="font-medium">Cíclico</span>
         </button>
 
-        {/* Multi-channel Controls: All ON and All OFF (del index.html) */}
+        {/* Multi-channel Controls: All ON and All OFF */}
         {layout.isMultiChannel && (
           <>
             <div className="h-8 w-px bg-[var(--iot-border)] hidden sm:block" />
@@ -178,28 +178,28 @@ export const SonoffTactileControl: React.FC<SonoffTactileControlProps> = ({
         </div>
       )}
 
-      {/* Inline Styles for Sonoff Tactile Button (from index.html) */}
+      {/* Estilos del botón táctil de conmutación */}
       <style>{`
-        .sonoff-btn-on {
+        .tactile-switch-btn-on {
           background: var(--iot-primary-soft);
           border: 2px solid var(--iot-primary);
         }
-        :is(.dark, [data-theme="dark"]) .sonoff-btn-on {
+        :is(.dark, [data-theme="dark"]) .tactile-switch-btn-on {
           background: var(--iot-primary-soft);
           border: 2px solid var(--iot-primary);
         }
-        .sonoff-btn-off {
+        .tactile-switch-btn-off {
           background: var(--iot-surface-2);
           border: 2px solid var(--iot-surface-border);
         }
-        :is(.dark, [data-theme="dark"]) .sonoff-btn-off {
+        :is(.dark, [data-theme="dark"]) .tactile-switch-btn-off {
           background: var(--iot-surface-2);
           border: 2px solid var(--iot-surface-border);
         }
-        .sonoff-btn-container:hover {
+        .tactile-switch-btn:hover {
           transform: translateY(-2px);
         }
-        .sonoff-btn-container:active {
+        .tactile-switch-btn:active {
           transform: scale(0.95);
         }
       `}</style>

@@ -38,14 +38,14 @@ import {
   cn
 } from '../../shared/ui';
 import type { Device } from '../../types';
-import { SonoffSwitchCard } from '../../components/SonoffSwitchCard';
+import { SwitchControlCard } from '../../components/SwitchControlCard';
 import { mapSwitchChannels } from '../../shared/mappers/switchChannelMapper';
 
 /**
- * G1. Live Monitoring & Control Panel — Experiencia Sonoff / eWeLink / iHost (UI.md §5 G1)
+ * G1. Live Monitoring & Control Panel (UI.md §5 G1)
  *
  * Incluye:
- * - Automapper de canales (1 canal vs 2 o más como Sonoff Dual/4CH o Vera Smart)
+ * - Automapper de canales (1 canal vs 2 o más, p. ej. 2CH/4CH)
  * - Vista compacta con switch toggle directo en la tarjeta cuando no está seleccionada
  * - Vista táctil al seleccionar con botón físico redondeado grande (index.html)
  * - Agrupación por Zonas/Salas (Quadro Elettrico, Esterno, Cucina, Salotto, etc.)
@@ -211,7 +211,7 @@ export const MonitoringPage: React.FC = () => {
 
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                     {visibleInRoom.map((device) => (
-                      <SonoffSwitchCard
+                      <SwitchControlCard
                         key={device.id}
                         device={device}
                         isSelected={selectedDeviceId === device.id}
@@ -225,7 +225,7 @@ export const MonitoringPage: React.FC = () => {
           ) : (
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
               {filteredDevices.map((device) => (
-                <SonoffSwitchCard
+                <SwitchControlCard
                   key={device.id}
                   device={device}
                   isSelected={selectedDeviceId === device.id}

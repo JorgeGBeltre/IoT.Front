@@ -455,6 +455,50 @@ export const api = {
     }
   },
 
+  /**
+   * Reclama un dispositivo mediante su ChipId y BindToken / DeviceKey (POST /api/v1/devices/claim).
+   */
+  async claimDevice(payload: {
+    chipId: string;
+    claimSecret: string;
+    name?: string;
+    model?: string;
+    manufacturer?: string;
+    macAddress?: string;
+    targetCustomerId?: string;
+  }) {
+    try {
+      const { data } = await apiClient.post('/devices/claim', payload);
+      return data;
+    } catch (err: any) {
+      const serverMsg = err.response?.data?.error || err.response?.data?.message || err.message;
+      throw new Error(serverMsg || 'No se pudo reclamar el dispositivo');
+    }
+  },
+
+  /**
+   * Ejecuta un comando directo contra la API HTTP LAN local (:8081/zeroconf/*) del dispositivo.
+   */
+  async sendLanDeviceCommand(
+    deviceId: string,
+    payload: {
+      host: string;
+      port?: number;
+      endpoint: string;
+      data?: Record<string, unknown>;
+      encrypt?: boolean;
+      deviceKey?: string;
+    }
+  ) {
+    try {
+      const { data } = await apiClient.post(`/devices/${deviceId}/lan-command`, payload);
+      return data;
+    } catch (err: any) {
+      const serverMsg = err.response?.data?.error || err.response?.data?.message || err.message;
+      throw new Error(serverMsg || 'No se pudo enviar el comando LAN al dispositivo');
+    }
+  },
+
   logout() {
     localStorage.removeItem('iot_auth_token');
     localStorage.removeItem('iot_auth_user');

@@ -236,7 +236,7 @@ export const InventoryPage: React.FC = () => {
         icon={Cpu}
         actions={
           <div className="flex flex-wrap items-center gap-2">
-            {/* View Mode Toggle: Grid (Sonoff style) vs Table */}
+            {/* View Mode Toggle: Grid vs Table */}
             <div className="flex rounded-lg border border-[var(--iot-surface-border)] bg-[var(--iot-surface-2)] p-1 text-xs">
               <button
                 onClick={() => setViewMode('grid')}
@@ -281,9 +281,9 @@ export const InventoryPage: React.FC = () => {
               size="sm"
               icon={Bluetooth}
               onClick={() => setBleModalOpen(true)}
-              title="Vinculación inalámbrica Bluetooth de proximidad"
+              title="Emparejamiento Multi-Modo (Bluetooth BLE, SoftAP Wi-Fi, Red Local LAN y Cable USB)"
             >
-              Vincular Bluetooth
+              Emparejar Equipo (BLE / SoftAP / LAN / USB)
             </Button>
 
             <Button
@@ -364,7 +364,7 @@ export const InventoryPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Renderizado Condicional: Cuadrícula Sonoff vs Tabla Técnica */}
+      {/* Renderizado Condicional: Cuadrícula vs Tabla Técnica */}
       {viewMode === 'grid' ? (
         filtered.length === 0 ? (
           <Panel>

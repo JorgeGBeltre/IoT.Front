@@ -30,7 +30,7 @@ import { api } from '../../services/api';
 import { useUiStore } from '../../shared/store/uiStore';
 import { useAuthStore } from '../../shared/store/authStore';
 import { isAdminRole } from '../../shared/auth/roles';
-import { SonoffTactileControl } from '../../components/SonoffTactileControl';
+import { TactileSwitchControl } from '../../components/TactileSwitchControl';
 import { mapSwitchChannels } from '../../shared/mappers/switchChannelMapper';
 import {
   Badge,
@@ -205,7 +205,7 @@ export const DeviceDetailPage: React.FC = () => {
   const [editGroup, setEditGroup] = useState('Zona Central');
   const [editHeartbeat, setEditHeartbeat] = useState(60);
 
-  // Switch overrides and handlers for Sonoff tactile control
+  // Switch overrides and handlers for the tactile switch control
   const [switchOverrides, setSwitchOverrides] = useState<Record<string, boolean>>({});
   const [isTogglingSwitch, setIsTogglingSwitch] = useState(false);
 
@@ -447,10 +447,10 @@ export const DeviceDetailPage: React.FC = () => {
       {/* TAB 1: OVERVIEW */}
       {activeTab === 'overview' && (
         <div className="space-y-6">
-          {/* Sonoff / Vera Smart Tactile Control (index.html) */}
+          {/* Control táctil de conmutación */}
           {switchLayout?.isSwitch && (
             <Panel
-              title="Panel de Conmutación Táctil (Vera Smart / Sonoff)"
+              title="Panel de Conmutación Táctil"
               subtitle={`Automapper de canales: ${switchLayout.channelCount} canal(es) detectado(s). Control físico interactivo`}
               actions={
                 <Badge tone={switchLayout.allOn ? 'success' : switchLayout.allOff ? 'neutral' : 'warning'}>
@@ -458,7 +458,7 @@ export const DeviceDetailPage: React.FC = () => {
                 </Badge>
               }
             >
-              <SonoffTactileControl
+              <TactileSwitchControl
                 layout={switchLayout}
                 onToggleChannel={handleToggleSwitchChannel}
                 onTurnAll={handleTurnAllSwitch}

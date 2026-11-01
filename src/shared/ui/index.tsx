@@ -696,7 +696,7 @@ export const TextArea: React.FC<TextAreaProps> = ({ className, ...rest }) => (
 );
 
 /* ========================================================================== */
-/* Switch (Toggle Interactivo — Estilo Sonoff / eWeLink)                      */
+/* Switch (Toggle Interactivo)                                                */
 /* ========================================================================== */
 export interface SwitchProps {
   checked: boolean;

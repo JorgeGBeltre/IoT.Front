@@ -4,7 +4,7 @@ import { useRealtimeStore } from '../../shared/store/realtimeStore';
 import { useUiStore } from '../../shared/store/uiStore';
 import { useAuthStore } from '../../shared/store/authStore';
 import { FleetMap } from '../../components/FleetMap';
-import { SonoffSwitchCard } from '../../components/SonoffSwitchCard';
+import { SwitchControlCard } from '../../components/SwitchControlCard';
 import {
   LayoutDashboard,
   Map,
@@ -66,7 +66,7 @@ export const DashboardPage: React.FC = () => {
   const selectedDevice = devices.find((d) => d.id === selectedDeviceId) || devices[0];
   const selectedPosition = selectedDeviceId ? positions[selectedDeviceId] : null;
 
-  // Relay devices for direct Sonoff quick switch controls
+  // Relay devices for direct quick switch controls
   const relayDevices = devices.filter((d) =>
     (d.capabilities || []).some((c) => c.toLowerCase().includes('relay') || c.toLowerCase().includes('switch'))
   );
@@ -160,7 +160,7 @@ export const DashboardPage: React.FC = () => {
         />
       </div>
 
-      {/* Sonoff Direct Interactive Switches Strip */}
+      {/* Direct Interactive Switches Strip */}
       {relayDevices.length > 0 && (
         <Panel
           title="Interruptores y Actuadores Rápidos"
@@ -168,7 +168,7 @@ export const DashboardPage: React.FC = () => {
         >
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {relayDevices.map((dev) => (
-              <SonoffSwitchCard
+              <SwitchControlCard
                 key={dev.id}
                 device={dev}
                 isSelected={selectedDeviceId === dev.id}
