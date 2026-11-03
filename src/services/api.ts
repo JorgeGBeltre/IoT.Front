@@ -14,6 +14,7 @@ import {
   Tenant
 } from '../types';
 import { apiClient } from '../shared/api/client';
+import { generateUuid } from '../shared/utils/uuid';
 
 /**
  * Cliente legacy (fetch directo). Conservado durante la migración mientras los
@@ -153,7 +154,7 @@ export const api = {
       method: 'POST',
       headers: {
         ...this.getHeaders(),
-        'Idempotency-Key': crypto.randomUUID()
+        'Idempotency-Key': generateUuid()
       },
       body: JSON.stringify({
         commandName,

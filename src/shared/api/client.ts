@@ -1,5 +1,6 @@
 import axios, { AxiosError, InternalAxiosRequestConfig } from 'axios';
 import { useAuthStore } from '../store/authStore';
+import { generateUuid } from '../utils/uuid';
 
 const BASE_URL = (import.meta.env.VITE_API_URL as string | undefined) || '/api/v1';
 
@@ -57,7 +58,7 @@ apiClient.interceptors.request.use((config) => {
   }
   const method = (config.method ?? 'get').toLowerCase();
   if (['post', 'put', 'patch'].includes(method) && !config.headers.get('Idempotency-Key')) {
-    config.headers.set('Idempotency-Key', crypto.randomUUID());
+    config.headers.set('Idempotency-Key', generateUuid());
   }
   return config;
 });
