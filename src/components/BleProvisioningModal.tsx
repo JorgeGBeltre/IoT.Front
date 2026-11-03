@@ -293,7 +293,7 @@ export const BleProvisioningModal: React.FC<BleProvisioningModalProps> = ({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-xs">
       <div className="relative flex w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-[var(--iot-surface-border)] bg-[var(--iot-surface-1)] shadow-2xl">
-        {/* Cabecera estilo eWeLink */}
+        {/* Cabecera del asistente de vinculación */}
         <div className="flex items-center justify-between border-b border-[var(--iot-surface-border)] bg-[var(--iot-surface-0)] px-6 py-4">
           <div className="flex items-center gap-3">
             <div className="iot-brand-gradient flex h-9 w-9 items-center justify-center rounded-xl text-white shadow-xs">
@@ -630,7 +630,7 @@ export const BleProvisioningModal: React.FC<BleProvisioningModalProps> = ({
             </form>
           )}
 
-          {/* PASO 3: Progreso visual con estados claros tipo eWeLink */}
+          {/* PASO 3: Progreso visual con estados claros */}
           {wizardStep === 'progress' && (
             <div className="space-y-6 py-4">
               <div className="flex flex-col items-center text-center">

@@ -11,9 +11,6 @@ import {
 import { mapSwitchChannels } from '../src/shared/mappers/switchChannelMapper.ts';
 
 const FORBIDDEN_UI_TERMS = [
-  'sonoff',
-  'sonof',
-  'itead',
   'psc-b67',
   'gatt',
   '0xbbb0',

@@ -3,8 +3,8 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 /* ============================================================================
-   DESIGN TOKENS — SISTEMA VISUAL UNIFICADO (Inspirado en eWeLink v5.29.1)
-   Compartido entre Aplicación Móvil y Frontend Web (IoT.Front)
+   DESIGN TOKENS — SISTEMA VISUAL UNIFICADO
+   Compartido entre IoT.App (Móvil) e IoT.Front (Web)
    ============================================================================ */
 
 /* ----------------------------------------------------------------------------
@@ -12,7 +12,7 @@
    ---------------------------------------------------------------------------- */
 :root,
 html.light {
-  /* Paleta Principal eWeLink */
+  /* Paleta Principal */
   --iot-primary: #498fff;
   --iot-primary-hover: #2d79f2;
   --iot-primary-accent: #2dadfe;
@@ -59,7 +59,7 @@ html.light {
   --iot-info: #2dadfe;
   --iot-info-soft: #e6f5ff;
 
-  /* Señal en línea eWeLink (#61B334) */
+  /* Señal en línea (#61B334) */
   --iot-live: #61b334;
   --iot-live-strong: #45961d;
   --iot-live-soft: #eaf7e3;
@@ -79,7 +79,7 @@ html.light {
 }
 
 /* ----------------------------------------------------------------------------
-   MODO OSCURO (Alineado con eWeLink Dark #0D0D0D / #1A1A1A / #26282B)
+   MODO OSCURO (#0D0D0D / #1A1A1A / #26282B)
    ---------------------------------------------------------------------------- */
 html.dark {
   --iot-background: #0d0d0d;
