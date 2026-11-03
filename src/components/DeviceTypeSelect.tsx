@@ -22,27 +22,27 @@ export const DEVICE_CATALOG: DeviceTypeOption[] = [
     id: 'esp32-gps',
     group: 'Espressif',
     model: 'ESP32 GPS Tracker',
-    displayName: 'ESP32 GPS Tracker (MQTT)',
+    displayName: 'Localizador GPS Inteligente',
     category: 'gps',
     transport: 'MQTT',
     protocol: 'MQTTv5-JSON',
     defaultPort: 1883,
-    framing: 'JSON Telemetry (MQTT 5.0)',
+    framing: 'Telemetría en tiempo real',
     capabilities: ['GPS', 'Accident', 'RelayCutoff', 'Telemetry'],
-    suggestedName: 'ESP32 GPS Tracker - Flota'
+    suggestedName: 'Localizador GPS - Flota'
   },
   {
     id: 'esp32-relay',
     group: 'Espressif',
     model: 'ESP32 Relay Switch Pro',
-    displayName: 'ESP32 Conmutador Relé (MQTT)',
+    displayName: 'Interruptor Inteligente Wi-Fi',
     category: 'iot',
     transport: 'MQTT',
     protocol: 'MQTTv5-JSON',
     defaultPort: 1883,
-    framing: 'JSON State & Command (MQTT 5.0)',
+    framing: 'Control y estado en tiempo real',
     capabilities: ['RelayCutoff', 'Telemetry'],
-    suggestedName: 'ESP32 Control Relé'
+    suggestedName: 'Interruptor Inteligente'
   },
 
   // SEEWORLD

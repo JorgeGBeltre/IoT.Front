@@ -61,7 +61,7 @@ export const ActionConfirmModal: React.FC<ActionConfirmModalProps> = ({
             </div>
             {chipId && (
               <div className="act-summary-row">
-                <span className="label">Identificador Chip:</span>
+                <span className="label">Número de serie:</span>
                 <span className="value code">{chipId}</span>
               </div>
             )}

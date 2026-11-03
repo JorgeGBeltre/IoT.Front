@@ -55,117 +55,6 @@ import {
 import { Device, HistoricalPosition } from '../../types';
 import { apiClient } from '../../shared/api/client';
 
-// Simulated default geofences for GIS
-const INITIAL_GEOFENCES: GeofenceItem[] = [
-  {
-    id: 'geo_1',
-    name: 'Base Central Logística',
-    type: 'circle',
-    center: [18.4861, -69.9312],
-    radius: 650,
-    color: '#3157d5',
-    active: true
-  },
-  {
-    id: 'geo_2',
-    name: 'Zona Portuaria Caucedo',
-    type: 'polygon',
-    coordinates: [
-      [18.431, -69.64],
-      [18.435, -69.625],
-      [18.421, -69.62],
-      [18.415, -69.638]
-    ],
-    color: '#10b981',
-    active: true
-  },
-  {
-    id: 'geo_3',
-    name: 'Zona Restringida Centro Histórico',
-    type: 'circle',
-    center: [18.472, -69.885],
-    radius: 900,
-    color: '#ef4444',
-    active: true
-  }
-];
-
-// Mock fleet drivers and maintenance
-interface FleetDriver {
-  id: string;
-  name: string;
-  licenseNumber: string;
-  phone: string;
-  assignedDeviceId?: string;
-  status: 'active' | 'on_break' | 'off_duty';
-}
-
-const INITIAL_DRIVERS: FleetDriver[] = [
-  {
-    id: 'drv_1',
-    name: 'Carlos Mendoza',
-    licenseNumber: 'B2-948210',
-    phone: '+1 809-555-0142',
-    assignedDeviceId: '',
-    status: 'active'
-  },
-  {
-    id: 'drv_2',
-    name: 'Miguel Ángel Rivas',
-    licenseNumber: 'C1-772911',
-    phone: '+1 809-555-0199',
-    assignedDeviceId: '',
-    status: 'active'
-  },
-  {
-    id: 'drv_3',
-    name: 'Roberto Gómez',
-    licenseNumber: 'B1-332900',
-    phone: '+1 809-555-0184',
-    status: 'on_break'
-  }
-];
-
-interface MaintenanceTask {
-  id: string;
-  vehicleName: string;
-  type: string;
-  currentKm: number;
-  dueKm: number;
-  dueDate: string;
-  status: 'ok' | 'due_soon' | 'overdue';
-}
-
-const INITIAL_MAINTENANCE: MaintenanceTask[] = [
-  {
-    id: 'mnt_1',
-    vehicleName: 'Camión Distribución 01',
-    type: 'Cambio de Aceite & Filtro',
-    currentKm: 48200,
-    dueKm: 50000,
-    dueDate: '2026-11-15',
-    status: 'due_soon'
-  },
-  {
-    id: 'mnt_2',
-    vehicleName: 'Furgón Logística Norte',
-    type: 'Inspección de Pastillas de Freno',
-    currentKm: 72150,
-    dueKm: 75000,
-    dueDate: '2026-12-01',
-    status: 'ok'
-  },
-  {
-    id: 'mnt_3',
-    vehicleName: 'Van Reparto Urbano',
-    type: 'Renovación Póliza de Seguro SOAT',
-    currentKm: 31000,
-    dueKm: 35000,
-    dueDate: '2026-10-30',
-    status: 'due_soon'
-  }
-];
-
 export const FleetPage: React.FC = () => {
   const { devices, selectedDeviceId, selectDevice } = useDeviceStore();
   const { positions } = useRealtimeStore();
@@ -521,7 +410,7 @@ export const FleetPage: React.FC = () => {
             <Panel title="Activos Satelitales" subtitle={`${filteredVehicles.length} unidades activas`}>
               <div className="space-y-3">
                 <TextInput
-                  placeholder="Buscar unidad, IMEI o placa..."
+                  placeholder="Buscar unidad, serie o placa..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   icon={Search}
@@ -541,10 +430,10 @@ export const FleetPage: React.FC = () => {
                       {filter === 'ALL'
                         ? 'Todos'
                         : filter === 'Moving'
-                        ? 'En Ruta'
+                        ? 'En ruta'
                         : filter === 'Online'
                         ? 'Detenido'
-                        : 'Offline'}
+                        : 'Sin conexión'}
                     </button>
                   ))}
                 </div>
@@ -585,10 +474,10 @@ export const FleetPage: React.FC = () => {
                               }
                             >
                               {d.operationalStatus === 'Moving'
-                                ? 'En Ruta'
+                                ? 'En ruta'
                                 : d.operationalStatus === 'Online'
-                                ? 'Ignición ON'
-                                : 'Offline'}
+                                ? 'En línea'
+                                : 'Sin conexión'}
                             </Badge>
                           </div>
                           <div className="mt-1 flex items-center justify-between text-[11px] text-[var(--iot-text-secondary)]">
@@ -647,7 +536,11 @@ export const FleetPage: React.FC = () => {
                     <div className="text-right">
                       <span className="block text-[11px] text-[var(--iot-text-secondary)]">Rumbo</span>
                       <span className="iot-tabnum font-semibold text-[var(--iot-text-primary)]">
-                        {selectedDevice.latestPosition?.heading ?? 0}° NNE
+                        {Math.round(
+                          positions[selectedDevice.id]?.heading ??
+                            selectedDevice.latestPosition?.heading ??
+                            0
+                        )}°
                       </span>
                     </div>
                   </div>
@@ -655,24 +548,36 @@ export const FleetPage: React.FC = () => {
                   {/* Telemetry Grid */}
                   <div className="grid grid-cols-2 gap-2">
                     <div className="rounded-lg border border-[var(--iot-border)] p-2.5">
-                      <span className="block text-[10px] text-[var(--iot-text-secondary)]">Ignición</span>
+                      <span className="block text-[10px] text-[var(--iot-text-secondary)]">Estado</span>
                       <span className="font-semibold text-[var(--iot-success)]">
-                        {selectedDevice.operationalStatus !== 'Offline' ? 'Encendida (ON)' : 'Apagada (OFF)'}
+                        {selectedDevice.operationalStatus !== 'Offline' ? 'Conectado' : 'Sin conexión'}
                       </span>
                     </div>
                     <div className="rounded-lg border border-[var(--iot-border)] p-2.5">
                       <span className="block text-[10px] text-[var(--iot-text-secondary)]">Batería Principal</span>
-                      <span className="iot-tabnum font-semibold text-[var(--iot-text-primary)]">12.6 V</span>
+                      <span className="iot-tabnum font-semibold text-[var(--iot-text-primary)]">
+                        {selectedDevice.latestMetrics?.battery_voltage != null
+                          ? `${Number(selectedDevice.latestMetrics.battery_voltage).toFixed(1)} V`
+                          : selectedDevice.latestMetrics?.vbat != null
+                            ? `${Number(selectedDevice.latestMetrics.vbat).toFixed(1)} V`
+                            : 'Sin lectura'}
+                      </span>
                     </div>
                     <div className="rounded-lg border border-[var(--iot-border)] p-2.5">
                       <span className="block text-[10px] text-[var(--iot-text-secondary)]">Satélites GPS</span>
                       <span className="iot-tabnum font-semibold text-[var(--iot-text-primary)]">
-                        {selectedDevice.latestPosition?.satellites ?? 12} Fijo (3D)
+                        {selectedDevice.latestPosition?.satellites != null
+                          ? `${selectedDevice.latestPosition.satellites}`
+                          : 'Sin lectura'}
                       </span>
                     </div>
                     <div className="rounded-lg border border-[var(--iot-border)] p-2.5">
-                      <span className="block text-[10px] text-[var(--iot-text-secondary)]">Odómetro Total</span>
-                      <span className="iot-tabnum font-semibold text-[var(--iot-text-primary)]">48,290 km</span>
+                      <span className="block text-[10px] text-[var(--iot-text-secondary)]">Odómetro Reportado</span>
+                      <span className="iot-tabnum font-semibold text-[var(--iot-text-primary)]">
+                        {selectedDevice.latestMetrics?.odometer_km != null
+                          ? `${Number(selectedDevice.latestMetrics.odometer_km).toLocaleString()} km`
+                          : 'Sin lectura'}
+                      </span>
                     </div>
                   </div>
 
@@ -680,8 +585,11 @@ export const FleetPage: React.FC = () => {
                   <div className="rounded-lg bg-[var(--iot-surface-secondary)] p-2.5 text-[11px]">
                     <span className="block font-medium text-[var(--iot-text-secondary)]">Coordenadas:</span>
                     <span className="iot-tabnum font-semibold text-[var(--iot-text-primary)]">
-                      {selectedDevice.latestPosition?.latitude.toFixed(6) ?? '18.486100'},{' '}
-                      {selectedDevice.latestPosition?.longitude.toFixed(6) ?? '-69.931200'}
+                      {positions[selectedDevice.id]
+                        ? `${positions[selectedDevice.id].latitude.toFixed(6)}, ${positions[selectedDevice.id].longitude.toFixed(6)}`
+                        : selectedDevice.latestPosition
+                          ? `${selectedDevice.latestPosition.latitude.toFixed(6)}, ${selectedDevice.latestPosition.longitude.toFixed(6)}`
+                          : 'Sin coordenadas reportadas'}
                     </span>
                   </div>
                 </div>

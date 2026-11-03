@@ -741,7 +741,7 @@ export const CommandsPage: React.FC = () => {
                 <span className="font-semibold text-[var(--iot-text-primary)]">{device.name}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-[var(--iot-text-secondary)]">Chip ID / IMEI:</span>
+                <span className="text-[var(--iot-text-secondary)]">Número de serie:</span>
                 <span className="iot-mono font-medium text-[var(--iot-text-primary)]">{device.chipId}</span>
               </div>
               <div className="flex justify-between">

@@ -155,12 +155,12 @@ export const DeviceCredentialsModal: React.FC<DeviceCredentialsModalProps> = ({
               <span className="text-[var(--iot-ink-primary)]">{device.name}</span>
             </div>
             <div className="mt-1 flex items-center justify-between gap-2 text-xs">
-              <span className="text-[var(--iot-ink-secondary)]">Identificador (Chip ID)</span>
+              <span className="text-[var(--iot-ink-secondary)]">Número de serie</span>
               <code className="iot-mono text-[11px] text-[var(--iot-ink-primary)]">{device.chipId}</code>
             </div>
             {device.macAddress && (
               <div className="mt-1 flex items-center justify-between gap-2 text-xs">
-                <span className="text-[var(--iot-ink-secondary)]">Dirección Física (MAC)</span>
+                <span className="text-[var(--iot-ink-secondary)]">Identificador de red</span>
                 <code className="iot-mono text-[11px] text-[var(--iot-ink-primary)]">{device.macAddress}</code>
               </div>
             )}
@@ -285,7 +285,7 @@ export const DeviceCredentialsModal: React.FC<DeviceCredentialsModalProps> = ({
                   </div>
                   <p className="text-[var(--iot-ink-tertiary)]">
                     El token secreto se emite una sola vez por seguridad al registrar o rotar las credenciales.
-                    Huella de verificación SHA-256:
+                    Código de verificación:
                   </p>
                   <code className="iot-mono mt-1 block text-[11px] text-[var(--iot-ink-primary)]">
                     {creds.mqttPasswordFingerprint ?? '—'}

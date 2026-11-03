@@ -1,169 +1,170 @@
 import React, { useState, useMemo } from 'react';
 import { useDeviceStore } from '../../shared/store/deviceStore';
 import { useRealtimeStore } from '../../shared/store/realtimeStore';
-import { FleetMap, GeofenceItem } from '../../components/FleetMap';
+import { FleetMap } from '../../components/FleetMap';
 import {
-  Map,
-  Layers,
-  Radio,
-  Compass,
-  Eye,
-  Filter,
-  Search,
-  Navigation,
-  Activity,
-  Gauge,
-  Sliders,
-  Maximize2
-} from 'lucide-react';
-import { PageHeader, Panel, Badge, Button, TextInput, LiveDot, cn } from '../../shared/ui';
+  resolveDeviceCategory,
+  formatDeviceCategoryLabel,
+  formatOperationalStatusLabel,
+  formatRelativeUpdate,
+  type DeviceCategoryKey
+} from '../../shared/presentation/labels';
+import { Map, Search, Clock } from 'lucide-react';
+import { PageHeader, Badge, TextInput, LiveDot, cn } from '../../shared/ui';
 
-const SAMPLE_GEOFENCES: GeofenceItem[] = [
-  {
-    id: 'geo_1',
-    name: 'Base Central Logística',
-    type: 'circle',
-    center: [18.4861, -69.9312],
-    radius: 650,
-    color: '#3157d5',
-    active: true
-  },
-  {
-    id: 'geo_2',
-    name: 'Zona Portuaria Caucedo',
-    type: 'polygon',
-    coordinates: [
-      [18.431, -69.64],
-      [18.435, -69.625],
-      [18.421, -69.62],
-      [18.415, -69.638]
-    ],
-    color: '#10b981',
-    active: true
-  }
-];
+type CategoryFilterOption = 'ALL' | DeviceCategoryKey;
 
-/**
- * Maps — Explorador GIS Global
- * Visualización geográfica integral de todos los activos, gateways y perímetros
- */
 export const MapsPage: React.FC = () => {
   const { devices, selectedDeviceId, selectDevice } = useDeviceStore();
   const { positions } = useRealtimeStore();
 
-  const [layerGeofences, setLayerGeofences] = useState(true);
-  const [layerTraffic, setLayerTraffic] = useState(false);
   const [statusFilter, setStatusFilter] = useState<'ALL' | 'Moving' | 'Online' | 'Offline'>('ALL');
+  const [categoryFilter, setCategoryFilter] = useState<CategoryFilterOption>('ALL');
   const [searchQuery, setSearchQuery] = useState('');
 
-  // GPS devices only
-  const gpsDevices = useMemo(() => {
-    return devices.filter((d) =>
-      (d.capabilities || []).some(
-        (c) =>
-          c.toLowerCase().includes('gps') ||
-          c.toLowerCase().includes('location') ||
-          c.toLowerCase().includes('tracking')
-      )
-    );
-  }, [devices]);
+  // Devices with GPS capability or known geographic coordinates
+  const locatableDevices = useMemo(() => {
+    return devices.filter((d) => {
+      const hasLivePos = Boolean(positions[d.id]);
+      const hasStoredPos = Boolean(
+        d.latestPosition &&
+          typeof d.latestPosition.latitude === 'number' &&
+          typeof d.latestPosition.longitude === 'number'
+      );
+      const isGpsCapable = resolveDeviceCategory(d.capabilities, d.model) === 'gps';
+      return isGpsCapable || hasLivePos || hasStoredPos;
+    });
+  }, [devices, positions]);
 
-  // Filtered devices based on status and search query
   const filteredDevices = useMemo(() => {
-    return gpsDevices.filter((d) => {
+    const q = searchQuery.trim().toLowerCase();
+    return locatableDevices.filter((d) => {
       const matchesSearch =
-        d.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        d.chipId.toLowerCase().includes(searchQuery.toLowerCase());
+        !q ||
+        d.name.toLowerCase().includes(q) ||
+        d.chipId.toLowerCase().includes(q) ||
+        d.model.toLowerCase().includes(q);
       if (!matchesSearch) return false;
-      if (statusFilter === 'ALL') return true;
+
+      if (categoryFilter !== 'ALL') {
+        const cat = resolveDeviceCategory(d.capabilities, d.model);
+        if (cat !== categoryFilter) return false;
+      }
+
       if (statusFilter === 'Moving') return d.operationalStatus === 'Moving';
       if (statusFilter === 'Online') return d.operationalStatus === 'Online';
       if (statusFilter === 'Offline') return d.operationalStatus === 'Offline';
       return true;
     });
-  }, [gpsDevices, searchQuery, statusFilter]);
+  }, [locatableDevices, searchQuery, categoryFilter, statusFilter]);
 
-  const movingCount = gpsDevices.filter((d) => d.operationalStatus === 'Moving').length;
-  const onlineCount = gpsDevices.filter((d) => d.operationalStatus === 'Online').length;
-  const offlineCount = gpsDevices.filter((d) => d.operationalStatus === 'Offline').length;
+  const movingCount = locatableDevices.filter((d) => d.operationalStatus === 'Moving').length;
+  const onlineCount = locatableDevices.filter((d) => d.operationalStatus === 'Online').length;
+  const offlineCount = locatableDevices.filter((d) => d.operationalStatus === 'Offline').length;
 
-  const selectedDevice = devices.find((d) => d.id === selectedDeviceId);
+  const selectedDevice = filteredDevices.find((d) => d.id === selectedDeviceId) ?? null;
+  const selectedLivePos = selectedDevice ? positions[selectedDevice.id] : undefined;
+  const selectedPersistedPos = selectedDevice?.latestPosition;
+  const selectedTimestamp =
+    selectedLivePos?.recordedAt ??
+    selectedLivePos?.receivedAt ??
+    selectedPersistedPos?.recordedAt ??
+    selectedDevice?.lastCommunication ??
+    null;
 
   return (
     <div className="space-y-4">
       <PageHeader
-        title="Mapas"
-        subtitle="Monitoreo geográfico integral de todos los activos telemáticos, gateways y perímetros de seguridad."
+        title="Mapa de dispositivos"
+        subtitle="Ubicación en tiempo real y última posición conocida de sus equipos conectados."
         icon={Map}
-        actions={
-          <div className="flex items-center gap-2">
-            <Button
-              size="sm"
-              variant={layerGeofences ? 'primary' : 'secondary'}
-              onClick={() => setLayerGeofences(!layerGeofences)}
-              icon={Layers}
-            >
-              Geocercas ({layerGeofences ? 'Visibles' : 'Ocultas'})
-            </Button>
-          </div>
-        }
       />
 
-      {/* Floating GIS Control Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--iot-border)] bg-[var(--iot-surface)] p-3">
-        <div className="flex items-center gap-2">
+      {/* Filter Bar: Search + Category + Status */}
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--iot-border)] bg-[var(--iot-surface)] p-3">
+        <div className="flex flex-wrap items-center gap-2">
           <TextInput
-            placeholder="Filtrar unidad o IMEI..."
+            placeholder="Buscar por nombre o serie..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             icon={Search}
-            className="w-64"
+            className="w-60"
           />
 
-          <div className="flex rounded-lg border border-[var(--iot-border)] bg-[var(--iot-surface-secondary)] p-1 text-xs">
+          {/* Category Filter */}
+          <div className="flex rounded-xl border border-[var(--iot-border)] bg-[var(--iot-surface-secondary)] p-1 text-xs">
+            {(
+              [
+                { id: 'ALL', label: 'Todas las categorías' },
+                { id: 'gps', label: 'Localizadores' },
+                { id: 'sensor', label: 'Sensores' },
+                { id: 'switch', label: 'Interruptores' }
+              ] as const
+            ).map((cat) => (
+              <button
+                key={cat.id}
+                type="button"
+                onClick={() => setCategoryFilter(cat.id)}
+                className={cn(
+                  'rounded-lg px-2.5 py-1 font-medium transition-colors',
+                  categoryFilter === cat.id
+                    ? 'bg-[var(--iot-surface)] text-[var(--iot-primary)] font-semibold shadow-xs'
+                    : 'text-[var(--iot-text-secondary)] hover:text-[var(--iot-text-primary)]'
+                )}
+              >
+                {cat.label}
+              </button>
+            ))}
+          </div>
+
+          {/* Connection / Motion Status Filter */}
+          <div className="flex rounded-xl border border-[var(--iot-border)] bg-[var(--iot-surface-secondary)] p-1 text-xs">
             {(['ALL', 'Moving', 'Online', 'Offline'] as const).map((filter) => (
               <button
                 key={filter}
+                type="button"
                 onClick={() => setStatusFilter(filter)}
                 className={cn(
-                  'rounded-md px-2.5 py-1 font-medium transition-colors',
+                  'rounded-lg px-2.5 py-1 font-medium transition-colors',
                   statusFilter === filter
-                    ? 'bg-[var(--iot-surface)] text-[var(--iot-primary)] font-semibold'
+                    ? 'bg-[var(--iot-surface)] text-[var(--iot-primary)] font-semibold shadow-xs'
                     : 'text-[var(--iot-text-secondary)] hover:text-[var(--iot-text-primary)]'
                 )}
               >
                 {filter === 'ALL'
-                  ? `Todos (${gpsDevices.length})`
+                  ? `Todos (${locatableDevices.length})`
                   : filter === 'Moving'
-                  ? `En Ruta (${movingCount})`
-                  : filter === 'Online'
-                  ? `Detenidos (${onlineCount})`
-                  : `Offline (${offlineCount})`}
+                    ? `En movimiento (${movingCount})`
+                    : filter === 'Online'
+                      ? `En línea (${onlineCount})`
+                      : `Sin conexión (${offlineCount})`}
               </button>
             ))}
           </div>
         </div>
 
-        {/* HUD Telemetry KPI */}
-        <div className="hidden sm:flex items-center gap-4 text-xs">
+        {/* Live Summary */}
+        <div className="hidden xl:flex items-center gap-4 text-xs">
           <div className="flex items-center gap-2">
             <LiveDot />
             <span className="text-[var(--iot-text-secondary)]">
-              En Movimiento: <strong className="iot-tabnum text-[var(--iot-text-primary)]">{movingCount}</strong>
+              En movimiento:{' '}
+              <strong className="iot-tabnum text-[var(--iot-text-primary)]">{movingCount}</strong>
             </span>
           </div>
           <div className="flex items-center gap-2">
             <span className="h-2 w-2 rounded-full bg-[var(--iot-success)]" />
             <span className="text-[var(--iot-text-secondary)]">
-              Detenidos: <strong className="iot-tabnum text-[var(--iot-text-primary)]">{onlineCount}</strong>
+              En línea:{' '}
+              <strong className="iot-tabnum text-[var(--iot-text-primary)]">{onlineCount}</strong>
             </span>
           </div>
         </div>
       </div>
 
       {/* Map Canvas */}
-      <div className="relative overflow-hidden rounded-xl border border-[color:var(--iot-primary)]/30 bg-[var(--iot-surface-elevated)] shadow-md ring-1 ring-[color:var(--iot-ring-brand)]">
-        <div className="h-[720px] w-full">
+      <div className="relative overflow-hidden rounded-2xl border border-[var(--iot-border)] bg-[var(--iot-surface-elevated)] shadow-sm">
+        <div className="h-[680px] w-full">
           <FleetMap
             devices={filteredDevices}
             selectedDeviceId={selectedDeviceId}
@@ -172,14 +173,16 @@ export const MapsPage: React.FC = () => {
           />
         </div>
 
-        {/* Floating Quick Inspector Drawer on Map */}
+        {/* Top-Right Summary Card */}
         {selectedDevice && (
-          <div className="absolute top-4 right-4 z-20 w-80 rounded-xl border border-[var(--iot-border)] bg-[var(--iot-surface)]/95 p-4 shadow-xl backdrop-blur-md text-xs">
-            <div className="flex items-center justify-between pb-2 border-b border-[var(--iot-border)]">
-              <div>
-                <h4 className="font-semibold text-[var(--iot-text-primary)]">{selectedDevice.name}</h4>
-                <span className="iot-mono text-[10px] text-[var(--iot-text-secondary)]">
-                  {selectedDevice.chipId}
+          <div className="hidden md:block absolute top-4 right-14 z-20 w-76 rounded-2xl border border-[var(--iot-border)] bg-[var(--iot-surface)]/95 p-4 shadow-xl backdrop-blur-md text-xs">
+            <div className="flex items-center justify-between gap-2 pb-2 border-b border-[var(--iot-border)]">
+              <div className="min-w-0">
+                <h4 className="truncate font-semibold text-[var(--iot-text-primary)]">
+                  {selectedDevice.name}
+                </h4>
+                <span className="text-[11px] text-[var(--iot-text-secondary)]">
+                  {formatDeviceCategoryLabel(selectedDevice.capabilities, selectedDevice.model)}
                 </span>
               </div>
               <Badge
@@ -187,11 +190,13 @@ export const MapsPage: React.FC = () => {
                   selectedDevice.operationalStatus === 'Moving'
                     ? 'accent'
                     : selectedDevice.operationalStatus === 'Online'
-                    ? 'success'
-                    : 'neutral'
+                      ? 'success'
+                      : 'neutral'
                 }
               >
-                {selectedDevice.operationalStatus}
+                {selectedDevice.operationalStatus === 'Moving'
+                  ? 'En movimiento'
+                  : formatOperationalStatusLabel(selectedDevice.operationalStatus)}
               </Badge>
             </div>
 
@@ -200,8 +205,9 @@ export const MapsPage: React.FC = () => {
                 <span className="text-[var(--iot-text-secondary)]">Velocidad:</span>
                 <span className="iot-tabnum font-bold text-[var(--iot-primary)]">
                   {Math.round(
-                    positions[selectedDevice.id]?.speedKph ??
-                      selectedDevice.latestPosition?.speedKph ??
+                    selectedLivePos?.speedKph ??
+                      selectedLivePos?.speed ??
+                      selectedPersistedPos?.speedKph ??
                       0
                   )}{' '}
                   km/h
@@ -210,21 +216,33 @@ export const MapsPage: React.FC = () => {
               <div className="flex justify-between">
                 <span className="text-[var(--iot-text-secondary)]">Rumbo:</span>
                 <span className="iot-tabnum font-medium text-[var(--iot-text-primary)]">
-                  {selectedDevice.latestPosition?.heading ?? 0}°
+                  {Math.round(selectedLivePos?.heading ?? selectedPersistedPos?.heading ?? 0)}°
                 </span>
               </div>
+              {selectedPersistedPos?.satellites != null && (
+                <div className="flex justify-between">
+                  <span className="text-[var(--iot-text-secondary)]">Satélites:</span>
+                  <span className="iot-tabnum text-[var(--iot-text-primary)]">
+                    {selectedPersistedPos.satellites}
+                  </span>
+                </div>
+              )}
               <div className="flex justify-between">
-                <span className="text-[var(--iot-text-secondary)]">Satélites:</span>
-                <span className="iot-tabnum text-[var(--iot-text-primary)]">
-                  {selectedDevice.latestPosition?.satellites ?? 12}
-                </span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-[var(--iot-text-secondary)]">Lat / Lng:</span>
+                <span className="text-[var(--iot-text-secondary)]">Coordenadas:</span>
                 <span className="iot-tabnum text-[10px] text-[var(--iot-text-secondary)]">
-                  {selectedDevice.latestPosition?.latitude.toFixed(4) ?? '18.4861'},{' '}
-                  {selectedDevice.latestPosition?.longitude.toFixed(4) ?? '-69.9312'}
+                  {selectedLivePos
+                    ? `${selectedLivePos.latitude.toFixed(5)}, ${selectedLivePos.longitude.toFixed(5)}`
+                    : selectedPersistedPos
+                      ? `${selectedPersistedPos.latitude.toFixed(5)}, ${selectedPersistedPos.longitude.toFixed(5)}`
+                      : 'Sin coordenadas reportadas'}
                 </span>
+              </div>
+              <div className="flex items-center justify-between pt-1.5 border-t border-[var(--iot-border)] text-[11px] text-[var(--iot-text-secondary)]">
+                <span className="inline-flex items-center gap-1">
+                  <Clock className="h-3 w-3" />
+                  Actualización:
+                </span>
+                <span>{formatRelativeUpdate(selectedTimestamp)}</span>
               </div>
             </div>
           </div>

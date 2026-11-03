@@ -227,7 +227,7 @@ export const FirmwarePage: React.FC = () => {
     },
     {
       key: 'hash',
-      header: 'Firma Criptográfica SHA-256',
+      header: 'Firma de Integridad',
       render: (f) => (
         <div className="flex items-center gap-1.5">
           <ShieldCheck className="h-3.5 w-3.5 text-[var(--iot-success)]" />
@@ -252,8 +252,8 @@ export const FirmwarePage: React.FC = () => {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Firmware y OTA"
-        subtitle="Control de versiones de firmware de hardware, validación criptográfica de integridad SHA-256 y despliegues graduales canarios (Canary 10% → 50% → 100%)."
+        title="Actualizaciones de equipos"
+        subtitle="Gestión de versiones de software, verificación automática de integridad y despliegues progresivos seguros."
         icon={HardDriveDownload}
         actions={
           <div className="flex items-center gap-2">
@@ -296,7 +296,7 @@ export const FirmwarePage: React.FC = () => {
       <div className="flex items-start gap-2.5 rounded-xl border border-[color:var(--iot-info)]/20 bg-[color:var(--iot-info)]/10 p-3.5 text-xs text-[var(--iot-info)]">
         <ShieldCheck className="h-4 w-4 flex-shrink-0 mt-0.5" />
         <div>
-          <span className="font-semibold">Seguridad Criptográfica OTA:</span> Todo firmware transmitido al hardware debe coincidir bit a bit con el checksum SHA-256 declarado. El bootloader receptor descarta cualquier binario no verificado antes de la escritura en memoria Flash.
+          <span className="font-semibold">Protección de actualización:</span> Toda imagen enviada al equipo verifica automáticamente su firma de integridad antes de instalarse. El dispositivo descarta cualquier archivo incompleto o alterado.
         </div>
       </div>
 
@@ -464,7 +464,7 @@ export const FirmwarePage: React.FC = () => {
                 <span className="flex items-center justify-center gap-1.5 text-[10px] text-[var(--iot-text-secondary)]">
                   <span className="iot-tabnum">1.24 MB</span>
                   <span className="h-2.5 w-px bg-[var(--iot-surface-border)]" aria-hidden="true" />
-                  <span>SHA-256 Validado</span>
+                  <span>Integridad verificada</span>
                 </span>
               </div>
 

@@ -59,7 +59,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           <input
             type="text"
             className="search-input"
-            placeholder="Buscar por unidad, IMEI o Chip..."
+            placeholder="Buscar por unidad o número de serie..."
             value={searchQuery}
             onChange={e => onSearchChange(e.target.value)}
           />
@@ -136,12 +136,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 </div>
               </div>
 
-              {/* Title & Chip */}
+              {/* Title & Serial */}
               <div className="device-name-row">
                 <h3 className="device-name">{device.name}</h3>
               </div>
               <div className="device-meta">
-                <span>Chip: {device.chipId}</span>
+                <span>Serie: {device.chipId}</span>
                 <span className="dot-sep">•</span>
                 <span>{device.model}</span>
               </div>
@@ -163,10 +163,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     />
                     <span>{Math.round(device.latestPosition.heading || 0)}°</span>
                   </div>
-                  <div className="telemetry-pill">
-                    <Radio size={13} style={{ color: 'var(--emerald-primary)' }} />
-                    <span>{device.latestPosition.satellites ?? 12} sat</span>
-                  </div>
+                  {device.latestPosition.satellites != null && (
+                    <div className="telemetry-pill">
+                      <Radio size={13} style={{ color: 'var(--emerald-primary)' }} />
+                      <span>{device.latestPosition.satellites} sat</span>
+                    </div>
+                  )}
                 </div>
               )}
 
@@ -174,15 +176,15 @@ export const Sidebar: React.FC<SidebarProps> = ({
               {isGlp && device.latestMetrics && (
                 <div className="glp-progress-bar-container">
                   <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.72rem', marginBottom: '3px' }}>
-                    <span style={{ color: 'var(--text-dim)' }}>Nivel Tanque EKF</span>
+                    <span style={{ color: 'var(--text-dim)' }}>Nivel del tanque</span>
                     <span style={{ color: '#FBBF24', fontWeight: 700 }}>
-                      {Math.round(Number(device.latestMetrics.tank_level_percentage) || 78)}%
+                      {Math.round(Number(device.latestMetrics.tank_level_percentage ?? device.latestMetrics.level_pct ?? 0))}%
                     </span>
                   </div>
                   <div className="glp-progress-track">
                     <div
                       className="glp-progress-fill"
-                      style={{ width: `${Number(device.latestMetrics.tank_level_percentage) || 78}%` }}
+                      style={{ width: `${Math.min(100, Math.max(0, Number(device.latestMetrics.tank_level_percentage ?? device.latestMetrics.level_pct ?? 0)))}%` }}
                     />
                   </div>
                 </div>

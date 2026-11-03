@@ -89,10 +89,10 @@ export const Header: React.FC<HeaderProps> = ({
           <span>{currentUser ? (currentUser.fullName || currentUser.username) : 'Seguridad & Login'}</span>
         </button>
 
-        {/* Botón de aprovisionamiento BLE */}
+        {/* Botón de vinculación guiada */}
         <button className="btn-ble-sync" onClick={onOpenBleModal}>
           <Bluetooth size={15} />
-          <span>Vincular BLE</span>
+          <span>Agregar equipo</span>
         </button>
 
         {/* Multi-Tenant Switcher */}

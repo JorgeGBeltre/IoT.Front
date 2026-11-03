@@ -477,7 +477,7 @@ export const DeviceOtaPanel: React.FC<DeviceOtaPanelProps> = ({
                     <th className="px-3.5 py-2 font-medium">Modelo</th>
                     <th className="px-3.5 py-2 font-medium">Archivo</th>
                     <th className="px-3.5 py-2 font-medium">Tamaño</th>
-                    <th className="px-3.5 py-2 font-medium">SHA-256</th>
+                    <th className="px-3.5 py-2 font-medium">Integridad</th>
                     <th className="px-3.5 py-2 font-medium">Fecha</th>
                     <th className="px-3.5 py-2 text-right font-medium">Acción</th>
                   </tr>
@@ -507,7 +507,7 @@ export const DeviceOtaPanel: React.FC<DeviceOtaPanelProps> = ({
                           type="button"
                           className="iot-mono inline-flex items-center gap-1 rounded bg-[var(--iot-surface-3)] px-1.5 py-0.5 text-[10px] text-[var(--iot-ink-secondary)] hover:text-[var(--iot-ink-primary)]"
                           onClick={() => copyToClipboard(v.sha256Hex)}
-                          title="Copiar SHA-256 completo"
+                          title="Copiar huella de integridad completa"
                         >
                           {copiedHash === v.sha256Hex ? (
                             <Check className="h-3 w-3 text-[var(--iot-success)]" />

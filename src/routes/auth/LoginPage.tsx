@@ -16,11 +16,12 @@ import { useAuthStore } from '../../shared/store/authStore';
 import { ThemeToggle } from '../../components/ui/theme-toggle';
 import type { UserProfile } from '../../types';
 
-type ViewState = 'signin' | 'force-change' | 'forgot' | 'otp' | 'reset' | 'reset-done';
+type ViewState = 'signin' | 'register' | 'force-change' | 'forgot' | 'otp' | 'reset' | 'reset-done';
 type Language = 'es' | 'en';
 
 interface LoginResponse {
   token: string;
+  refreshToken?: string | null;
   tenantId: string;
   userId: string;
   username: string;
@@ -42,6 +43,13 @@ const DICTIONARY = {
     forgotPassword: '¿Olvidaste tu contraseña?',
     enterApp: 'Ingresar a la plataforma',
     validating: 'Validando credenciales…',
+    createAccountLink: '¿No tienes cuenta? Crear cuenta',
+    alreadyHaveAccount: '¿Ya tienes cuenta? Iniciar sesión',
+    registerTitle: 'Crear cuenta',
+    registerDesc: 'Configura tu espacio personal o empresarial en segundos.',
+    fullNamePlaceholder: 'Nombre completo',
+    orgPlaceholder: 'Nombre de tu hogar u organización (opcional)',
+    registerButton: 'Crear cuenta y entrar',
     // Force change
     forceChangeTag: 'Cambio obligatorio',
     forceChangeTitle: 'Nueva contraseña',
@@ -86,6 +94,13 @@ const DICTIONARY = {
     forgotPassword: 'Forgot your password?',
     enterApp: 'Enter application',
     validating: 'Validating credentials…',
+    createAccountLink: "Don't have an account? Create account",
+    alreadyHaveAccount: 'Already have an account? Sign in',
+    registerTitle: 'Create account',
+    registerDesc: 'Set up your personal or organization space in seconds.',
+    fullNamePlaceholder: 'Full name',
+    orgPlaceholder: 'Home or organization name (optional)',
+    registerButton: 'Create account & sign in',
     // Force change
     forceChangeTag: 'Mandatory update',
     forceChangeTitle: 'Update password',
@@ -134,6 +149,8 @@ export const LoginPage: React.FC = () => {
 
   // Form state compartido entre vistas
   const [identifier, setIdentifier] = useState('');
+  const [fullName, setFullName] = useState('');
+  const [organizationName, setOrganizationName] = useState('');
   const [password, setPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -228,7 +245,49 @@ export const LoginPage: React.FC = () => {
         role
       } as UserProfile;
 
-      setAuth(data.token, userProfile, data.tenantId);
+      setAuth(data.token, userProfile, data.tenantId, data.refreshToken);
+      navigate('/dashboard');
+    } catch (e) {
+      setError(extractErrorMessage(e));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // ---------------------------------------------------------------------------
+  // Acción: Registro de nueva cuenta
+  // ---------------------------------------------------------------------------
+  const handleRegister = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (password !== confirmPassword) {
+      setError(
+        lang === 'es'
+          ? 'La contraseña y su confirmación no coinciden.'
+          : 'Password and confirmation do not match.'
+      );
+      return;
+    }
+    setLoading(true);
+    setError('');
+    try {
+      const res = await apiClient.post<LoginResponse>('/auth/register', {
+        fullName: fullName.trim(),
+        email: identifier.trim(),
+        password,
+        organizationName: organizationName.trim() || undefined
+      });
+      const data = res.data;
+      const role = data.roleName || data.role || 'Admin';
+      const userProfile: UserProfile = {
+        id: data.userId,
+        email: data.email,
+        username: data.username,
+        fullName: data.fullName ?? fullName.trim(),
+        tenantId: data.tenantId,
+        role
+      } as UserProfile;
+
+      setAuth(data.token, userProfile, data.tenantId, data.refreshToken);
       navigate('/dashboard');
     } catch (e) {
       setError(extractErrorMessage(e));
@@ -274,7 +333,7 @@ export const LoginPage: React.FC = () => {
         tenantId: data.tenantId,
         role
       } as UserProfile;
-      setAuth(data.token, userProfile, data.tenantId);
+      setAuth(data.token, userProfile, data.tenantId, data.refreshToken);
       navigate('/dashboard');
     } catch (e) {
       setError(extractErrorMessage(e));
@@ -490,6 +549,7 @@ export const LoginPage: React.FC = () => {
               <div className="mb-6">
                 <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[var(--iot-ink-primary)]">
                   {view === 'signin' && t.signIn}
+                  {view === 'register' && t.registerTitle}
                   {view === 'force-change' && t.forceChangeTitle}
                   {view === 'forgot' && t.forgotTitle}
                   {view === 'otp' && t.otpTitle}
@@ -499,6 +559,7 @@ export const LoginPage: React.FC = () => {
 
                 <p className="text-xs sm:text-sm text-[var(--iot-ink-secondary)] mt-1">
                   {view === 'signin' && t.enterCredentials}
+                  {view === 'register' && t.registerDesc}
                   {view === 'force-change' && t.forceChangeDesc}
                   {view === 'forgot' && t.forgotDesc}
                   {view === 'otp' && t.otpDesc}
@@ -589,10 +650,94 @@ export const LoginPage: React.FC = () => {
                       <span>{t.enterApp}</span>
                     )}
                   </button>
+                  <div className="pt-2 text-center">
+                    <button
+                      type="button"
+                      onClick={() => goTo('register')}
+                      className="text-xs font-semibold text-[var(--iot-primary)] hover:text-[var(--iot-primary-hover)] hover:underline transition-colors cursor-pointer"
+                    >
+                      {t.createAccountLink}
+                    </button>
+                  </div>
                 </form>
               )}
 
-              {/* -------------------- VISTA: CAMBIO TEMPORAL -------------------- */}
+              {/* -------------------- VISTA: REGISTRO -------------------- */}
+              {view === 'register' && (
+                <form onSubmit={handleRegister} className="space-y-3.5">
+                  <input
+                    type="text"
+                    required
+                    autoFocus
+                    value={fullName}
+                    onChange={(e) => setFullName(e.target.value)}
+                    placeholder={t.fullNamePlaceholder}
+                    className="w-full h-11 px-4 rounded-xl border border-[var(--iot-surface-border)] bg-[var(--iot-surface-0)]/50 focus:bg-[var(--iot-surface-1)] text-sm text-[var(--iot-ink-primary)] placeholder:text-[var(--iot-ink-tertiary)] placeholder:text-[11px] focus:outline-none focus:border-[var(--iot-primary)] focus:ring-2 focus:ring-[var(--iot-primary)]/20"
+                  />
+                  <input
+                    type="email"
+                    required
+                    autoComplete="email"
+                    value={identifier}
+                    onChange={(e) => setIdentifier(e.target.value)}
+                    placeholder={t.emailPlaceholder}
+                    className="w-full h-11 px-4 rounded-xl border border-[var(--iot-surface-border)] bg-[var(--iot-surface-0)]/50 focus:bg-[var(--iot-surface-1)] text-sm text-[var(--iot-ink-primary)] placeholder:text-[var(--iot-ink-tertiary)] placeholder:text-[11px] focus:outline-none focus:border-[var(--iot-primary)] focus:ring-2 focus:ring-[var(--iot-primary)]/20"
+                  />
+                  <input
+                    type="text"
+                    value={organizationName}
+                    onChange={(e) => setOrganizationName(e.target.value)}
+                    placeholder={t.orgPlaceholder}
+                    className="w-full h-11 px-4 rounded-xl border border-[var(--iot-surface-border)] bg-[var(--iot-surface-0)]/50 focus:bg-[var(--iot-surface-1)] text-sm text-[var(--iot-ink-primary)] placeholder:text-[var(--iot-ink-tertiary)] placeholder:text-[11px] focus:outline-none focus:border-[var(--iot-primary)] focus:ring-2 focus:ring-[var(--iot-primary)]/20"
+                  />
+                  <div className="relative">
+                    <input
+                      type={showPassword ? 'text' : 'password'}
+                      required
+                      minLength={10}
+                      autoComplete="new-password"
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      placeholder={t.passwordPlaceholder}
+                      className="w-full h-11 pl-4 pr-11 rounded-xl border border-[var(--iot-surface-border)] bg-[var(--iot-surface-0)]/50 focus:bg-[var(--iot-surface-1)] text-sm text-[var(--iot-ink-primary)] placeholder:text-[var(--iot-ink-tertiary)] placeholder:text-[11px] focus:outline-none focus:border-[var(--iot-primary)] focus:ring-2 focus:ring-[var(--iot-primary)]/20"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword(!showPassword)}
+                      className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[var(--iot-ink-tertiary)] hover:text-[var(--iot-ink-primary)] p-1"
+                    >
+                      {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                    </button>
+                  </div>
+                  <input
+                    type="password"
+                    required
+                    minLength={10}
+                    autoComplete="new-password"
+                    value={confirmPassword}
+                    onChange={(e) => setConfirmPassword(e.target.value)}
+                    placeholder={t.confirmPwdPlaceholder}
+                    className="w-full h-11 px-4 rounded-xl border border-[var(--iot-surface-border)] bg-[var(--iot-surface-0)]/50 focus:bg-[var(--iot-surface-1)] text-sm text-[var(--iot-ink-primary)] placeholder:text-[var(--iot-ink-tertiary)] placeholder:text-[11px] focus:outline-none focus:border-[var(--iot-primary)] focus:ring-2 focus:ring-[var(--iot-primary)]/20"
+                  />
+                  <p className="text-[11px] text-[var(--iot-ink-secondary)] leading-tight">{t.pwdHint}</p>
+                  <button
+                    type="submit"
+                    disabled={loading}
+                    className="w-full h-11 rounded-xl bg-[var(--iot-primary)] hover:bg-[var(--iot-primary-hover)] text-white font-semibold text-sm shadow-md shadow-[var(--iot-primary)]/20 transition-all cursor-pointer disabled:opacity-70"
+                  >
+                    {loading ? <Loader2 className="h-4 w-4 animate-spin mx-auto" /> : t.registerButton}
+                  </button>
+                  <div className="pt-1 text-center">
+                    <button
+                      type="button"
+                      onClick={() => goTo('signin')}
+                      className="text-xs font-semibold text-[var(--iot-primary)] hover:underline cursor-pointer"
+                    >
+                      {t.alreadyHaveAccount}
+                    </button>
+                  </div>
+                </form>
+              )}
               {view === 'force-change' && (
                 <form onSubmit={handleForceChange} className="space-y-3.5">
                   <input

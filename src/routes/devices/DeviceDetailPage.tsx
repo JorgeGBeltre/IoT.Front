@@ -23,11 +23,14 @@ import {
   RotateCcw,
   Building2,
   Check,
-  Tags
+  Tags,
+  Trash2
 } from 'lucide-react';
 import { apiClient } from '../../shared/api/client';
 import { api } from '../../services/api';
+import { useDeviceStore } from '../../shared/store/deviceStore';
 import { useUiStore } from '../../shared/store/uiStore';
+import { sanitizeUserFacingError } from '../../shared/presentation/labels';
 import { useAuthStore } from '../../shared/store/authStore';
 import { isAdminRole } from '../../shared/auth/roles';
 import { TactileSwitchControl } from '../../components/TactileSwitchControl';
@@ -183,6 +186,7 @@ const DeviceEventsTab: React.FC<{ deviceId: string }> = ({ deviceId }) => {
 export const DeviceDetailPage: React.FC = () => {
   const { id = '' } = useParams();
   const navigate = useNavigate();
+  const { patchDevice, removeDevice } = useDeviceStore();
   const { openTelemetryDrawer, setCredentialsModalOpen } = useUiStore();
   const isAdmin = isAdminRole(useAuthStore((s) => s.user?.role));
 
@@ -202,8 +206,13 @@ export const DeviceDetailPage: React.FC = () => {
 
   // Settings tab form state
   const [editName, setEditName] = useState('');
-  const [editGroup, setEditGroup] = useState('Zona Central');
+  const [editGroup, setEditGroup] = useState('Principal');
   const [editHeartbeat, setEditHeartbeat] = useState(60);
+  const [savingSettings, setSavingSettings] = useState(false);
+  const [settingsMsg, setSettingsMsg] = useState('');
+  const [settingsError, setSettingsError] = useState('');
+  const [confirmUnbind, setConfirmUnbind] = useState(false);
+  const [unbinding, setUnbinding] = useState(false);
 
   // Switch overrides and handlers for the tactile switch control
   const [switchOverrides, setSwitchOverrides] = useState<Record<string, boolean>>({});
@@ -370,21 +379,59 @@ export const DeviceDetailPage: React.FC = () => {
   const isSwitch = caps.some((c) => c.includes('switch') || c.includes('relay') || c.includes('actuator'));
 
   const tabs = [
-    { id: 'overview', label: 'Overview', icon: Cpu },
-    { id: 'telemetry', label: 'Telemetry', icon: Activity },
-    { id: 'connection', label: 'Connection', icon: Radio },
-    { id: 'events', label: 'Events & Commands', icon: Bell },
+    { id: 'overview', label: 'Resumen', icon: Cpu },
+    { id: 'telemetry', label: 'Mediciones', icon: Activity },
+    { id: 'connection', label: 'Conexión', icon: Radio },
+    { id: 'events', label: 'Actividad', icon: Bell },
     { id: 'attributes', label: 'Atributos', icon: Tags },
-    { id: 'settings', label: 'Settings', icon: Sliders },
-    { id: 'security', label: 'Security', icon: Shield },
-    { id: 'firmware', label: 'Firmware & OTA', icon: HardDriveDownload }
+    { id: 'settings', label: 'Ajustes', icon: Sliders },
+    { id: 'security', label: 'Seguridad', icon: Shield },
+    { id: 'firmware', label: 'Actualizaciones', icon: HardDriveDownload }
   ];
+
+  const handleSaveSettings = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!device || !editName.trim()) return;
+    setSavingSettings(true);
+    setSettingsMsg('');
+    setSettingsError('');
+    try {
+      await api.updateDevice(device.id, {
+        name: editName.trim(),
+        room: editGroup.trim() || undefined
+      });
+      await api
+        .setDeviceAttributes(device.id, 'shared', { heartbeatInterval: String(editHeartbeat) })
+        .catch(() => undefined);
+      setDevice((prev) => (prev ? { ...prev, name: editName.trim() } : prev));
+      patchDevice(device.id, { name: editName.trim() });
+      setSettingsMsg('Ajustes del dispositivo guardados correctamente.');
+    } catch (err: unknown) {
+      setSettingsError(sanitizeUserFacingError(err, 'No se pudieron guardar los ajustes.'));
+    } finally {
+      setSavingSettings(false);
+    }
+  };
+
+  const handleUnbindDevice = async () => {
+    if (!device) return;
+    setUnbinding(true);
+    setSettingsError('');
+    try {
+      await api.deleteDevice(device.id);
+      removeDevice(device.id);
+      navigate('/devices');
+    } catch (err: unknown) {
+      setSettingsError(sanitizeUserFacingError(err, 'No se pudo desvincular el dispositivo.'));
+      setUnbinding(false);
+    }
+  };
 
   return (
     <div className="space-y-6">
       <PageHeader
         title={device.name}
-        subtitle={`${device.model} de ${device.manufacturer}. Chip ID: ${device.chipId}`}
+        subtitle={`${device.model} de ${device.manufacturer} · Serie: ${device.chipId}`}
         icon={Cpu}
         actions={
           <div className="flex flex-wrap items-center gap-2">
@@ -475,12 +522,12 @@ export const DeviceDetailPage: React.FC = () => {
                 <dd className="font-semibold text-[var(--iot-ink-primary)]">{device.name}</dd>
               </div>
               <div className="flex justify-between border-b border-[var(--iot-surface-border)] pb-1.5">
-                <dt className="text-[var(--iot-ink-secondary)]">Chip ID / Serial</dt>
+                <dt className="text-[var(--iot-ink-secondary)]">Número de serie</dt>
                 <dd className="iot-mono font-medium text-[var(--iot-ink-primary)]">{device.chipId}</dd>
               </div>
               {device.macAddress && (
                 <div className="flex justify-between border-b border-[var(--iot-surface-border)] pb-1.5">
-                  <dt className="text-[var(--iot-ink-secondary)]">Dirección MAC</dt>
+                  <dt className="text-[var(--iot-ink-secondary)]">Identificador de red</dt>
                   <dd className="iot-mono text-[var(--iot-ink-primary)]">{device.macAddress}</dd>
                 </div>
               )}
@@ -723,29 +770,104 @@ export const DeviceDetailPage: React.FC = () => {
 
       {/* TAB 5: SETTINGS */}
       {activeTab === 'settings' && (
-        <Panel title="Configuración Específica del Dispositivo">
-          <form className="max-w-xl space-y-4">
-            <div>
-              <label className="text-xs font-medium text-[var(--iot-ink-secondary)]">Nombre del Dispositivo</label>
-              <TextInput value={editName} onChange={(e) => setEditName(e.target.value)} />
+        <div className="space-y-6">
+          <Panel title="Ajustes del Dispositivo">
+            <form onSubmit={handleSaveSettings} className="max-w-xl space-y-4">
+              <div>
+                <label className="mb-1 block text-xs font-medium text-[var(--iot-ink-secondary)]">
+                  Nombre del dispositivo
+                </label>
+                <TextInput
+                  value={editName}
+                  onChange={(e) => setEditName(e.target.value)}
+                  maxLength={120}
+                  required
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-medium text-[var(--iot-ink-secondary)]">
+                  Habitación o zona asignada
+                </label>
+                <TextInput
+                  value={editGroup}
+                  onChange={(e) => setEditGroup(e.target.value)}
+                  maxLength={80}
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-medium text-[var(--iot-ink-secondary)]">
+                  Intervalo deseado de reporte (segundos)
+                </label>
+                <TextInput
+                  type="number"
+                  min={5}
+                  max={3600}
+                  value={editHeartbeat}
+                  onChange={(e) => setEditHeartbeat(Number(e.target.value))}
+                />
+              </div>
+
+              {settingsMsg && (
+                <div className="flex items-center gap-2 rounded-xl bg-[var(--iot-success-soft)] p-3 text-xs text-[var(--iot-success)]">
+                  <CheckCircle2 className="h-4 w-4 shrink-0" />
+                  <span>{settingsMsg}</span>
+                </div>
+              )}
+
+              {settingsError && (
+                <div className="flex items-center gap-2 rounded-xl bg-[var(--iot-danger-soft)] p-3 text-xs text-[var(--iot-danger)]">
+                  <AlertCircle className="h-4 w-4 shrink-0" />
+                  <span>{settingsError}</span>
+                </div>
+              )}
+
+              <Button type="submit" variant="primary" icon={Save} loading={savingSettings}>
+                Guardar cambios
+              </Button>
+            </form>
+          </Panel>
+
+          <Panel
+            title="Desvincular dispositivo"
+            subtitle="Retira este equipo de su cuenta y revoca su sesión activa."
+          >
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between text-xs">
+              <p className="text-[var(--iot-ink-secondary)] max-w-xl">
+                Al desvincular el equipo dejará de recibir órdenes y podrá volver a vincularse más adelante.
+              </p>
+              {!confirmUnbind ? (
+                <Button
+                  type="button"
+                  variant="danger"
+                  icon={Trash2}
+                  onClick={() => setConfirmUnbind(true)}
+                >
+                  Desvincular equipo
+                </Button>
+              ) : (
+                <div className="flex items-center gap-2">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    onClick={() => setConfirmUnbind(false)}
+                    disabled={unbinding}
+                  >
+                    Cancelar
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="danger"
+                    icon={Trash2}
+                    loading={unbinding}
+                    onClick={handleUnbindDevice}
+                  >
+                    Confirmar desvinculación
+                  </Button>
+                </div>
+              )}
             </div>
-            <div>
-              <label className="text-xs font-medium text-[var(--iot-ink-secondary)]">Grupo Asignado</label>
-              <TextInput value={editGroup} onChange={(e) => setEditGroup(e.target.value)} />
-            </div>
-            <div>
-              <label className="text-xs font-medium text-[var(--iot-ink-secondary)]">Intervalo Esperado de Reporte (Segundos)</label>
-              <TextInput
-                type="number"
-                value={editHeartbeat}
-                onChange={(e) => setEditHeartbeat(Number(e.target.value))}
-              />
-            </div>
-            <Button variant="primary" icon={Save}>
-              Guardar Configuración
-            </Button>
-          </form>
-        </Panel>
+          </Panel>
+        </div>
       )}
 
       {/* TAB 6: SECURITY */}

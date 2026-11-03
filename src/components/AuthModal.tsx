@@ -344,7 +344,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               <Mail size={18} style={{ color: '#00F2FE' }} />
               <div>
                 <strong>Despacho Transaccional con MailKit:</strong>
-                <p>Genera un token OTP criptográfico de 6 dígitos con hash SHA-256 almacenado en base de datos y plantilla HTML de alta estética.</p>
+                <p>Genera un código temporal de 6 dígitos con verificación de seguridad y envío automático por correo electrónico.</p>
               </div>
             </div>
 

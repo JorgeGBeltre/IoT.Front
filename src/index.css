@@ -3,9 +3,8 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 /* ============================================================================
-   DESIGN TOKENS — PLATAFORMA IoT MULTIPROTOCOLO (UI.md §3)
-   Inspiración: Fligo SaaS visual + ergonomía de conmutadores
-   Paleta: Azul Petróleo (#3157D5), Navy (#17233D), Cálidos Neutros y Semánticos
+   DESIGN TOKENS — SISTEMA VISUAL UNIFICADO (Inspirado en eWeLink v5.29.1)
+   Compartido entre Aplicación Móvil y Frontend Web (IoT.Front)
    ============================================================================ */
 
 /* ----------------------------------------------------------------------------
@@ -13,102 +12,81 @@
    ---------------------------------------------------------------------------- */
 :root,
 html.light {
-  /* Paleta Base — UI.md §3 */
-  --iot-primary: #3157d5;
-  /* Botones principales, enlaces y acciones */
-  --iot-primary-hover: #2747b5;
-  /* Hover y estados activos */
-  --iot-primary-soft: #eaf0ff;
-  /* Fondos seleccionados y elementos destacados */
-  --iot-navy: #17233d;
-  /* Sidebar, títulos y elementos de alto contraste */
-  --iot-navy-hover: #10192c;
-  --iot-navy-soft: #233458;
+  /* Paleta Principal eWeLink */
+  --iot-primary: #498fff;
+  --iot-primary-hover: #2d79f2;
+  --iot-primary-accent: #2dadfe;
+  --iot-primary-soft: #dbeefc;
 
-  --iot-background: #f5f7fa;
-  /* Fondo general de la aplicación */
+  --iot-navy: #141c2c;
+  --iot-navy-hover: #0e1522;
+  --iot-navy-soft: #22304a;
+
+  /* Lienzo y Superficies */
+  --iot-background: #f6f7fb;
   --iot-surface: #ffffff;
-  /* Tarjetas, formularios y paneles */
-  --iot-surface-secondary: #eef2f7;
-  /* Fondos secundarios, subpaneles y kpis */
-  --iot-surface-hover: #e2e8f0;
-  /* Hover states */
-  --iot-border: #e0e6ef;
-  /* Bordes y separadores sutiles */
+  --iot-surface-secondary: #f0f3f9;
+  --iot-surface-hover: #e6ecf5;
+  --iot-border: #e6e8f0;
 
-  /* Mapeo de compatibilidad interna */
   --iot-surface-0: var(--iot-background);
   --iot-surface-1: var(--iot-surface);
   --iot-surface-2: var(--iot-surface-secondary);
   --iot-surface-3: var(--iot-surface-hover);
   --iot-surface-border: var(--iot-border);
 
-  /* Tipografía y Textos */
-  --iot-text-primary: #202b3c;
-  /* Texto principal alta legibilidad */
-  --iot-text-secondary: #697586;
-  /* Descripciones y metadatos */
-  --iot-text-tertiary: #9aa4b2;
-  /* Labels, timestamps */
-  --iot-text-disabled: #cbd5e1;
-  /* Elementos deshabilitados */
+  /* Tipografía y Jerarquía de Texto */
+  --iot-text-primary: #222222;
+  --iot-text-secondary: #686d78;
+  --iot-text-tertiary: #86888e;
+  --iot-text-disabled: #c5c8d1;
 
   --iot-ink-primary: var(--iot-text-primary);
   --iot-ink-secondary: var(--iot-text-secondary);
   --iot-ink-tertiary: var(--iot-text-tertiary);
   --iot-ink-disabled: var(--iot-text-disabled);
 
-  /* Acentos para utilidades */
   --iot-accent-500: var(--iot-primary);
-  --iot-accent-300: #5c7df7;
+  --iot-accent-300: var(--iot-primary-accent);
 
-  /* Colores Semánticos Operativos — UI.md §3 */
-  --iot-success: #16845b;
-  /* Dispositivos conectados y operaciones exitosas */
-  --iot-success-soft: #e6f6ee;
-  /* Fondos de estado correcto */
-  --iot-warning: #b7791f;
-  /* Advertencias y estados degradados */
-  --iot-warning-soft: #fff4d6;
-  /* Fondos de advertencia */
-  --iot-danger: #d64545;
-  /* Errores, alertas críticas y acciones destructivas */
-  --iot-danger-soft: #fdecec;
-  /* Fondos de error */
-  --iot-info: #168aad;
-  /* Información y estados informativos */
-  --iot-info-soft: #e7f6fa;
+  /* Estados Semánticos Unificados */
+  --iot-success: #45961d;
+  --iot-success-soft: #eaf7e3;
+  --iot-warning: #d98212;
+  --iot-warning-soft: #fff4e3;
+  --iot-danger: #f1524b;
+  --iot-danger-soft: #feeceb;
+  --iot-info: #2dadfe;
+  --iot-info-soft: #e6f5ff;
 
-  /* Señal "en vivo": color único de streaming, distinto de success (operación exitosa) */
-  --iot-live: #0fae78;
-  --iot-live-strong: #0b6e51;
-  --iot-live-soft: #e3f7ef;
+  /* Señal en línea eWeLink (#61B334) */
+  --iot-live: #61b334;
+  --iot-live-strong: #45961d;
+  --iot-live-soft: #eaf7e3;
 
-  /* Jerarquía de superficies: héroe/elevado + anillo de marca (vs. panel plano con filete) */
   --iot-surface-elevated: #ffffff;
   --iot-ring-brand: color-mix(in srgb, var(--iot-primary) 35%, transparent);
+  --iot-ink-faint: #9fa3ac;
 
-  /* Tinta decorativa (marcas NO-texto: ticks, glifos); el texto pequeño usa --iot-ink-secondary */
-  --iot-ink-faint: #9aa4b2;
-
-  /* Radios de borde consistentes */
-  --radius-card: 14px;
-  --radius-input: 10px;
-  --radius-button: 10px;
-  --radius-badge: 6px;
+  /* Radios y Sombras Consistentes */
+  --radius-card: 16px;
+  --radius-input: 12px;
+  --radius-button: 12px;
+  --radius-pill: 24px;
+  --radius-badge: 8px;
 
   color-scheme: light;
 }
 
 /* ----------------------------------------------------------------------------
-   MODO OSCURO (Cuando html tiene la clase .dark)
+   MODO OSCURO (Alineado con eWeLink Dark #0D0D0D / #1A1A1A / #26282B)
    ---------------------------------------------------------------------------- */
 html.dark {
-  --iot-background: #0b111e;
-  --iot-surface: #121a2a;
-  --iot-surface-secondary: #192438;
-  --iot-surface-hover: #212f48;
-  --iot-border: #24334c;
+  --iot-background: #0d0d0d;
+  --iot-surface: #1a1a1a;
+  --iot-surface-secondary: #26282b;
+  --iot-surface-hover: #303338;
+  --iot-border: #2c2c2c;
 
   --iot-surface-0: var(--iot-background);
   --iot-surface-1: var(--iot-surface);
@@ -116,41 +94,42 @@ html.dark {
   --iot-surface-3: var(--iot-surface-hover);
   --iot-surface-border: var(--iot-border);
 
-  --iot-navy: #080d17;
-  --iot-navy-hover: #0f1726;
-  --iot-navy-soft: #1b273e;
+  --iot-navy: #0a0b0d;
+  --iot-navy-hover: #141619;
+  --iot-navy-soft: #22262c;
 
-  --iot-primary: #446df6;
-  --iot-primary-hover: #3157d5;
-  --iot-primary-soft: #18274a;
+  --iot-primary: #498fff;
+  --iot-primary-hover: #2dadfe;
+  --iot-primary-accent: #2dadfe;
+  --iot-primary-soft: #172a46;
   --iot-accent-500: var(--iot-primary);
-  --iot-accent-300: #7394fa;
+  --iot-accent-300: #6ba6ff;
 
-  --iot-text-primary: #e9eef7;
-  --iot-text-secondary: #9aa7ba;
-  --iot-text-tertiary: #67768c;
-  --iot-text-disabled: #424f64;
+  --iot-text-primary: #ffffff;
+  --iot-text-secondary: #a5a8b1;
+  --iot-text-tertiary: #86888e;
+  --iot-text-disabled: #52565e;
 
   --iot-ink-primary: var(--iot-text-primary);
   --iot-ink-secondary: var(--iot-text-secondary);
   --iot-ink-tertiary: var(--iot-text-tertiary);
   --iot-ink-disabled: var(--iot-text-disabled);
 
-  --iot-success: #27b07d;
-  --iot-success-soft: #0e291f;
-  --iot-warning: #dca339;
-  --iot-warning-soft: #2e220d;
-  --iot-danger: #e25d5d;
-  --iot-danger-soft: #321616;
-  --iot-info: #22b2df;
-  --iot-info-soft: #102633;
+  --iot-success: #61b334;
+  --iot-success-soft: #162b12;
+  --iot-warning: #ef961d;
+  --iot-warning-soft: #2e200d;
+  --iot-danger: #f1524b;
+  --iot-danger-soft: #331616;
+  --iot-info: #2dadfe;
+  --iot-info-soft: #102638;
 
-  --iot-live: #27c892;
-  --iot-live-strong: #27c892;
-  --iot-live-soft: #0e2a20;
-  --iot-surface-elevated: #1d2a47;
+  --iot-live: #61b334;
+  --iot-live-strong: #61b334;
+  --iot-live-soft: #162b12;
+  --iot-surface-elevated: #222428;
   --iot-ring-brand: color-mix(in srgb, var(--iot-primary) 45%, transparent);
-  --iot-ink-faint: #67768c;
+  --iot-ink-faint: #6c7078;
 
   color-scheme: dark;
 }
@@ -200,10 +179,10 @@ html.dark {
   --color-surface-elevated: var(--iot-surface-elevated);
 
   /* Radii */
-  --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 14px;
-  --radius-xl: 18px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 20px;
 }
 
 /* Reset base */
@@ -231,7 +210,6 @@ body {
   transition: background-color 0.2s ease, color 0.2s ease;
 }
 
-/* Scrollbar sutil Fligo-style */
 *::-webkit-scrollbar {
   width: 7px;
   height: 7px;
@@ -250,20 +228,28 @@ body {
   background: var(--iot-ink-tertiary);
 }
 
-/* Focus visible accesible con acento Primary */
 :focus-visible {
   outline: 2px solid var(--iot-primary);
   outline-offset: 2px;
 }
 
-/* Identificadores monoespaciados técnicos (IMEI, ChipId, Tópicos) */
 .iot-mono {
   font-family: var(--font-mono);
   font-variant-ligatures: none;
   letter-spacing: -0.01em;
 }
 
-/* Contenedor responsivo de mapa */
+.iot-brand-gradient {
+  background: linear-gradient(135deg, #2dadfe 0%, #498fff 100%);
+}
+
+.iot-card-elevated {
+  background: var(--iot-surface-1);
+  border: 1px solid var(--iot-surface-border);
+  border-radius: var(--radius-card);
+  box-shadow: 0 4px 14px rgba(17, 24, 39, 0.045);
+}
+
 .map-view-wrapper {
   position: relative;
   width: 100%;
@@ -272,16 +258,11 @@ body {
   background: var(--iot-surface-1);
 }
 
-/* Numéricos tabulares y alineados para lecturas (KPIs, telemetría, specs) */
 .iot-tabnum {
   font-variant-numeric: tabular-nums lining-nums;
   font-feature-settings: "tnum" 1, "lnum" 1;
 }
 
-/* ============================================================================
-   SEÑAL VIVA — el gesto propio del sistema. SOLO en datos genuinamente en vivo.
-   Un único momento orquestado; se congela con prefers-reduced-motion.
-   ============================================================================ */
 @keyframes iot-live-pulse {
   0% {
     transform: scale(1);

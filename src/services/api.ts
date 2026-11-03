@@ -67,13 +67,41 @@ export const api = {
 
   async getDevices(_tenantId: string): Promise<Device[]> {
     try {
-      const res = await this.request(`${API_BASE}/devices`, {
-        headers: this.getHeaders()
-      });
-      if (!res.ok) return [];
-      return await res.json();
+      const { data } = await apiClient.get<Device[]>('/devices');
+      return data ?? [];
     } catch {
       return [];
+    }
+  },
+
+  async getDeviceById(deviceId: string): Promise<Device | null> {
+    try {
+      const { data } = await apiClient.get<Device>(`/devices/${deviceId}`);
+      return data ?? null;
+    } catch {
+      return null;
+    }
+  },
+
+  async updateDevice(
+    deviceId: string,
+    payload: { name?: string; model?: string; manufacturer?: string; room?: string }
+  ): Promise<Device> {
+    try {
+      const { data } = await apiClient.patch<Device>(`/devices/${deviceId}`, payload);
+      return data;
+    } catch (err: any) {
+      const serverMsg = err.response?.data?.error || err.response?.data?.detail || err.message;
+      throw new Error(serverMsg || 'No se pudo actualizar la configuración del dispositivo');
+    }
+  },
+
+  async deleteDevice(deviceId: string): Promise<void> {
+    try {
+      await apiClient.delete(`/devices/${deviceId}`);
+    } catch (err: any) {
+      const serverMsg = err.response?.data?.error || err.response?.data?.detail || err.message;
+      throw new Error(serverMsg || 'No se pudo desvincular el dispositivo');
     }
   },
 
@@ -500,7 +528,9 @@ export const api = {
   },
 
   logout() {
+    apiClient.post('/auth/logout').catch(() => {});
     localStorage.removeItem('iot_auth_token');
+    localStorage.removeItem('iot_refresh_token');
     localStorage.removeItem('iot_auth_user');
     localStorage.removeItem('iot_tenant_id');
   }

@@ -1,6 +1,14 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import L from 'leaflet';
 import { Device } from '../types';
+import { useRealtimeStore } from '../shared/store/realtimeStore';
+import {
+  formatDeviceCategoryLabel,
+  formatOperationalStatusLabel,
+  formatRelativeUpdate
+} from '../shared/presentation/labels';
+import { Clock, Maximize2, Navigation, X } from 'lucide-react';
+import { cn } from '../shared/ui';
 
 export interface GeofenceItem {
   id: string;
@@ -60,18 +68,54 @@ export const MapComponent: React.FC<MapComponentProps> = ({
 }) => {
   const mapContainerRef = useRef<HTMLDivElement>(null);
   const mapInstanceRef = useRef<L.Map | null>(null);
-  const markersRef = useRef<Record<string, L.Marker>>({});
+  const markersLayerRef = useRef<L.LayerGroup | null>(null);
   const polylineRef = useRef<L.Polyline | null>(null);
   const geofenceLayersRef = useRef<L.Layer[]>([]);
   const stopMarkersRef = useRef<L.CircleMarker[]>([]);
   const gapPolylinesRef = useRef<L.Polyline[]>([]);
   const playbackMarkerRef = useRef<L.Marker | null>(null);
 
+  const livePositions = useRealtimeStore((s) => s.positions);
+  const [zoomLevel, setZoomLevel] = useState<number>(13);
+  const [dismissedId, setDismissedId] = useState<string | null>(null);
+
+  const resolvedDevices = useMemo(() => {
+    return devices
+      .map((device) => {
+        const live = livePositions[device.id];
+        const persisted = device.latestPosition;
+        const latitude = live?.latitude ?? persisted?.latitude;
+        const longitude = live?.longitude ?? persisted?.longitude;
+        if (typeof latitude !== 'number' || typeof longitude !== 'number') return null;
+
+        const speedKph = Math.round(
+          live?.speedKph ?? live?.speed ?? persisted?.speedKph ?? persisted?.speed ?? 0
+        );
+        const heading = Math.round(live?.heading ?? persisted?.heading ?? 0);
+        const recordedAt =
+          live?.recordedAt ?? live?.receivedAt ?? persisted?.recordedAt ?? device.lastCommunication ?? null;
+        const isOnline =
+          device.operationalStatus === 'Online' || device.operationalStatus === 'Moving';
+        const ageMs = recordedAt ? Date.now() - new Date(recordedAt).getTime() : 0;
+        const liveFix = isOnline && (Number.isNaN(ageMs) || ageMs <= 5 * 60 * 1000);
+
+        return {
+          device,
+          latitude,
+          longitude,
+          speedKph,
+          heading,
+          recordedAt,
+          liveFix
+        };
+      })
+      .filter((entry): entry is NonNullable<typeof entry> => entry !== null);
+  }, [devices, livePositions]);
+
   // Initialize Map
   useEffect(() => {
     if (!mapContainerRef.current || mapInstanceRef.current) return;
 
-    // Center in Dominican Republic / Caribbean where sample devices are
     const map = L.map(mapContainerRef.current, {
       center: [18.4861, -69.9312],
       zoom: 13,
@@ -80,94 +124,149 @@ export const MapComponent: React.FC<MapComponentProps> = ({
 
     L.control.zoom({ position: 'topright' }).addTo(map);
 
-    // OpenStreetMap standard tiles (100% libres y sin API key requerida)
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+      attribution: '&copy; OpenStreetMap',
       maxZoom: 19
     }).addTo(map);
+
+    const group = L.layerGroup().addTo(map);
+    markersLayerRef.current = group;
+
+    map.on('zoomend', () => {
+      setZoomLevel(map.getZoom());
+    });
 
     mapInstanceRef.current = map;
 
     return () => {
       map.remove();
       mapInstanceRef.current = null;
+      markersLayerRef.current = null;
     };
   }, []);
 
-  // Update Markers
+  // Spatial clustering + individual markers
   useEffect(() => {
     const map = mapInstanceRef.current;
-    if (!map) return;
+    const group = markersLayerRef.current;
+    if (!map || !group) return;
 
-    const currentMarkers = markersRef.current;
-    const currentDeviceIds = new Set<string>();
+    group.clearLayers();
 
-    devices.forEach((device) => {
-      const pos = device.latestPosition;
-      if (!pos || typeof pos.latitude !== 'number' || typeof pos.longitude !== 'number') return;
+    // Cluster nearby points when zoom <= 14
+    const shouldCluster = zoomLevel <= 14 && resolvedDevices.length > 1;
+    const cellDeg = shouldCluster ? 360 / Math.pow(2, zoomLevel + 2.4) : 0;
 
-      currentDeviceIds.add(device.id);
-      const isSelected = device.id === selectedDeviceId;
-      const heading = pos.heading || 0;
-      const speed = Math.round(pos.speedKph || 0);
+    type Bucket = {
+      items: typeof resolvedDevices;
+      sumLat: number;
+      sumLng: number;
+    };
+    const buckets = new Map<string, Bucket>();
+
+    resolvedDevices.forEach((entry) => {
+      const key = shouldCluster
+        ? `${Math.floor(entry.latitude / cellDeg)}:${Math.floor(entry.longitude / cellDeg)}`
+        : entry.device.id;
+      const existing = buckets.get(key);
+      if (existing) {
+        existing.items.push(entry);
+        existing.sumLat += entry.latitude;
+        existing.sumLng += entry.longitude;
+      } else {
+        buckets.set(key, {
+          items: [entry],
+          sumLat: entry.latitude,
+          sumLng: entry.longitude
+        });
+      }
+    });
+
+    buckets.forEach((bucket) => {
+      if (bucket.items.length > 1) {
+        const centerLat = bucket.sumLat / bucket.items.length;
+        const centerLng = bucket.sumLng / bucket.items.length;
+        const clusterIcon = L.divIcon({
+          className: 'custom-leaflet-cluster',
+          html: `<div class="iot-cluster-pin"><span>${bucket.items.length}</span></div>`,
+          iconSize: [40, 40],
+          iconAnchor: [20, 20]
+        });
+
+        L.marker([centerLat, centerLng], { icon: clusterIcon })
+          .addTo(group)
+          .on('click', () => {
+            map.flyTo([centerLat, centerLng], Math.min(18, zoomLevel + 2), { duration: 0.6 });
+          });
+        return;
+      }
+
+      const item = bucket.items[0];
+      const isSelected = item.device.id === selectedDeviceId;
+      const isOnline =
+        item.device.operationalStatus === 'Online' ||
+        item.device.operationalStatus === 'Moving';
+      const fill = isSelected ? '#498fff' : isOnline ? '#61b334' : '#64748b';
 
       const markerHtml = `
         <div class="custom-marker-wrapper ${isSelected ? 'selected' : ''}">
-          <div class="marker-pulse"></div>
-          <div class="marker-arrow" style="transform: rotate(${heading}deg);">
+          ${item.liveFix ? '<div class="marker-pulse"></div>' : ''}
+          <div class="marker-arrow" style="transform: rotate(${item.heading}deg);">
             <svg width="28" height="28" viewBox="0 0 24 24" fill="none">
-              <polygon points="12 2 19 21 12 17 5 21" fill="${isSelected ? '#3157d5' : '#475569'}" stroke="#ffffff" stroke-width="2"/>
+              <polygon points="12 2 19 21 12 17 5 21" fill="${fill}" stroke="#ffffff" stroke-width="2"/>
             </svg>
           </div>
-          <div class="marker-badge">${speed} km/h</div>
+          <div class="marker-badge">${item.speedKph > 0 ? `${item.speedKph} km/h` : item.device.name}</div>
         </div>
       `;
 
       const customIcon = L.divIcon({
         className: 'custom-leaflet-marker',
         html: markerHtml,
-        iconSize: [40, 40],
-        iconAnchor: [20, 20]
+        iconSize: [44, 44],
+        iconAnchor: [22, 22]
       });
 
-      if (currentMarkers[device.id]) {
-        currentMarkers[device.id].setLatLng([pos.latitude, pos.longitude]);
-        currentMarkers[device.id].setIcon(customIcon);
-      } else {
-        const marker = L.marker([pos.latitude, pos.longitude], { icon: customIcon })
-          .addTo(map)
-          .on('click', () => onSelectDevice(device.id));
-
-        marker.bindTooltip(`<strong>${device.name}</strong><br/>${speed} km/h • ${device.chipId}`, {
-          direction: 'top',
-          className: 'marker-dark-tooltip'
+      const marker = L.marker([item.latitude, item.longitude], { icon: customIcon })
+        .addTo(group)
+        .on('click', () => {
+          setDismissedId(null);
+          onSelectDevice(item.device.id);
         });
 
-        currentMarkers[device.id] = marker;
-      }
+      const statusText = formatOperationalStatusLabel(item.device.operationalStatus);
+      marker.bindTooltip(`<strong>${item.device.name}</strong><br/>${statusText}`, {
+        direction: 'top',
+        className: 'marker-dark-tooltip'
+      });
     });
+  }, [resolvedDevices, selectedDeviceId, onSelectDevice, zoomLevel]);
 
-    // Remove old markers
-    Object.keys(currentMarkers).forEach((id) => {
-      if (!currentDeviceIds.has(id)) {
-        currentMarkers[id].remove();
-        delete currentMarkers[id];
-      }
-    });
-  }, [devices, selectedDeviceId, onSelectDevice]);
+  const selectedEntry = useMemo(
+    () => resolvedDevices.find((d) => d.device.id === selectedDeviceId) ?? null,
+    [resolvedDevices, selectedDeviceId]
+  );
 
   // Center on selected device
   useEffect(() => {
     const map = mapInstanceRef.current;
-    if (!map || !selectedDeviceId) return;
+    if (!map || !selectedEntry) return;
+    setDismissedId(null);
+    map.flyTo([selectedEntry.latitude, selectedEntry.longitude], Math.max(map.getZoom(), 15), {
+      duration: 0.8
+    });
+  }, [selectedEntry?.device.id]);
 
-    const selected = devices.find((d) => d.id === selectedDeviceId);
-    if (selected?.latestPosition) {
-      map.flyTo([selected.latestPosition.latitude, selected.latestPosition.longitude], 15, {
-        duration: 1.2
-      });
+  const handleFitAll = () => {
+    const map = mapInstanceRef.current;
+    if (!map || resolvedDevices.length === 0) return;
+    const coords = resolvedDevices.map((d) => [d.latitude, d.longitude] as [number, number]);
+    if (coords.length === 1) {
+      map.flyTo(coords[0], 15, { duration: 0.7 });
+      return;
     }
-  }, [selectedDeviceId, devices]);
+    map.fitBounds(L.latLngBounds(coords), { padding: [56, 56], maxZoom: 15 });
+  };
 
   // Render Trail Polyline
   useEffect(() => {
@@ -181,24 +280,23 @@ export const MapComponent: React.FC<MapComponentProps> = ({
 
     if (trailPoints.length > 1) {
       polylineRef.current = L.polyline(trailPoints, {
-        color: '#3157d5',
+        color: '#498fff',
         weight: 4,
-        opacity: 0.85,
+        opacity: 0.9,
         lineCap: 'round',
         lineJoin: 'round'
       }).addTo(map);
 
-      // Fit bounds to trail if available
       try {
         const bounds = L.latLngBounds(trailPoints);
         map.fitBounds(bounds, { padding: [50, 50], maxZoom: 16 });
       } catch {
-        // bounds error safeguard
+        // ignore bounds error
       }
     }
   }, [trailPoints]);
 
-  // Render Signal Gaps (dashed orange/red polyline)
+  // Render Signal Gaps
   useEffect(() => {
     const map = mapInstanceRef.current;
     if (!map) return;
@@ -208,14 +306,14 @@ export const MapComponent: React.FC<MapComponentProps> = ({
 
     signalGaps.forEach((gap) => {
       const gapLine = L.polyline([gap.from, gap.to], {
-        color: '#f59e0b',
+        color: '#ef961d',
         weight: 3,
         opacity: 0.9,
         dashArray: '6, 8',
         lineCap: 'round'
       }).addTo(map);
 
-      gapLine.bindTooltip(`<strong>Sin señal GPS:</strong> ${gap.durationMinutes} min`, {
+      gapLine.bindTooltip(`<strong>Sin señal:</strong> ${gap.durationMinutes} min`, {
         direction: 'center',
         className: 'marker-dark-tooltip'
       });
@@ -235,8 +333,8 @@ export const MapComponent: React.FC<MapComponentProps> = ({
     stops.forEach((stop) => {
       const stopMarker = L.circleMarker([stop.latitude, stop.longitude], {
         radius: 8,
-        color: '#ef4444',
-        fillColor: '#ef4444',
+        color: '#f1524b',
+        fillColor: '#f1524b',
         fillOpacity: 0.9,
         weight: 2
       }).addTo(map);
@@ -262,7 +360,7 @@ export const MapComponent: React.FC<MapComponentProps> = ({
 
     geofences.forEach((geo) => {
       if (!geo.active) return;
-      const color = geo.color || '#3157d5';
+      const color = geo.color || '#498fff';
 
       let layer: L.Layer | null = null;
       if (geo.type === 'circle' && geo.center && geo.radius) {
@@ -284,7 +382,7 @@ export const MapComponent: React.FC<MapComponentProps> = ({
       }
 
       if (layer) {
-        layer.bindTooltip(`<strong>Geocerca:</strong> ${geo.name}`, {
+        layer.bindTooltip(`<strong>Zona:</strong> ${geo.name}`, {
           direction: 'center',
           className: 'marker-dark-tooltip'
         });
@@ -311,13 +409,13 @@ export const MapComponent: React.FC<MapComponentProps> = ({
 
     const playbackHtml = `
       <div class="custom-marker-wrapper selected">
-        <div class="marker-pulse" style="background: rgba(49, 87, 213, 0.4);"></div>
+        <div class="marker-pulse"></div>
         <div class="marker-arrow" style="transform: rotate(${heading}deg);">
           <svg width="32" height="32" viewBox="0 0 24 24" fill="none">
-            <polygon points="12 2 19 21 12 17 5 21" fill="#3157d5" stroke="#ffffff" stroke-width="2"/>
+            <polygon points="12 2 19 21 12 17 5 21" fill="#498fff" stroke="#ffffff" stroke-width="2"/>
           </svg>
         </div>
-        <div class="marker-badge" style="border-color: #3157d5; background: #17233d;">${speed} km/h</div>
+        <div class="marker-badge">${speed} km/h</div>
       </div>
     `;
 
@@ -339,30 +437,142 @@ export const MapComponent: React.FC<MapComponentProps> = ({
     }
   }, [playbackPosition]);
 
-  return (
-    <div className="map-view-wrapper h-full w-full">
-      <div id="map" ref={mapContainerRef} className="h-full w-full" />
+  const showCard = selectedEntry !== null && dismissedId !== selectedEntry.device.id;
 
-      {/* Map Marker Styles */}
+  return (
+    <div className="map-view-wrapper relative h-full w-full">
+      <div id="map" ref={mapContainerRef} className="h-full w-full z-0" />
+
+      {resolvedDevices.length > 0 && (
+        <div className="absolute top-3 left-3 z-[400] flex items-center gap-2">
+          <button
+            type="button"
+            onClick={handleFitAll}
+            className="flex items-center gap-1.5 rounded-xl border border-[var(--iot-surface-border)] bg-[var(--iot-surface-1)]/95 px-3 py-1.5 text-xs font-medium text-[var(--iot-ink-primary)] shadow-sm backdrop-blur-md cursor-pointer"
+          >
+            <Maximize2 className="h-3.5 w-3.5 text-[var(--iot-primary)]" />
+            <span>Encuadrar todos ({resolvedDevices.length})</span>
+          </button>
+        </div>
+      )}
+
+      {showCard && selectedEntry && (
+        <div className="absolute bottom-4 left-4 z-[400] w-80 max-w-[calc(100%-2rem)] rounded-2xl border border-[var(--iot-surface-border)] bg-[var(--iot-surface-1)]/95 p-4 shadow-xl backdrop-blur-md text-xs">
+          <div className="flex items-start justify-between gap-2">
+            <div className="min-w-0">
+              <div className="flex items-center gap-1.5">
+                <span
+                  className={cn(
+                    'h-2.5 w-2.5 rounded-full shrink-0',
+                    selectedEntry.device.operationalStatus === 'Online' ||
+                      selectedEntry.device.operationalStatus === 'Moving'
+                      ? 'bg-[var(--iot-success)]'
+                      : 'bg-[var(--iot-ink-tertiary)]'
+                  )}
+                />
+                <h4 className="truncate text-sm font-semibold text-[var(--iot-ink-primary)]">
+                  {selectedEntry.device.name}
+                </h4>
+              </div>
+              <p className="mt-0.5 text-[11px] text-[var(--iot-ink-secondary)]">
+                {formatDeviceCategoryLabel(
+                  selectedEntry.device.capabilities,
+                  selectedEntry.device.model
+                )}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setDismissedId(selectedEntry.device.id)}
+              aria-label="Cerrar tarjeta"
+              className="rounded-lg p-1 text-[var(--iot-ink-tertiary)] hover:bg-[var(--iot-surface-2)] hover:text-[var(--iot-ink-primary)]"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </div>
+
+          <div className="mt-3 flex flex-wrap items-center gap-1.5">
+            <span
+              className={cn(
+                'inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold',
+                selectedEntry.liveFix
+                  ? 'bg-[var(--iot-success-soft)] text-[var(--iot-success)]'
+                  : 'bg-[var(--iot-surface-2)] text-[var(--iot-ink-secondary)]'
+              )}
+            >
+              {selectedEntry.liveFix ? 'Posición en tiempo real' : 'Última ubicación conocida'}
+            </span>
+            <span className="inline-flex items-center rounded-full bg-[var(--iot-primary-soft)] px-2 py-0.5 text-[10px] font-semibold text-[var(--iot-primary)]">
+              {selectedEntry.device.operationalStatus === 'Moving'
+                ? 'En movimiento'
+                : formatOperationalStatusLabel(selectedEntry.device.operationalStatus)}
+            </span>
+          </div>
+
+          <div className="mt-3 grid grid-cols-2 gap-2 rounded-xl bg-[var(--iot-surface-2)] p-2.5">
+            <div>
+              <span className="block text-[10px] text-[var(--iot-ink-tertiary)]">Velocidad</span>
+              <span className="iot-tabnum font-semibold text-[var(--iot-ink-primary)]">
+                {selectedEntry.speedKph} km/h
+              </span>
+            </div>
+            <div>
+              <span className="block text-[10px] text-[var(--iot-ink-tertiary)]">Rumbo</span>
+              <span className="iot-tabnum inline-flex items-center gap-1 font-semibold text-[var(--iot-ink-primary)]">
+                <Navigation
+                  className="h-3 w-3 text-[var(--iot-primary)]"
+                  style={{ transform: `rotate(${selectedEntry.heading}deg)` }}
+                />
+                {selectedEntry.heading}°
+              </span>
+            </div>
+          </div>
+
+          <div className="mt-2.5 flex items-center justify-between text-[11px] text-[var(--iot-ink-secondary)]">
+            <span className="inline-flex items-center gap-1">
+              <Clock className="h-3 w-3 text-[var(--iot-ink-tertiary)]" />
+              {formatRelativeUpdate(selectedEntry.recordedAt)}
+            </span>
+            <span className="iot-tabnum text-[10px] text-[var(--iot-ink-tertiary)]">
+              {selectedEntry.latitude.toFixed(5)}, {selectedEntry.longitude.toFixed(5)}
+            </span>
+          </div>
+        </div>
+      )}
+
       <style>{`
         .custom-marker-wrapper {
           position: relative;
-          width: 40px;
-          height: 40px;
+          width: 44px;
+          height: 44px;
           display: flex;
           align-items: center;
           justify-content: center;
         }
+        .iot-cluster-pin {
+          width: 40px;
+          height: 40px;
+          border-radius: 9999px;
+          background: linear-gradient(135deg, #498fff 0%, #2dadfe 100%);
+          border: 2.5px solid #ffffff;
+          box-shadow: 0 6px 16px rgba(73, 143, 255, 0.35);
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          color: #ffffff;
+          font-size: 12px;
+          font-weight: 700;
+        }
         .marker-arrow {
           transition: transform 0.3s ease;
-          filter: drop-shadow(0 0 6px rgba(49, 87, 213, 0.7));
+          filter: drop-shadow(0 2px 6px rgba(15, 23, 42, 0.35));
         }
         .marker-pulse {
           position: absolute;
           width: 24px;
           height: 24px;
           border-radius: 50%;
-          background: rgba(49, 87, 213, 0.35);
+          background: rgba(73, 143, 255, 0.35);
           animation: marker-glow 2s infinite ease-out;
         }
         @keyframes marker-glow {
@@ -372,21 +582,25 @@ export const MapComponent: React.FC<MapComponentProps> = ({
         .marker-badge {
           position: absolute;
           bottom: -10px;
-          background: rgba(23, 35, 61, 0.95);
-          border: 1px solid rgba(49, 87, 213, 0.5);
-          color: #F8FAFC;
+          background: var(--iot-surface-1);
+          border: 1px solid var(--iot-surface-border);
+          color: var(--iot-ink-primary);
           font-size: 10px;
           font-weight: 700;
-          padding: 1px 5px;
-          border-radius: 4px;
+          padding: 1px 6px;
+          border-radius: 6px;
           white-space: nowrap;
+          max-width: 110px;
+          overflow: hidden;
+          text-overflow: ellipsis;
+          box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
         }
         .marker-dark-tooltip {
-          background: rgba(23, 35, 61, 0.95) !important;
-          border: 1px solid rgba(49, 87, 213, 0.4) !important;
-          color: #F8FAFC !important;
-          border-radius: 8px !important;
-          box-shadow: 0 4px 14px rgba(0,0,0,0.5) !important;
+          background: var(--iot-surface-1) !important;
+          border: 1px solid var(--iot-surface-border) !important;
+          color: var(--iot-ink-primary) !important;
+          border-radius: 10px !important;
+          box-shadow: 0 6px 18px rgba(0,0,0,0.16) !important;
           font-size: 11px !important;
           padding: 6px 10px !important;
         }

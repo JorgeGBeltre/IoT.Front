@@ -1,5 +1,3 @@
-import { Device } from '../../types';
-
 export interface SwitchChannel {
   channelIndex: number; // 1-indexed (1, 2, 3, 4)
   key: string;          // e.g. "switch_1"

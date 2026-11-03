@@ -3,6 +3,7 @@ import { Tenant, UserProfile } from '../../types';
 
 interface AuthState {
   token: string | null;
+  refreshToken: string | null;
   user: UserProfile | null;
   /**
    * Tenant actualmente visible para el usuario. Se deriva del claim JWT al login;
@@ -16,7 +17,8 @@ interface AuthState {
   tenants: Tenant[];
   isAuthenticated: boolean;
 
-  setAuth: (token: string, user: UserProfile, tenantId?: string) => void;
+  setAuth: (token: string, user: UserProfile, tenantId?: string, refreshToken?: string | null) => void;
+  setTokens: (token: string, refreshToken?: string | null) => void;
   setUser: (user: UserProfile) => void;
   setTenantId: (tenantId: string) => void;
   setTenants: (tenants: Tenant[]) => void;
@@ -54,7 +56,14 @@ const readValidStoredToken = (): string | null => {
   if (!token) return null;
   const exp = getJwtExp(token);
   if (exp !== null && exp * 1000 <= Date.now() + 30_000) {
+    // Si existe refresh token vigente, mantenemos la sesión recuperable para el interceptor HTTP
+    const refresh = localStorage.getItem('iot_refresh_token');
+    const refreshExp = refresh ? getJwtExp(refresh) : null;
+    if (refresh && (refreshExp === null || refreshExp * 1000 > Date.now() + 30_000)) {
+      return token;
+    }
     localStorage.removeItem('iot_auth_token');
+    localStorage.removeItem('iot_refresh_token');
     localStorage.removeItem('iot_auth_user');
     return null;
   }
@@ -62,27 +71,45 @@ const readValidStoredToken = (): string | null => {
 };
 
 const initialToken = readValidStoredToken();
+const initialRefreshToken = initialToken ? localStorage.getItem('iot_refresh_token') : null;
 
 export const useAuthStore = create<AuthState>((set, get) => ({
   token: initialToken,
+  refreshToken: initialRefreshToken,
   user: initialToken ? safeParse<UserProfile>(localStorage.getItem('iot_auth_user')) : null,
   currentTenantId: localStorage.getItem('iot_tenant_id') ?? '',
   tenants: [],
   isAuthenticated: Boolean(initialToken),
 
-  setAuth: (token, user, tenantId) => {
+  setAuth: (token, user, tenantId, refreshToken) => {
     localStorage.setItem('iot_auth_token', token);
     localStorage.setItem('iot_auth_user', JSON.stringify(user));
+    if (refreshToken) {
+      localStorage.setItem('iot_refresh_token', refreshToken);
+    }
     const effectiveTenant = tenantId ?? get().currentTenantId;
     if (effectiveTenant) {
       localStorage.setItem('iot_tenant_id', effectiveTenant);
     }
     set({
       token,
+      refreshToken: refreshToken ?? get().refreshToken,
       user,
       currentTenantId: effectiveTenant,
       isAuthenticated: true
     });
+  },
+
+  setTokens: (token, refreshToken) => {
+    localStorage.setItem('iot_auth_token', token);
+    if (refreshToken) {
+      localStorage.setItem('iot_refresh_token', refreshToken);
+    }
+    set((state) => ({
+      token,
+      refreshToken: refreshToken ?? state.refreshToken,
+      isAuthenticated: true
+    }));
   },
 
   setUser: (user) => {
@@ -108,10 +135,12 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
   logout: () => {
     localStorage.removeItem('iot_auth_token');
+    localStorage.removeItem('iot_refresh_token');
     localStorage.removeItem('iot_auth_user');
     localStorage.removeItem('iot_tenant_id');
     set({
       token: null,
+      refreshToken: null,
       user: null,
       currentTenantId: '',
       tenants: [],

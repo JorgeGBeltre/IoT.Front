@@ -9,6 +9,8 @@ interface DeviceState {
 
   setDevices: (devices: Device[]) => void;
   addDevice: (device: Device) => void;
+  patchDevice: (deviceId: string, patch: Partial<Device>) => void;
+  removeDevice: (deviceId: string) => void;
   selectDevice: (deviceId: string | null) => void;
   setLoading: (loading: boolean) => void;
   setError: (error: string | null) => void;
@@ -27,6 +29,15 @@ export const useDeviceStore = create<DeviceState>((set) => ({
     set((state) => ({
       devices: [device, ...state.devices.filter((d) => d.id !== device.id)],
       selectedDeviceId: device.id
+    })),
+  patchDevice: (deviceId, patch) =>
+    set((state) => ({
+      devices: state.devices.map((d) => (d.id === deviceId ? { ...d, ...patch } : d))
+    })),
+  removeDevice: (deviceId) =>
+    set((state) => ({
+      devices: state.devices.filter((d) => d.id !== deviceId),
+      selectedDeviceId: state.selectedDeviceId === deviceId ? null : state.selectedDeviceId
     })),
   selectDevice: (selectedDeviceId) => set({ selectedDeviceId }),
   setLoading: (isLoading) => set({ isLoading }),
