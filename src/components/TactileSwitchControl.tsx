@@ -31,9 +31,17 @@ export const TactileSwitchControl: React.FC<TactileSwitchControlProps> = ({
   isToggling = false
 }) => {
   const [activeActionModal, setActiveActionModal] = useState<string | null>(null);
+  const stageIsOff = layout.allOff;
 
   return (
-    <div className="tactile-switch-wrapper flex flex-col items-center justify-between w-full py-6 select-none">
+    <div
+      className={cn(
+        'tactile-switch-wrapper flex flex-col items-center justify-between w-full rounded-2xl px-6 py-8 select-none transition-all duration-400',
+        stageIsOff
+          ? 'tactile-stage-off border border-[#2c2f36]'
+          : 'tactile-stage-on border border-[var(--iot-border)]'
+      )}
+    >
       {/* Central Buttons Area (Automapper: 1 canal vs 2 o más) */}
       <div className="flex flex-wrap items-center justify-center gap-8 my-6">
         {layout.channels.map((channel) => {
@@ -42,26 +50,29 @@ export const TactileSwitchControl: React.FC<TactileSwitchControlProps> = ({
           return (
             <div key={channel.channelIndex} className="flex flex-col items-center gap-3">
               {layout.isMultiChannel && (
-                <span className="text-xs font-semibold text-[var(--iot-text-secondary)]">
+                <span
+                  className={cn(
+                    'text-xs font-semibold transition-colors duration-300',
+                    stageIsOff ? 'text-[#b5bac2]' : 'text-[var(--iot-text-secondary)]'
+                  )}
+                >
                   {channel.name}
                 </span>
               )}
 
-              {/* Botón táctil de encendido */}
+              {/* Botón táctil squircle redondeado */}
               <button
                 type="button"
                 disabled={isToggling}
                 onClick={() => onToggleChannel(channel.channelIndex, !isOn)}
                 className={cn(
                   'tactile-switch-btn relative flex items-center justify-center transition-all duration-300 focus:outline-none',
-                  isOn
-                    ? 'tactile-switch-btn-on scale-105'
-                    : 'tactile-switch-btn-off opacity-85 hover:opacity-100'
+                  isOn ? 'tactile-switch-btn-on scale-105' : 'tactile-switch-btn-off'
                 )}
                 style={{
-                  width: layout.isMultiChannel ? '100px' : '130px',
-                  height: layout.isMultiChannel ? '100px' : '130px',
-                  borderRadius: '32px'
+                  width: layout.isMultiChannel ? '96px' : '128px',
+                  height: layout.isMultiChannel ? '96px' : '128px',
+                  borderRadius: layout.isMultiChannel ? '26px' : '30px'
                 }}
               >
                 {/* Icono SVG de encendido */}
@@ -70,9 +81,11 @@ export const TactileSwitchControl: React.FC<TactileSwitchControlProps> = ({
                   viewBox="0 0 16 16"
                   className={cn(
                     'transition-all duration-300',
-                    layout.isMultiChannel ? 'w-10 h-10' : 'w-14 h-14',
-                    isOn ? 'fill-[var(--iot-primary)]' : 'fill-[var(--iot-ink-disabled)]'
+                    layout.isMultiChannel ? 'w-10 h-10' : 'w-12 h-12'
                   )}
+                  style={{
+                    fill: isOn ? '#010a14' : '#888888'
+                  }}
                 >
                   <path d="M7.5 1v7h1V1z" />
                   <path d="M3.05 3.05a7 7 0 1 0 9.9 0l-.7.7a6 6 0 1 1-8.5 0z" />
@@ -80,11 +93,15 @@ export const TactileSwitchControl: React.FC<TactileSwitchControlProps> = ({
               </button>
 
               {/* Etiqueta de estado */}
-              <div className="status-label text-sm font-bold text-center">
+              <div className="status-label text-base font-bold text-center">
                 <span
                   className={cn(
-                    'transition-colors',
-                    isOn ? 'text-[var(--iot-primary)]' : 'text-[var(--iot-ink-tertiary)]'
+                    'transition-colors duration-300',
+                    stageIsOff
+                      ? 'text-white'
+                      : isOn
+                      ? 'text-[#010a14] dark:text-white'
+                      : 'text-[var(--iot-ink-secondary)]'
                   )}
                 >
                   {isOn ? 'Encendido' : 'Apagado'}
@@ -96,14 +113,31 @@ export const TactileSwitchControl: React.FC<TactileSwitchControlProps> = ({
       </div>
 
       {/* Barra de botones de control */}
-      <div className="control-buttons-bar flex flex-wrap items-center justify-center gap-4 sm:gap-8 pt-6 border-t border-[var(--iot-border)] w-full max-w-lg mt-4">
+      <div
+        className={cn(
+          'control-buttons-bar flex flex-wrap items-center justify-center gap-4 sm:gap-8 pt-6 border-t w-full max-w-lg mt-4 transition-colors duration-300',
+          stageIsOff ? 'border-[#2f333b]' : 'border-[var(--iot-border)]'
+        )}
+      >
         {/* Schedule */}
         <button
           type="button"
-          onClick={() => setActiveActionModal('Schedule')}
-          className="flex flex-col items-center gap-1.5 text-xs text-[var(--iot-text-secondary)] hover:text-[var(--iot-primary)] transition-all hover:scale-105"
+          onClick={() => setActiveActionModal('Horario')}
+          className={cn(
+            'flex flex-col items-center gap-1.5 text-xs transition-all hover:scale-105',
+            stageIsOff
+              ? 'text-[#cccccc] hover:text-white'
+              : 'text-[#010a14] dark:text-[var(--iot-text-secondary)] hover:text-[var(--iot-primary)]'
+          )}
         >
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--iot-surface-secondary)] text-[var(--iot-text-secondary)] hover:text-[var(--iot-primary)]">
+          <div
+            className={cn(
+              'flex h-10 w-10 items-center justify-center rounded-xl transition-colors',
+              stageIsOff
+                ? 'bg-[#2a2d34] text-[#cccccc]'
+                : 'bg-[var(--iot-surface-secondary)] text-[var(--iot-text-secondary)] hover:text-[var(--iot-primary)]'
+            )}
+          >
             <Calendar className="h-5 w-5" />
           </div>
           <span className="font-medium">Horario</span>
@@ -112,10 +146,22 @@ export const TactileSwitchControl: React.FC<TactileSwitchControlProps> = ({
         {/* Timer */}
         <button
           type="button"
-          onClick={() => setActiveActionModal('Timer')}
-          className="flex flex-col items-center gap-1.5 text-xs text-[var(--iot-text-secondary)] hover:text-[var(--iot-primary)] transition-all hover:scale-105"
+          onClick={() => setActiveActionModal('Temporizador')}
+          className={cn(
+            'flex flex-col items-center gap-1.5 text-xs transition-all hover:scale-105',
+            stageIsOff
+              ? 'text-[#cccccc] hover:text-white'
+              : 'text-[#010a14] dark:text-[var(--iot-text-secondary)] hover:text-[var(--iot-primary)]'
+          )}
         >
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--iot-surface-secondary)] text-[var(--iot-text-secondary)] hover:text-[var(--iot-primary)]">
+          <div
+            className={cn(
+              'flex h-10 w-10 items-center justify-center rounded-xl transition-colors',
+              stageIsOff
+                ? 'bg-[#2a2d34] text-[#cccccc]'
+                : 'bg-[var(--iot-surface-secondary)] text-[var(--iot-text-secondary)] hover:text-[var(--iot-primary)]'
+            )}
+          >
             <Clock className="h-5 w-5" />
           </div>
           <span className="font-medium">Temporizador</span>
@@ -124,10 +170,22 @@ export const TactileSwitchControl: React.FC<TactileSwitchControlProps> = ({
         {/* Cyclic Timer */}
         <button
           type="button"
-          onClick={() => setActiveActionModal('Timer Ciclico')}
-          className="flex flex-col items-center gap-1.5 text-xs text-[var(--iot-text-secondary)] hover:text-[var(--iot-primary)] transition-all hover:scale-105"
+          onClick={() => setActiveActionModal('Temporizador cíclico')}
+          className={cn(
+            'flex flex-col items-center gap-1.5 text-xs transition-all hover:scale-105',
+            stageIsOff
+              ? 'text-[#cccccc] hover:text-white'
+              : 'text-[#010a14] dark:text-[var(--iot-text-secondary)] hover:text-[var(--iot-primary)]'
+          )}
         >
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--iot-surface-secondary)] text-[var(--iot-text-secondary)] hover:text-[var(--iot-primary)]">
+          <div
+            className={cn(
+              'flex h-10 w-10 items-center justify-center rounded-xl transition-colors',
+              stageIsOff
+                ? 'bg-[#2a2d34] text-[#cccccc]'
+                : 'bg-[var(--iot-surface-secondary)] text-[var(--iot-text-secondary)] hover:text-[var(--iot-primary)]'
+            )}
+          >
             <RotateCcw className="h-5 w-5" />
           </div>
           <span className="font-medium">Cíclico</span>
@@ -136,14 +194,29 @@ export const TactileSwitchControl: React.FC<TactileSwitchControlProps> = ({
         {/* Multi-channel Controls: All ON and All OFF */}
         {layout.isMultiChannel && (
           <>
-            <div className="h-8 w-px bg-[var(--iot-border)] hidden sm:block" />
+            <div
+              className={cn(
+                'h-8 w-px hidden sm:block',
+                stageIsOff ? 'bg-[#2f333b]' : 'bg-[var(--iot-border)]'
+              )}
+            />
             <button
               type="button"
               disabled={isToggling}
               onClick={() => onTurnAll(true)}
-              className="flex flex-col items-center gap-1.5 text-xs text-[var(--iot-success)] hover:opacity-80 transition-all hover:scale-105"
+              className={cn(
+                'flex flex-col items-center gap-1.5 text-xs transition-all hover:scale-105',
+                stageIsOff ? 'text-[#cce0ff] hover:text-white' : 'text-[var(--iot-primary)] hover:opacity-85'
+              )}
             >
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[color:var(--iot-success)]/10 text-[var(--iot-success)]">
+              <div
+                className={cn(
+                  'flex h-10 w-10 items-center justify-center rounded-xl transition-colors',
+                  stageIsOff
+                    ? 'bg-[#2a2d34] text-[#cce0ff]'
+                    : 'bg-[#cce0ff]/60 text-[#010a14]'
+                )}
+              >
                 <Lightbulb className="h-5 w-5" />
               </div>
               <span className="font-semibold">All ON</span>
@@ -153,9 +226,21 @@ export const TactileSwitchControl: React.FC<TactileSwitchControlProps> = ({
               type="button"
               disabled={isToggling}
               onClick={() => onTurnAll(false)}
-              className="flex flex-col items-center gap-1.5 text-xs text-[var(--iot-ink-tertiary)] hover:text-[var(--iot-ink-secondary)] transition-all hover:scale-105"
+              className={cn(
+                'flex flex-col items-center gap-1.5 text-xs transition-all hover:scale-105',
+                stageIsOff
+                  ? 'text-[#cccccc] hover:text-white'
+                  : 'text-[var(--iot-ink-secondary)] hover:text-[var(--iot-text-primary)]'
+              )}
             >
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--iot-surface-secondary)] text-[var(--iot-ink-tertiary)]">
+              <div
+                className={cn(
+                  'flex h-10 w-10 items-center justify-center rounded-xl transition-colors',
+                  stageIsOff
+                    ? 'bg-[#2a2d34] text-[#cccccc]'
+                    : 'bg-[var(--iot-surface-secondary)] text-[var(--iot-ink-secondary)]'
+                )}
+              >
                 <Power className="h-5 w-5" />
               </div>
               <span className="font-semibold">All OFF</span>
@@ -166,35 +251,46 @@ export const TactileSwitchControl: React.FC<TactileSwitchControlProps> = ({
 
       {/* Info notice if action clicked */}
       {activeActionModal && (
-        <div className="mt-4 flex items-center gap-2 rounded-lg bg-[var(--iot-surface-secondary)] px-3 py-1.5 text-xs text-[var(--iot-text-secondary)]">
+        <div
+          className={cn(
+            'mt-4 flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs',
+            stageIsOff
+              ? 'bg-[#2a2d34] text-[#d6dae0]'
+              : 'bg-[var(--iot-surface-secondary)] text-[var(--iot-text-secondary)]'
+          )}
+        >
           <CheckCircle2 className="h-4 w-4 text-[var(--iot-primary)]" />
           <span>Configuración de {activeActionModal} sincronizada con el firmware.</span>
           <button
             onClick={() => setActiveActionModal(null)}
-            className="ml-2 font-bold text-[var(--iot-text-primary)] hover:underline"
+            className="ml-2 font-bold hover:underline"
           >
             ×
           </button>
         </div>
       )}
 
-      {/* Estilos del botón táctil de conmutación */}
+      {/* Estilos del escenario y botón táctil de conmutación (fiel a References/index.html) */}
       <style>{`
-        .tactile-switch-btn-on {
-          background: var(--iot-primary-soft);
-          border: 2px solid var(--iot-primary);
+        .tactile-stage-off {
+          background-color: #1a1a1a;
+          color: #ffffff;
         }
-        :is(.dark, [data-theme="dark"]) .tactile-switch-btn-on {
-          background: var(--iot-primary-soft);
-          border: 2px solid var(--iot-primary);
+        .tactile-stage-on {
+          background-color: #ffffff;
+          color: #2f3640;
+        }
+        :is(.dark, [data-theme="dark"]) .tactile-stage-on {
+          background-color: #151c28;
+          color: #f3f6fb;
+        }
+        .tactile-switch-btn-on {
+          background-color: #cce0ff;
+          box-shadow: 0 6px 20px rgba(73, 143, 255, 0.28);
         }
         .tactile-switch-btn-off {
-          background: var(--iot-surface-2);
-          border: 2px solid var(--iot-surface-border);
-        }
-        :is(.dark, [data-theme="dark"]) .tactile-switch-btn-off {
-          background: var(--iot-surface-2);
-          border: 2px solid var(--iot-surface-border);
+          background-color: #333333;
+          box-shadow: 0 4px 15px rgba(0, 0, 0, 0.25);
         }
         .tactile-switch-btn:hover {
           transform: translateY(-2px);

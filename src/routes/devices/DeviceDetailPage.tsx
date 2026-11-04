@@ -69,6 +69,7 @@ interface DeviceDetail {
   capabilities?: string[];
   latestMetrics?: Record<string, unknown>;
   firmwareVersion?: string | null;
+  channelCount?: number | null;
   /**
    * Cliente de negocio al que pertenece el dispositivo. El DTO del backend puede no
    * traerlos todavía; en ese caso la UI muestra un estado neutro ("Sin asignar").
@@ -333,8 +334,32 @@ export const DeviceDetailPage: React.FC = () => {
             k === 'power'
         );
         if (hasRelayMetric) {
-          setSwitchOverrides({});
+          setSwitchOverrides((prevOverrides) => {
+            const nextOverrides = { ...prevOverrides };
+            let clearedSpecific = false;
+            for (let ch = 1; ch <= 16; ch++) {
+              if (
+                incoming[`switch_${ch}`] !== undefined ||
+                incoming[`relay_state_${ch}`] !== undefined ||
+                incoming[`device_switch${ch}_state_binary`] !== undefined
+              ) {
+                delete nextOverrides[`${prev.id}_ch${ch}`];
+                clearedSpecific = true;
+              }
+            }
+            return clearedSpecific ? nextOverrides : {};
+          });
           setSwitchError('');
+        }
+
+        const prevMetrics = (prev.latestMetrics || {}) as Record<string, unknown>;
+        const mergedMetrics: Record<string, unknown> = { ...prevMetrics, ...incoming };
+        for (const countKey of ['channel_count', 'devices_count']) {
+          const prevC = Number(prevMetrics[countKey]);
+          const nextC = Number((incoming as Record<string, unknown>)[countKey]);
+          if (Number.isFinite(prevC) && Number.isFinite(nextC)) {
+            mergedMetrics[countKey] = Math.max(prevC, nextC);
+          }
         }
 
         const nowIso = new Date().toISOString();
@@ -343,7 +368,7 @@ export const DeviceDetailPage: React.FC = () => {
           operationalStatus: 'Online',
           lastSeenAt: nowIso,
           lastCommunication: nowIso,
-          latestMetrics: { ...(prev.latestMetrics || {}), ...incoming }
+          latestMetrics: mergedMetrics
         };
       });
     });

@@ -147,6 +147,38 @@ describe('Web Presentation Translation & Provisioning Standardization', () => {
     assert.equal(multiSwitch.channels[0].state, true);
     assert.equal(multiSwitch.channels[1].state, false);
 
+    const dynamicTelemetrySwitch = mapSwitchChannels({
+      id: 'dev-3ch-telemetry',
+      chipId: 'B81B05BBBC2C',
+      name: 'Interruptor Cocina',
+      model: 'Relay-Wifi',
+      capabilities: ['Switch'],
+      latestMetrics: {
+        devices_count: 3,
+        'B81B05BBBC2C-01_state_binary': 0,
+        'B81B05BBBC2C-02_state_binary': 1,
+        'B81B05BBBC2C-03_state_binary': 0
+      }
+    });
+    assert.equal(dynamicTelemetrySwitch.channelCount, 3);
+    assert.equal(dynamicTelemetrySwitch.isMultiChannel, true);
+    assert.equal(dynamicTelemetrySwitch.allOff, false);
+    assert.equal(dynamicTelemetrySwitch.channels[0].state, false);
+    assert.equal(dynamicTelemetrySwitch.channels[1].state, true);
+    assert.equal(dynamicTelemetrySwitch.channels[2].state, false);
+    assert.equal(dynamicTelemetrySwitch.summaryLabel, '1 On 2 Off');
+
+    const provisionedDtoCountSwitch = mapSwitchChannels({
+      id: 'dev-2ch-dto',
+      name: 'Interruptor Pasillo',
+      model: 'Relay-Wifi',
+      capabilities: ['Switch'],
+      channelCount: 2,
+      latestMetrics: {}
+    });
+    assert.equal(provisionedDtoCountSwitch.channelCount, 2);
+    assert.equal(provisionedDtoCountSwitch.allOff, true);
+
     const gpsOnly = mapSwitchChannels({
       id: 'dev-gps',
       name: 'Camión Norte',

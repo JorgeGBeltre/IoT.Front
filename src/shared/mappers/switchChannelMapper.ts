@@ -29,6 +29,7 @@ export interface SwitchDeviceLike {
   operationalStatus?: string;
   latestMetrics?: Record<string, unknown> | null;
   groupName?: string;
+  channelCount?: number | null;
 }
 
 export function mapSwitchChannels(
@@ -78,58 +79,75 @@ export function mapSwitchChannels(
     };
   }
 
-  // 2. Automapper: detect channel count (1, 2, 3, 4+)
+  // 2. Automapper: detect channel count (1..16 actuators) from explicit metadata, telemetry keys, or model/name
   let detectedCount = 1;
 
-  // Check metrics keys first
-  if (
-    metrics.switch_4 !== undefined ||
-    metrics.channel_4 !== undefined ||
-    metrics.relay_4 !== undefined
-  ) {
-    detectedCount = 4;
-  } else if (
-    metrics.switch_3 !== undefined ||
-    metrics.channel_3 !== undefined ||
-    metrics.relay_3 !== undefined
-  ) {
-    detectedCount = 3;
-  } else if (
-    metrics.switch_2 !== undefined ||
-    metrics.channel_2 !== undefined ||
-    metrics.relay_2 !== undefined ||
-    metrics.power_2 !== undefined
-  ) {
-    detectedCount = 2;
+  const parseChannelNum = (val: unknown): number => {
+    if (typeof val === 'number' && Number.isFinite(val) && val >= 1 && val <= 16) {
+      return Math.round(val);
+    }
+    if (typeof val === 'string') {
+      const parsed = Number.parseInt(val.trim(), 10);
+      if (Number.isFinite(parsed) && parsed >= 1 && parsed <= 16) {
+        return parsed;
+      }
+    }
+    return 0;
+  };
+
+  detectedCount = Math.max(
+    detectedCount,
+    parseChannelNum(device.channelCount),
+    parseChannelNum(metrics.channel_count),
+    parseChannelNum(metrics.devices_count),
+    parseChannelNum(metrics.channels)
+  );
+
+  // Scan all indexed relay/switch metric keys (1..16)
+  for (let i = 1; i <= 16; i++) {
+    const chipKey = device.chipId
+      ? `${device.chipId}-${String(i).padStart(2, '0')}_state_binary`
+      : '';
+    if (
+      metrics[`switch_${i}`] !== undefined ||
+      metrics[`relay_state_${i}`] !== undefined ||
+      metrics[`relay_${i}_state_binary`] !== undefined ||
+      metrics[`device_switch${i}_state_binary`] !== undefined ||
+      (chipKey !== '' && metrics[chipKey] !== undefined) ||
+      metrics[`channel_${i}`] !== undefined ||
+      metrics[`relay_${i}`] !== undefined ||
+      metrics[`power_${i}`] !== undefined
+    ) {
+      detectedCount = Math.max(detectedCount, i);
+    }
   }
-  // Check model & name if metrics didn't specify multi-channel
-  else if (
-    modelLower.includes('4ch') ||
-    modelLower.includes('4-gang') ||
-    modelLower.includes('4gang') ||
-    nameLower.includes('4 canales') ||
-    caps.some((c) => c.includes('4ch') || c.includes('4-gang'))
-  ) {
-    detectedCount = 4;
+
+  // Fallback to model / name / capability patterns when telemetry hasn't arrived yet
+  const combinedDescriptor = `${modelLower} ${nameLower} ${caps.join(' ')}`;
+  const explicitGangMatch = combinedDescriptor.match(
+    /\b([1-9]|1[0-6])\s*(?:-?\s*(?:ch|canales|gang|relays|switches))\b/i
+  );
+  if (explicitGangMatch) {
+    const matchedCount = Number.parseInt(explicitGangMatch[1], 10);
+    if (matchedCount >= 1 && matchedCount <= 16) {
+      detectedCount = Math.max(detectedCount, matchedCount);
+    }
   } else if (
-    modelLower.includes('3ch') ||
-    modelLower.includes('3-gang') ||
-    modelLower.includes('3gang') ||
-    nameLower.includes('3 canales')
+    modelLower.includes('quad')
   ) {
-    detectedCount = 3;
+    detectedCount = Math.max(detectedCount, 4);
   } else if (
-    modelLower.includes('2ch') ||
+    modelLower.includes('triple')
+  ) {
+    detectedCount = Math.max(detectedCount, 3);
+  } else if (
     modelLower.includes('dual') ||
-    modelLower.includes('2-gang') ||
-    modelLower.includes('2gang') ||
     modelLower.includes('nspanel') ||
-    nameLower.includes('2 canales') ||
     nameLower.includes('doble') ||
     nameLower.includes('dual') ||
-    caps.some((c) => c.includes('2ch') || c.includes('dual') || c.includes('2-gang'))
+    caps.some((c) => c.includes('dual'))
   ) {
-    detectedCount = 2;
+    detectedCount = Math.max(detectedCount, 2);
   }
 
   // 3. Build channels array and extract states

@@ -90,6 +90,7 @@ export interface Device {
   groupName?: string;
   latestPosition?: LivePosition | null;
   latestMetrics?: Record<string, number | boolean> | null;
+  channelCount?: number | null;
 }
 
 export interface Tenant {
