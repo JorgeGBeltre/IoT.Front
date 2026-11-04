@@ -30,6 +30,7 @@ export interface CommandStatusEvent {
 
 export class SignalRService {
   private connection: signalR.HubConnection | null = null;
+  private connectedTenantId: string | null = null;
   private onPositionCallbacks: ((position: LivePosition) => void)[] = [];
   private onTelemetryCallbacks: ((data: { deviceId: string; chipId: string; metrics: Record<string, number> }) => void)[] = [];
   private onAlertCallbacks: ((alert: { deviceId: string; alertType: string; message: string }) => void)[] = [];
@@ -43,6 +44,14 @@ export class SignalRService {
   public async connect(tenantId?: string) {
     const activeTenantId = tenantId || useAuthStore.getState().currentTenantId;
 
+    if (
+      this.connection &&
+      this.connection.state === signalR.HubConnectionState.Connected &&
+      this.connectedTenantId === (activeTenantId || null)
+    ) {
+      return;
+    }
+
     if (this.connection) {
       try {
         await this.connection.stop();
@@ -50,6 +59,7 @@ export class SignalRService {
         // Ignorar error al detener conexión previa
       }
     }
+    this.connectedTenantId = activeTenantId || null;
 
     const hubUrl = (import.meta.env.VITE_SIGNALR_URL as string) || '/hubs/fleet';
 
@@ -137,8 +147,10 @@ export class SignalRService {
       this.isConnected = true;
       useRealtimeStore.getState().setConnected(true);
       this.notifyStatus(true);
-      if (this.connection && activeTenantId) {
-        await this.connection.invoke('JoinTenantFleet', activeTenantId);
+      const currentTenant = tenantId || useAuthStore.getState().currentTenantId || this.connectedTenantId;
+      if (this.connection && currentTenant) {
+        this.connectedTenantId = currentTenant;
+        await this.connection.invoke('JoinTenantFleet', currentTenant);
       }
     });
 

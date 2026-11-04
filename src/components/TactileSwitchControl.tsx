@@ -11,11 +11,46 @@ import { SwitchDeviceLayout } from '../shared/mappers/switchChannelMapper';
 import { DeviceTimerItem } from '../services/api';
 import { SwitchAutomationModal, SwitchAutomationMode } from './SwitchAutomationModal';
 
+export type SwitchCommandPhase =
+  | 'idle'
+  | 'sending'
+  | 'executing'
+  | 'confirmed'
+  | 'error'
+  | 'timeout';
+
+const COMMAND_PHASE_META: Record<
+  Exclude<SwitchCommandPhase, 'idle'>,
+  { label: string; className: string }
+> = {
+  sending: {
+    label: 'Enviando comando',
+    className: 'border-blue-500/35 bg-blue-500/15 text-blue-400'
+  },
+  executing: {
+    label: 'Ejecutando',
+    className: 'border-blue-500/35 bg-blue-500/15 text-blue-400'
+  },
+  confirmed: {
+    label: 'Confirmado',
+    className: 'border-emerald-500/35 bg-emerald-500/15 text-emerald-400'
+  },
+  error: {
+    label: 'Error',
+    className: 'border-red-500/35 bg-red-500/15 text-red-400'
+  },
+  timeout: {
+    label: 'Tiempo de espera agotado',
+    className: 'border-amber-500/35 bg-amber-500/15 text-amber-400'
+  }
+};
+
 interface TactileSwitchControlProps {
   layout: SwitchDeviceLayout;
   onToggleChannel: (channelIndex: number, nextState: boolean) => Promise<void> | void;
   onTurnAll: (nextState: boolean) => Promise<void> | void;
   isToggling?: boolean;
+  commandPhase?: SwitchCommandPhase;
   timers?: DeviceTimerItem[];
   onSaveTimers?: (nextTimers: DeviceTimerItem[]) => Promise<void>;
 }
@@ -30,6 +65,7 @@ export const TactileSwitchControl: React.FC<TactileSwitchControlProps> = ({
   onToggleChannel,
   onTurnAll,
   isToggling = false,
+  commandPhase = 'idle',
   timers = [],
   onSaveTimers
 }) => {
@@ -123,6 +159,19 @@ export const TactileSwitchControl: React.FC<TactileSwitchControlProps> = ({
           );
         })}
       </div>
+
+      {commandPhase !== 'idle' && (
+        <div
+          data-testid="switch-command-phase-badge"
+          className={cn(
+            'mb-2 inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-semibold transition-all',
+            COMMAND_PHASE_META[commandPhase].className
+          )}
+        >
+          <span className="h-1.5 w-1.5 rounded-full bg-current" />
+          <span>{COMMAND_PHASE_META[commandPhase].label}</span>
+        </div>
+      )}
 
       {/* Barra de botones de control */}
       <div

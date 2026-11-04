@@ -1,6 +1,13 @@
 import { create } from 'zustand';
 import { Device } from '../../types';
 
+function extractStateVersion(metrics?: Record<string, unknown> | null): number {
+  if (!metrics) return 0;
+  const raw = metrics.state_version ?? metrics.stateVersion;
+  const parsed = Number(raw);
+  return Number.isFinite(parsed) && parsed > 0 ? Math.round(parsed) : 0;
+}
+
 interface DeviceState {
   devices: Device[];
   selectedDeviceId: string | null;
@@ -24,7 +31,24 @@ export const useDeviceStore = create<DeviceState>((set) => ({
   isLoading: false,
   error: null,
 
-  setDevices: (devices) => set({ devices, error: null }),
+  setDevices: (devices) =>
+    set((state) => {
+      const prevById = new Map(state.devices.map((d) => [d.id, d]));
+      const reconciled = devices.map((incoming) => {
+        const prev = prevById.get(incoming.id);
+        if (!prev) return incoming;
+        const prevVer = extractStateVersion(prev.latestMetrics as Record<string, unknown> | undefined);
+        const nextVer = extractStateVersion(incoming.latestMetrics as Record<string, unknown> | undefined);
+        if (prevVer > 0 && nextVer < prevVer) {
+          return {
+            ...incoming,
+            latestMetrics: { ...incoming.latestMetrics, ...prev.latestMetrics }
+          };
+        }
+        return incoming;
+      });
+      return { devices: reconciled, error: null };
+    }),
   addDevice: (device) =>
     set((state) => ({
       devices: [device, ...state.devices.filter((d) => d.id !== device.id)],
@@ -43,25 +67,32 @@ export const useDeviceStore = create<DeviceState>((set) => ({
   setLoading: (isLoading) => set({ isLoading }),
   setError: (error) => set({ error }),
 
+  updateDeviceMetrics: (deviceId, metrics) =>
+    set((state) => ({
+      devices: state.devices.map((dev) => {
+        if (dev.id !== deviceId && dev.chipId !== deviceId) {
+          return dev;
+        }
+        const prevVer = extractStateVersion(dev.latestMetrics as Record<string, unknown> | undefined);
+        const incomingVer = extractStateVersion(metrics);
+        if (incomingVer > 0 && prevVer > 0 && incomingVer < prevVer && !(incomingVer <= 1 && prevVer > 2)) {
+          return dev;
+        }
+        return {
+          ...dev,
+          latestMetrics: { ...dev.latestMetrics, ...metrics },
+          operationalStatus: 'Online',
+          lastCommunication: new Date().toISOString()
+        };
+      })
+    })),
 
-  updateDeviceMetrics: (deviceId, metrics) => set((state) => ({
-    devices: state.devices.map((dev) =>
-      dev.id === deviceId || dev.chipId === deviceId
-        ? {
-            ...dev,
-            latestMetrics: { ...dev.latestMetrics, ...metrics },
-            operationalStatus: 'Online',
-            lastCommunication: new Date().toISOString()
-          }
-        : dev
-    )
-  })),
-
-  updateDeviceStatus: (deviceId, status) => set((state) => ({
-    devices: state.devices.map((dev) =>
-      dev.id === deviceId || dev.chipId === deviceId
-        ? { ...dev, operationalStatus: status }
-        : dev
-    )
-  }))
+  updateDeviceStatus: (deviceId, status) =>
+    set((state) => ({
+      devices: state.devices.map((dev) =>
+        dev.id === deviceId || dev.chipId === deviceId
+          ? { ...dev, operationalStatus: status }
+          : dev
+      )
+    }))
 }));

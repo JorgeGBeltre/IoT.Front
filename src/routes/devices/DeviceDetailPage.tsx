@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import {
   Cpu,
@@ -35,7 +35,7 @@ import { useUiStore } from '../../shared/store/uiStore';
 import { sanitizeUserFacingError } from '../../shared/presentation/labels';
 import { useAuthStore } from '../../shared/store/authStore';
 import { isAdminRole } from '../../shared/auth/roles';
-import { TactileSwitchControl } from '../../components/TactileSwitchControl';
+import { TactileSwitchControl, SwitchCommandPhase } from '../../components/TactileSwitchControl';
 import { mapSwitchChannels } from '../../shared/mappers/switchChannelMapper';
 import {
   Badge,
@@ -223,8 +223,37 @@ export const DeviceDetailPage: React.FC = () => {
   // Switch overrides and handlers for the tactile switch control
   const [switchOverrides, setSwitchOverrides] = useState<Record<string, boolean>>({});
   const [isTogglingSwitch, setIsTogglingSwitch] = useState(false);
+  const [commandPhase, setCommandPhase] = useState<SwitchCommandPhase>('idle');
   const [switchError, setSwitchError] = useState<string>('');
   const [deviceTimers, setDeviceTimers] = useState<DeviceTimerItem[]>([]);
+  const activeCommandRef = useRef<{
+    commandId: string;
+    channelIndex?: number;
+    desiredState: boolean;
+    prevOverrides: Record<string, boolean>;
+  } | null>(null);
+  const commandTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const clearCommandTimeout = useCallback(() => {
+    if (commandTimeoutRef.current) {
+      clearTimeout(commandTimeoutRef.current);
+      commandTimeoutRef.current = null;
+    }
+  }, []);
+
+  const armCommandTimeout = useCallback(
+    (commandId: string) => {
+      clearCommandTimeout();
+      commandTimeoutRef.current = setTimeout(() => {
+        if (activeCommandRef.current?.commandId !== commandId) return;
+        const pending = activeCommandRef.current;
+        activeCommandRef.current = null;
+        setSwitchOverrides(pending.prevOverrides);
+        setCommandPhase('timeout');
+      }, 8000);
+    },
+    [clearCommandTimeout]
+  );
 
   // Cambio de red Wi-Fi (MQTT 5.0 condicionado a misma red local)
   const [lanProbe, setLanProbe] = useState<LocalLanProbeResult>({ reachable: false });
@@ -263,17 +292,44 @@ export const DeviceDetailPage: React.FC = () => {
     setIsTogglingSwitch(true);
     setSwitchError('');
     const key = `${device.id}_ch${channelIndex}`;
+    const prevOverrides = { ...switchOverrides };
+    const clientRequestId =
+      typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+        ? crypto.randomUUID()
+        : `${device.id}-${Date.now()}-${channelIndex}`;
+
+    activeCommandRef.current = {
+      commandId: clientRequestId,
+      channelIndex,
+      desiredState: nextState,
+      prevOverrides
+    };
+    setCommandPhase('sending');
     setSwitchOverrides((prev) => ({ ...prev, [key]: nextState }));
 
     try {
-      await apiClient.post(`/devices/${device.id}/commands`, {
-        commandName: 'SET_POWER',
-        arguments: { channel: channelIndex, state: nextState ? 'ON' : 'OFF' },
-        payloadJson: JSON.stringify({ channel: channelIndex, state: nextState ? 'ON' : 'OFF' }),
-        allowOfflineQueueing: false
-      });
+      const res = await apiClient.post<{ commandId?: string }>(
+        `/devices/${device.id}/commands`,
+        {
+          commandName: 'SET_POWER',
+          arguments: { channel: channelIndex, state: nextState ? 'ON' : 'OFF' },
+          payloadJson: JSON.stringify({ channel: channelIndex, state: nextState ? 'ON' : 'OFF' }),
+          clientRequestId,
+          allowOfflineQueueing: false
+        },
+        { headers: { 'Idempotency-Key': clientRequestId } }
+      );
+      const serverCommandId = res.data?.commandId || clientRequestId;
+      if (activeCommandRef.current?.commandId === clientRequestId) {
+        activeCommandRef.current.commandId = serverCommandId;
+        setCommandPhase('executing');
+        armCommandTimeout(serverCommandId);
+      }
     } catch (e) {
-      setSwitchOverrides((prev) => ({ ...prev, [key]: !nextState }));
+      clearCommandTimeout();
+      activeCommandRef.current = null;
+      setSwitchOverrides(prevOverrides);
+      setCommandPhase('error');
       const err = e as { response?: { data?: { error?: string } } };
       setSwitchError(
         sanitizeUserFacingError(
@@ -289,23 +345,47 @@ export const DeviceDetailPage: React.FC = () => {
     if (!device || !switchLayout) return;
     setIsTogglingSwitch(true);
     setSwitchError('');
-    const prevLayoutStates: Record<string, boolean> = {};
+    const prevOverrides = { ...switchOverrides };
     const newOverrides: Record<string, boolean> = {};
     switchLayout.channels.forEach((c) => {
-      prevLayoutStates[`${device.id}_ch${c.channelIndex}`] = c.state;
       newOverrides[`${device.id}_ch${c.channelIndex}`] = nextState;
     });
+    const clientRequestId =
+      typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+        ? crypto.randomUUID()
+        : `${device.id}-${Date.now()}-all`;
+
+    activeCommandRef.current = {
+      commandId: clientRequestId,
+      desiredState: nextState,
+      prevOverrides
+    };
+    setCommandPhase('sending');
     setSwitchOverrides((prev) => ({ ...prev, ...newOverrides }));
 
     try {
-      await apiClient.post(`/devices/${device.id}/commands`, {
-        commandName: 'SET_POWER_ALL',
-        arguments: { state: nextState ? 'ON' : 'OFF' },
-        payloadJson: JSON.stringify({ state: nextState ? 'ON' : 'OFF' }),
-        allowOfflineQueueing: false
-      });
+      const res = await apiClient.post<{ commandId?: string }>(
+        `/devices/${device.id}/commands`,
+        {
+          commandName: 'SET_POWER_ALL',
+          arguments: { state: nextState ? 'ON' : 'OFF' },
+          payloadJson: JSON.stringify({ state: nextState ? 'ON' : 'OFF' }),
+          clientRequestId,
+          allowOfflineQueueing: false
+        },
+        { headers: { 'Idempotency-Key': clientRequestId } }
+      );
+      const serverCommandId = res.data?.commandId || clientRequestId;
+      if (activeCommandRef.current?.commandId === clientRequestId) {
+        activeCommandRef.current.commandId = serverCommandId;
+        setCommandPhase('executing');
+        armCommandTimeout(serverCommandId);
+      }
     } catch (e) {
-      setSwitchOverrides((prev) => ({ ...prev, ...prevLayoutStates }));
+      clearCommandTimeout();
+      activeCommandRef.current = null;
+      setSwitchOverrides(prevOverrides);
+      setCommandPhase('error');
       const err = e as { response?: { data?: { error?: string } } };
       setSwitchError(
         sanitizeUserFacingError(
@@ -355,7 +435,7 @@ export const DeviceDetailPage: React.FC = () => {
     }
   }, [activeTab, device?.localIp, runLocalLanProbe]);
 
-  // Sincronización en tiempo real vía SignalR para reflejar confirmaciones físicas del relé y presencia
+  // Sincronización en tiempo real vía SignalR para reflejar confirmaciones físicas del relé, comandos y temporizadores
   useEffect(() => {
     if (!id) return;
 
@@ -366,7 +446,16 @@ export const DeviceDetailPage: React.FC = () => {
         const matchesChip = Boolean(data.chipId && prev.chipId && data.chipId.toUpperCase() === prev.chipId.toUpperCase());
         if (!matchesId && !matchesChip) return prev;
 
-        const incoming = data.metrics || {};
+        const incoming = (data.metrics || {}) as Record<string, unknown>;
+        const prevMetrics = (prev.latestMetrics || {}) as Record<string, unknown>;
+        const prevVer = Number(prevMetrics.state_version ?? prevMetrics.stateVersion ?? 0);
+        const incomingVer = Number(incoming.state_version ?? incoming.stateVersion ?? 0);
+
+        // Protección monotónica state_version contra frames fuera de orden
+        if (incomingVer > 0 && prevVer > 0 && incomingVer < prevVer && !(incomingVer <= 1 && prevVer > 2)) {
+          return prev;
+        }
+
         const hasRelayMetric = Object.keys(incoming).some(
           (k) =>
             k.startsWith('switch_') ||
@@ -392,13 +481,17 @@ export const DeviceDetailPage: React.FC = () => {
             return clearedSpecific ? nextOverrides : {};
           });
           setSwitchError('');
+          if (activeCommandRef.current) {
+            clearCommandTimeout();
+            activeCommandRef.current = null;
+            setCommandPhase('confirmed');
+          }
         }
 
-        const prevMetrics = (prev.latestMetrics || {}) as Record<string, unknown>;
         const mergedMetrics: Record<string, unknown> = { ...prevMetrics, ...incoming };
         for (const countKey of ['channel_count', 'devices_count']) {
           const prevC = Number(prevMetrics[countKey]);
-          const nextC = Number((incoming as Record<string, unknown>)[countKey]);
+          const nextC = Number(incoming[countKey]);
           if (Number.isFinite(prevC) && Number.isFinite(nextC)) {
             mergedMetrics[countKey] = Math.max(prevC, nextC);
           }
@@ -413,6 +506,102 @@ export const DeviceDetailPage: React.FC = () => {
           latestMetrics: mergedMetrics
         };
       });
+    });
+
+    const unsubCommand = signalRService.onCommandStatusUpdated((evt) => {
+      if (evt.deviceId && evt.deviceId !== id) return;
+      const pending = activeCommandRef.current;
+      if (pending && evt.commandId && pending.commandId !== evt.commandId) {
+        return;
+      }
+      const norm = (evt.status || '').toLowerCase();
+      if (norm === 'sent' || norm === 'dispatched') {
+        setCommandPhase('executing');
+        return;
+      }
+      if (norm === 'confirmed' || norm === 'applied') {
+        clearCommandTimeout();
+        activeCommandRef.current = null;
+        if (evt.resultJson) {
+          try {
+            const parsed = JSON.parse(evt.resultJson) as Record<string, unknown>;
+            const ackVer = Number(parsed.stateVersion ?? parsed.state_version ?? 0);
+            setDevice((prev) => {
+              if (!prev) return prev;
+              const prevMetrics = (prev.latestMetrics || {}) as Record<string, unknown>;
+              const prevVer = Number(prevMetrics.state_version ?? prevMetrics.stateVersion ?? 0);
+              if (ackVer > 0 && prevVer > 0 && ackVer < prevVer) return prev;
+              const nextMetrics: Record<string, unknown> = { ...prevMetrics };
+              if (ackVer > 0) nextMetrics.state_version = ackVer;
+              if (Array.isArray(parsed.switches)) {
+                for (const s of parsed.switches as Array<Record<string, unknown>>) {
+                  const ch = Number(s.outlet ?? 0) + 1;
+                  const on = s.switch === 'on' || s.switch === true;
+                  nextMetrics[`switch_${ch}`] = on;
+                  nextMetrics[`relay_state_${ch}`] = on ? 1 : 0;
+                  if (ch === 1) {
+                    nextMetrics.switch = on;
+                    nextMetrics.relay = on;
+                    nextMetrics.relay_state = on ? 1 : 0;
+                  }
+                }
+              } else if (parsed.reportedState !== undefined && parsed.reportedState !== null) {
+                const on = parsed.reportedState === true || parsed.reportedState === 'on' || parsed.reportedState === 1;
+                const ch = Number(parsed.channel ?? 1);
+                nextMetrics[`switch_${ch}`] = on;
+                nextMetrics[`relay_state_${ch}`] = on ? 1 : 0;
+                if (ch <= 1) {
+                  nextMetrics.switch = on;
+                  nextMetrics.relay = on;
+                  nextMetrics.relay_state = on ? 1 : 0;
+                }
+              }
+              return { ...prev, operationalStatus: 'Online', latestMetrics: nextMetrics };
+            });
+            setSwitchOverrides({});
+          } catch {
+            // Ignorar JSON parcial
+          }
+        }
+        setCommandPhase('confirmed');
+        return;
+      }
+      if (norm === 'timedout' || norm === 'timeout') {
+        clearCommandTimeout();
+        if (pending) {
+          setSwitchOverrides(pending.prevOverrides);
+        }
+        activeCommandRef.current = null;
+        setCommandPhase('timeout');
+        return;
+      }
+      if (norm === 'failed' || norm === 'rejected' || norm === 'stale_rejected') {
+        clearCommandTimeout();
+        if (pending) {
+          setSwitchOverrides(pending.prevOverrides);
+        }
+        activeCommandRef.current = null;
+        setCommandPhase('error');
+      }
+    });
+
+    const unsubAlerts = signalRService.onAlertReceived((alert) => {
+      if (alert.deviceId !== id) return;
+      if ((alert.alertType || '').toUpperCase() === 'TIMERS_UPDATED') {
+        try {
+          const parsed = JSON.parse(alert.message);
+          const list = Array.isArray(parsed)
+            ? parsed
+            : Array.isArray(parsed?.timers)
+            ? parsed.timers
+            : null;
+          if (list) {
+            setDeviceTimers(list as DeviceTimerItem[]);
+          }
+        } catch {
+          // Ignorar mensaje no JSON
+        }
+      }
     });
 
     const unsubStatus = signalRService.onDeviceStatusUpdated((data) => {
@@ -433,10 +622,13 @@ export const DeviceDetailPage: React.FC = () => {
     });
 
     return () => {
+      clearCommandTimeout();
       unsubTelemetry();
+      unsubCommand();
+      unsubAlerts();
       unsubStatus();
     };
-  }, [id]);
+  }, [id, clearCommandTimeout]);
 
   // El selector de asignación se alimenta del árbol de clientes (lista plana ya acotada
   // por el backend). Sólo se carga para admins, que son quienes pueden reasignar.
@@ -712,6 +904,7 @@ export const DeviceDetailPage: React.FC = () => {
                 onToggleChannel={handleToggleSwitchChannel}
                 onTurnAll={handleTurnAllSwitch}
                 isToggling={isTogglingSwitch}
+                commandPhase={commandPhase}
                 timers={deviceTimers}
                 onSaveTimers={handleSaveDeviceTimers}
               />

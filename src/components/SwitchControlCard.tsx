@@ -60,17 +60,26 @@ export const SwitchControlCard: React.FC<SwitchControlCardProps> = ({
   const handleToggleChannel = async (channelIndex: number, nextState: boolean) => {
     setIsToggling(true);
     const key = `${device.id}_ch${channelIndex}`;
+    const clientRequestId =
+      typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+        ? crypto.randomUUID()
+        : `${device.id}-${Date.now()}-${channelIndex}`;
     setLocalOverrides((prev) => ({ ...prev, [key]: nextState }));
 
     try {
-      await apiClient.post(`/devices/${device.id}/commands`, {
-        commandName: 'SET_POWER',
-        arguments: { channel: channelIndex, state: nextState ? 'ON' : 'OFF' },
-        payloadJson: JSON.stringify({ channel: channelIndex, state: nextState ? 'ON' : 'OFF' }),
-        allowOfflineQueueing: false
-      });
+      await apiClient.post(
+        `/devices/${device.id}/commands`,
+        {
+          commandName: 'SET_POWER',
+          arguments: { channel: channelIndex, state: nextState ? 'ON' : 'OFF' },
+          payloadJson: JSON.stringify({ channel: channelIndex, state: nextState ? 'ON' : 'OFF' }),
+          clientRequestId,
+          allowOfflineQueueing: false
+        },
+        { headers: { 'Idempotency-Key': clientRequestId } }
+      );
       onStateChange?.(device.id, channelIndex, nextState);
-      setFeedbackMsg(`Canal ${channelIndex}: ${nextState ? 'ON' : 'OFF'}`);
+      setFeedbackMsg(`Enviado • Canal ${channelIndex}: ${nextState ? 'ON' : 'OFF'}`);
       setTimeout(() => setFeedbackMsg(null), 2500);
     } catch {
       // rollback
@@ -83,23 +92,33 @@ export const SwitchControlCard: React.FC<SwitchControlCardProps> = ({
   // Turn All ON / All OFF for multi-channel devices
   const handleTurnAll = async (nextState: boolean) => {
     setIsToggling(true);
+    const prevOverrides = { ...localOverrides };
     const newOverrides: Record<string, boolean> = {};
     layout.channels.forEach((c) => {
       newOverrides[`${device.id}_ch${c.channelIndex}`] = nextState;
     });
+    const clientRequestId =
+      typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+        ? crypto.randomUUID()
+        : `${device.id}-${Date.now()}-all`;
     setLocalOverrides((prev) => ({ ...prev, ...newOverrides }));
 
     try {
-      await apiClient.post(`/devices/${device.id}/commands`, {
-        commandName: 'SET_POWER_ALL',
-        arguments: { state: nextState ? 'ON' : 'OFF' },
-        payloadJson: JSON.stringify({ state: nextState ? 'ON' : 'OFF' }),
-        allowOfflineQueueing: false
-      });
-      setFeedbackMsg(nextState ? 'Todos los canales encendidos' : 'Todos los canales apagados');
+      await apiClient.post(
+        `/devices/${device.id}/commands`,
+        {
+          commandName: 'SET_POWER_ALL',
+          arguments: { state: nextState ? 'ON' : 'OFF' },
+          payloadJson: JSON.stringify({ state: nextState ? 'ON' : 'OFF' }),
+          clientRequestId,
+          allowOfflineQueueing: false
+        },
+        { headers: { 'Idempotency-Key': clientRequestId } }
+      );
+      setFeedbackMsg(nextState ? 'Enviado • Encender todos' : 'Enviado • Apagar todos');
       setTimeout(() => setFeedbackMsg(null), 2500);
     } catch {
-      // rollback
+      setLocalOverrides(prevOverrides);
     } finally {
       setIsToggling(false);
     }
