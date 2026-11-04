@@ -1,22 +1,23 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   Calendar,
   Clock,
   RotateCcw,
   Lightbulb,
-  Power,
-  Zap,
-  CheckCircle2,
-  AlertCircle
+  Power
 } from 'lucide-react';
-import { Button, cn } from '../shared/ui';
-import { SwitchDeviceLayout, SwitchChannel } from '../shared/mappers/switchChannelMapper';
+import { cn } from '../shared/ui';
+import { SwitchDeviceLayout } from '../shared/mappers/switchChannelMapper';
+import { DeviceTimerItem } from '../services/api';
+import { SwitchAutomationModal, SwitchAutomationMode } from './SwitchAutomationModal';
 
 interface TactileSwitchControlProps {
   layout: SwitchDeviceLayout;
   onToggleChannel: (channelIndex: number, nextState: boolean) => Promise<void> | void;
   onTurnAll: (nextState: boolean) => Promise<void> | void;
   isToggling?: boolean;
+  timers?: DeviceTimerItem[];
+  onSaveTimers?: (nextTimers: DeviceTimerItem[]) => Promise<void>;
 }
 
 /**
@@ -28,10 +29,21 @@ export const TactileSwitchControl: React.FC<TactileSwitchControlProps> = ({
   layout,
   onToggleChannel,
   onTurnAll,
-  isToggling = false
+  isToggling = false,
+  timers = [],
+  onSaveTimers
 }) => {
-  const [activeActionModal, setActiveActionModal] = useState<string | null>(null);
+  const [activeMode, setActiveMode] = useState<SwitchAutomationMode | null>(null);
   const stageIsOff = layout.allOff;
+
+  const counts = useMemo(
+    () => ({
+      schedule: timers.filter((t) => t.type === 'repeat' && t.enabled).length,
+      countdown: timers.filter((t) => t.type === 'once' && t.enabled).length,
+      loop: timers.filter((t) => t.type === 'duration' && t.enabled).length
+    }),
+    [timers]
+  );
 
   return (
     <div
@@ -122,7 +134,7 @@ export const TactileSwitchControl: React.FC<TactileSwitchControlProps> = ({
         {/* Schedule */}
         <button
           type="button"
-          onClick={() => setActiveActionModal('Horario')}
+          onClick={() => setActiveMode('schedule')}
           className={cn(
             'flex flex-col items-center gap-1.5 text-xs transition-all hover:scale-105',
             stageIsOff
@@ -132,13 +144,18 @@ export const TactileSwitchControl: React.FC<TactileSwitchControlProps> = ({
         >
           <div
             className={cn(
-              'flex h-10 w-10 items-center justify-center rounded-xl transition-colors',
+              'relative flex h-10 w-10 items-center justify-center rounded-xl transition-colors',
               stageIsOff
                 ? 'bg-[#2a2d34] text-[#cccccc]'
                 : 'bg-[var(--iot-surface-secondary)] text-[var(--iot-text-secondary)] hover:text-[var(--iot-primary)]'
             )}
           >
             <Calendar className="h-5 w-5" />
+            {counts.schedule > 0 && (
+              <span className="absolute -right-1 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[var(--iot-primary)] px-1 text-[10px] font-bold text-white">
+                {counts.schedule}
+              </span>
+            )}
           </div>
           <span className="font-medium">Horario</span>
         </button>
@@ -146,7 +163,7 @@ export const TactileSwitchControl: React.FC<TactileSwitchControlProps> = ({
         {/* Timer */}
         <button
           type="button"
-          onClick={() => setActiveActionModal('Temporizador')}
+          onClick={() => setActiveMode('countdown')}
           className={cn(
             'flex flex-col items-center gap-1.5 text-xs transition-all hover:scale-105',
             stageIsOff
@@ -156,13 +173,18 @@ export const TactileSwitchControl: React.FC<TactileSwitchControlProps> = ({
         >
           <div
             className={cn(
-              'flex h-10 w-10 items-center justify-center rounded-xl transition-colors',
+              'relative flex h-10 w-10 items-center justify-center rounded-xl transition-colors',
               stageIsOff
                 ? 'bg-[#2a2d34] text-[#cccccc]'
                 : 'bg-[var(--iot-surface-secondary)] text-[var(--iot-text-secondary)] hover:text-[var(--iot-primary)]'
             )}
           >
             <Clock className="h-5 w-5" />
+            {counts.countdown > 0 && (
+              <span className="absolute -right-1 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[var(--iot-primary)] px-1 text-[10px] font-bold text-white">
+                {counts.countdown}
+              </span>
+            )}
           </div>
           <span className="font-medium">Temporizador</span>
         </button>
@@ -170,7 +192,7 @@ export const TactileSwitchControl: React.FC<TactileSwitchControlProps> = ({
         {/* Cyclic Timer */}
         <button
           type="button"
-          onClick={() => setActiveActionModal('Temporizador cíclico')}
+          onClick={() => setActiveMode('loop')}
           className={cn(
             'flex flex-col items-center gap-1.5 text-xs transition-all hover:scale-105',
             stageIsOff
@@ -180,13 +202,18 @@ export const TactileSwitchControl: React.FC<TactileSwitchControlProps> = ({
         >
           <div
             className={cn(
-              'flex h-10 w-10 items-center justify-center rounded-xl transition-colors',
+              'relative flex h-10 w-10 items-center justify-center rounded-xl transition-colors',
               stageIsOff
                 ? 'bg-[#2a2d34] text-[#cccccc]'
                 : 'bg-[var(--iot-surface-secondary)] text-[var(--iot-text-secondary)] hover:text-[var(--iot-primary)]'
             )}
           >
             <RotateCcw className="h-5 w-5" />
+            {counts.loop > 0 && (
+              <span className="absolute -right-1 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[var(--iot-primary)] px-1 text-[10px] font-bold text-white">
+                {counts.loop}
+              </span>
+            )}
           </div>
           <span className="font-medium">Cíclico</span>
         </button>
@@ -249,25 +276,14 @@ export const TactileSwitchControl: React.FC<TactileSwitchControlProps> = ({
         )}
       </div>
 
-      {/* Info notice if action clicked */}
-      {activeActionModal && (
-        <div
-          className={cn(
-            'mt-4 flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs',
-            stageIsOff
-              ? 'bg-[#2a2d34] text-[#d6dae0]'
-              : 'bg-[var(--iot-surface-secondary)] text-[var(--iot-text-secondary)]'
-          )}
-        >
-          <CheckCircle2 className="h-4 w-4 text-[var(--iot-primary)]" />
-          <span>Configuración de {activeActionModal} sincronizada con el firmware.</span>
-          <button
-            onClick={() => setActiveActionModal(null)}
-            className="ml-2 font-bold hover:underline"
-          >
-            ×
-          </button>
-        </div>
+      {activeMode && onSaveTimers && (
+        <SwitchAutomationModal
+          mode={activeMode}
+          timers={timers}
+          channels={layout.channels}
+          onSave={onSaveTimers}
+          onClose={() => setActiveMode(null)}
+        />
       )}
 
       {/* Estilos del escenario y botón táctil de conmutación (fiel a References/index.html) */}

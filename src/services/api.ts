@@ -30,6 +30,30 @@ import { generateUuid } from '../shared/utils/uuid';
 
 const API_BASE = (import.meta.env.VITE_API_URL as string | undefined) || '/api/v1';
 
+export interface DeviceTimerItem {
+  id: string;
+  enabled: boolean;
+  type: 'repeat' | 'once' | 'duration';
+  channel: number;
+  hour?: number | null;
+  minute?: number | null;
+  weekdays?: number | null;
+  at?: number | null;
+  startAt?: number | null;
+  periodSec?: number | null;
+  onDurationSec?: number | null;
+  do?: { switch: 'on' | 'off' } | null;
+  startDo?: { switch: 'on' | 'off' } | null;
+  endDo?: { switch: 'on' | 'off' } | null;
+}
+
+export interface LocalLanProbeResult {
+  reachable: boolean;
+  ssid?: string;
+  localIp?: string;
+  lanProof?: string;
+}
+
 export const api = {
   async request(url: string, init?: RequestInit): Promise<Response> {
     const res = await fetch(url, init);
@@ -525,6 +549,123 @@ export const api = {
     } catch (err: any) {
       const serverMsg = err.response?.data?.error || err.response?.data?.message || err.message;
       throw new Error(serverMsg || 'No se pudo enviar el comando LAN al dispositivo');
+    }
+  },
+
+  async getDeviceTimers(deviceId: string): Promise<{
+    deviceId: string;
+    timers: DeviceTimerItem[];
+    deliveredViaMqtt: boolean;
+    updatedAtUtc: string;
+  }> {
+    try {
+      const { data } = await apiClient.get<{
+        deviceId: string;
+        timers: DeviceTimerItem[];
+        deliveredViaMqtt: boolean;
+        updatedAtUtc: string;
+      }>(`/devices/${deviceId}/timers`);
+      return {
+        deviceId: data.deviceId,
+        timers: Array.isArray(data.timers) ? data.timers : [],
+        deliveredViaMqtt: Boolean(data.deliveredViaMqtt),
+        updatedAtUtc: data.updatedAtUtc
+      };
+    } catch (err: any) {
+      const serverMsg = err.response?.data?.error || err.response?.data?.message || err.message;
+      throw new Error(serverMsg || 'No se pudieron cargar los temporizadores del dispositivo');
+    }
+  },
+
+  async updateDeviceTimers(
+    deviceId: string,
+    timers: DeviceTimerItem[]
+  ): Promise<{
+    deviceId: string;
+    timers: DeviceTimerItem[];
+    deliveredViaMqtt: boolean;
+    updatedAtUtc: string;
+  }> {
+    try {
+      const { data } = await apiClient.put<{
+        deviceId: string;
+        timers: DeviceTimerItem[];
+        deliveredViaMqtt: boolean;
+        updatedAtUtc: string;
+      }>(`/devices/${deviceId}/timers`, { timers });
+      return data;
+    } catch (err: any) {
+      const serverMsg = err.response?.data?.error || err.response?.data?.message || err.message;
+      throw new Error(serverMsg || 'No se pudo guardar la programación del dispositivo');
+    }
+  },
+
+  async probeDeviceLocalLan(localIp?: string | null, port = 8081): Promise<LocalLanProbeResult> {
+    const cleanIp = (localIp || '').trim();
+    if (!cleanIp) {
+      return { reachable: false };
+    }
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => controller.abort(), 2400);
+    try {
+      const res = await fetch(`http://${cleanIp}:${port}/zeroconf/info`, {
+        method: 'GET',
+        signal: controller.signal
+      });
+      if (!res.ok) {
+        return { reachable: false };
+      }
+      const raw = await res.json();
+      const d = raw?.data ?? raw ?? {};
+      const ssid = typeof d.ssid === 'string' && d.ssid.trim()
+        ? d.ssid.trim()
+        : typeof d.configured_ssid === 'string' && d.configured_ssid.trim()
+        ? d.configured_ssid.trim()
+        : undefined;
+      const reportedIp = typeof d.local_ip === 'string' && d.local_ip.trim()
+        ? d.local_ip.trim()
+        : cleanIp;
+      const lanProof = typeof d.lan_proof === 'string' && d.lan_proof.trim()
+        ? d.lan_proof.trim()
+        : undefined;
+      return {
+        reachable: true,
+        ssid,
+        localIp: reportedIp,
+        lanProof
+      };
+    } catch {
+      return { reachable: false };
+    } finally {
+      window.clearTimeout(timer);
+    }
+  },
+
+  async changeDeviceWifi(
+    deviceId: string,
+    payload: {
+      ssid: string;
+      password?: string;
+      clientWifiSsid?: string | null;
+      lanProof?: string | null;
+      clientPlatform?: string;
+    }
+  ): Promise<{
+    deviceId: string;
+    chipId: string;
+    targetSsid: string;
+    requestId: string;
+    dispatchedAtUtc: string;
+  }> {
+    try {
+      const { data } = await apiClient.post(`/devices/${deviceId}/wifi`, payload);
+      return data;
+    } catch (err: any) {
+      const serverMsg = err.response?.data?.error || err.response?.data?.message || err.message;
+      throw new Error(
+        serverMsg ||
+          'No se pudo actualizar la red Wi-Fi del dispositivo. Verifique que esté en la misma red local.'
+      );
     }
   },
 

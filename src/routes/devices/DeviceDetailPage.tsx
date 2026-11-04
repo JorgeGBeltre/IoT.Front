@@ -24,10 +24,11 @@ import {
   Building2,
   Check,
   Tags,
-  Trash2
+  Trash2,
+  Wifi
 } from 'lucide-react';
 import { apiClient } from '../../shared/api/client';
-import { api } from '../../services/api';
+import { api, DeviceTimerItem, LocalLanProbeResult } from '../../services/api';
 import { signalRService } from '../../services/signalr';
 import { useDeviceStore } from '../../shared/store/deviceStore';
 import { useUiStore } from '../../shared/store/uiStore';
@@ -70,6 +71,8 @@ interface DeviceDetail {
   latestMetrics?: Record<string, unknown>;
   firmwareVersion?: string | null;
   channelCount?: number | null;
+  wifiSsid?: string | null;
+  localIp?: string | null;
   /**
    * Cliente de negocio al que pertenece el dispositivo. El DTO del backend puede no
    * traerlos todavía; en ese caso la UI muestra un estado neutro ("Sin asignar").
@@ -221,6 +224,37 @@ export const DeviceDetailPage: React.FC = () => {
   const [switchOverrides, setSwitchOverrides] = useState<Record<string, boolean>>({});
   const [isTogglingSwitch, setIsTogglingSwitch] = useState(false);
   const [switchError, setSwitchError] = useState<string>('');
+  const [deviceTimers, setDeviceTimers] = useState<DeviceTimerItem[]>([]);
+
+  // Cambio de red Wi-Fi (MQTT 5.0 condicionado a misma red local)
+  const [lanProbe, setLanProbe] = useState<LocalLanProbeResult>({ reachable: false });
+  const [probingLan, setProbingLan] = useState(false);
+  const [newWifiSsid, setNewWifiSsid] = useState('');
+  const [newWifiPassword, setNewWifiPassword] = useState('');
+  const [changingWifi, setChangingWifi] = useState(false);
+  const [wifiMsg, setWifiMsg] = useState('');
+  const [wifiError, setWifiError] = useState('');
+
+  const handleSaveDeviceTimers = async (nextTimers: DeviceTimerItem[]) => {
+    if (!device) return;
+    const res = await api.updateDeviceTimers(device.id, nextTimers);
+    setDeviceTimers(res.timers);
+  };
+
+  const runLocalLanProbe = useCallback(async (ip?: string | null) => {
+    const cleanIp = (ip || '').trim();
+    if (!cleanIp) {
+      setLanProbe({ reachable: false });
+      return;
+    }
+    setProbingLan(true);
+    try {
+      const result = await api.probeDeviceLocalLan(cleanIp);
+      setLanProbe(result);
+    } finally {
+      setProbingLan(false);
+    }
+  }, []);
 
   const switchLayout = device ? mapSwitchChannels(device, switchOverrides) : null;
 
@@ -287,16 +321,18 @@ export const DeviceDetailPage: React.FC = () => {
     setState('loading');
     setError('');
     try {
-      const [deviceRes, posRes] = await Promise.all([
+      const [deviceRes, posRes, timersRes] = await Promise.all([
         apiClient.get<DeviceDetail>(`/devices/${id}`),
         apiClient
           .get<{ positions: HistoricalPosition[] }>(`/devices/${id}/positions?limit=50`)
-          .catch(() => ({ data: { positions: [] } }))
+          .catch(() => ({ data: { positions: [] } })),
+        api.getDeviceTimers(id).catch(() => ({ deviceId: id, timers: [] as DeviceTimerItem[], deliveredViaMqtt: false, updatedAtUtc: '' }))
       ]);
       setDevice(deviceRes.data);
       setEditName(deviceRes.data.name);
       setSelectedCustomerId(deviceRes.data.customerId ?? '');
       setPositions(posRes.data?.positions ?? []);
+      setDeviceTimers(timersRes.timers ?? []);
       setState('ready');
     } catch (e) {
       const err = e as { response?: { status?: number } };
@@ -312,6 +348,12 @@ export const DeviceDetailPage: React.FC = () => {
   useEffect(() => {
     load();
   }, [id]);
+
+  useEffect(() => {
+    if (activeTab === 'settings' && device?.localIp) {
+      runLocalLanProbe(device.localIp);
+    }
+  }, [activeTab, device?.localIp, runLocalLanProbe]);
 
   // Sincronización en tiempo real vía SignalR para reflejar confirmaciones físicas del relé y presencia
   useEffect(() => {
@@ -530,6 +572,58 @@ export const DeviceDetailPage: React.FC = () => {
     }
   };
 
+  const currentWifiSsid = lanProbe.ssid || device.wifiSsid || null;
+  const isSameLocalNetworkVerified = Boolean(isOnline && lanProbe.reachable && lanProbe.lanProof);
+
+  const handleChangeDeviceWifi = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!device) return;
+    setWifiMsg('');
+    setWifiError('');
+
+    const targetSsid = newWifiSsid.trim();
+    if (!targetSsid || targetSsid.length > 32) {
+      setWifiError('Indica un nombre de red Wi-Fi 2.4 GHz válido (1 a 32 caracteres).');
+      return;
+    }
+    if (newWifiPassword.length > 0 && (newWifiPassword.length < 8 || newWifiPassword.length > 64)) {
+      setWifiError('La contraseña Wi-Fi debe estar vacía (red abierta) o tener entre 8 y 64 caracteres.');
+      return;
+    }
+    if (!isSameLocalNetworkVerified) {
+      setWifiError(
+        currentWifiSsid
+          ? `Tu PC debe estar conectado a la misma red Wi-Fi local (${currentWifiSsid}) que el dispositivo para cambiar sus credenciales.`
+          : 'Tu PC debe estar en la misma red local Wi-Fi que el dispositivo para cambiar sus credenciales.'
+      );
+      return;
+    }
+
+    setChangingWifi(true);
+    try {
+      await api.changeDeviceWifi(device.id, {
+        ssid: targetSsid,
+        password: newWifiPassword,
+        clientWifiSsid: currentWifiSsid,
+        lanProof: lanProbe.lanProof ?? null,
+        clientPlatform: 'web'
+      });
+      setNewWifiPassword('');
+      setWifiMsg(
+        `Credenciales enviadas por MQTT 5.0 hacia "${targetSsid}". Si la nueva red responde, el equipo migrará automáticamente; de lo contrario conservará su red actual.`
+      );
+    } catch (err: unknown) {
+      setWifiError(
+        sanitizeUserFacingError(
+          err,
+          'No se pudo cambiar la red Wi-Fi. Verifica que tu PC esté en la misma red local que el dispositivo.'
+        )
+      );
+    } finally {
+      setChangingWifi(false);
+    }
+  };
+
   return (
     <div className="space-y-6">
       <PageHeader
@@ -618,6 +712,8 @@ export const DeviceDetailPage: React.FC = () => {
                 onToggleChannel={handleToggleSwitchChannel}
                 onTurnAll={handleTurnAllSwitch}
                 isToggling={isTogglingSwitch}
+                timers={deviceTimers}
+                onSaveTimers={handleSaveDeviceTimers}
               />
             </Panel>
           )}
@@ -935,6 +1031,134 @@ export const DeviceDetailPage: React.FC = () => {
                 Guardar cambios
               </Button>
             </form>
+          </Panel>
+
+          <Panel
+            title="Red Wi-Fi del dispositivo"
+            subtitle="Envía nuevas credenciales 2.4 GHz por MQTT 5.0 únicamente cuando este equipo y tu PC comparten la misma red Wi-Fi local."
+            actions={
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                icon={RefreshCw}
+                loading={probingLan}
+                onClick={() => runLocalLanProbe(device.localIp)}
+              >
+                Verificar red local
+              </Button>
+            }
+          >
+            <div className="max-w-xl space-y-4 text-xs">
+              <div className="grid grid-cols-1 gap-3 rounded-lg border border-[var(--iot-surface-border)] bg-[var(--iot-surface-2)]/60 p-3 sm:grid-cols-3">
+                <div>
+                  <span className="block text-[11px] text-[var(--iot-ink-tertiary)]">Red Wi-Fi actual</span>
+                  <span className="mt-0.5 inline-flex items-center gap-1.5 font-semibold text-[var(--iot-ink-primary)]">
+                    <Wifi className="h-3.5 w-3.5 text-[var(--iot-primary)]" />
+                    {currentWifiSsid || 'Sin reportar'}
+                  </span>
+                </div>
+                <div>
+                  <span className="block text-[11px] text-[var(--iot-ink-tertiary)]">Dirección IP local</span>
+                  <span className="mt-0.5 block iot-mono font-medium text-[var(--iot-ink-primary)]">
+                    {lanProbe.localIp || device.localIp || 'No disponible'}
+                  </span>
+                </div>
+                <div>
+                  <span className="block text-[11px] text-[var(--iot-ink-tertiary)]">Verificación de red</span>
+                  <div className="mt-0.5">
+                    {probingLan ? (
+                      <Badge tone="neutral">Comprobando…</Badge>
+                    ) : isSameLocalNetworkVerified ? (
+                      <Badge tone="success">Misma red local</Badge>
+                    ) : (
+                      <Badge tone="warning">Fuera de la red local</Badge>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              {!isOnline ? (
+                <div className="flex items-start gap-2 rounded-lg border border-[var(--iot-warning)]/30 bg-[var(--iot-warning-soft)] p-3 text-[var(--iot-warning)]">
+                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                  <span>
+                    El dispositivo está desconectado. Debe tener sesión MQTT 5.0 en línea y compartir red local con tu PC para adoptar una nueva red Wi-Fi.
+                  </span>
+                </div>
+              ) : !isSameLocalNetworkVerified && !probingLan ? (
+                <div className="flex items-start gap-2 rounded-lg border border-[var(--iot-warning)]/30 bg-[var(--iot-warning-soft)] p-3 text-[var(--iot-warning)]">
+                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                  <span>
+                    Cambio bloqueado por seguridad: tu PC no tiene alcance directo al dispositivo en{' '}
+                    <strong>{currentWifiSsid || 'su red Wi-Fi actual'}</strong>. Conéctate primero a esa misma red Wi-Fi y pulsa{' '}
+                    <strong>Verificar red local</strong>.
+                  </span>
+                </div>
+              ) : null}
+
+              <form onSubmit={handleChangeDeviceWifi} className="space-y-3">
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-[var(--iot-ink-secondary)]">
+                    Nueva red Wi-Fi (2.4 GHz SSID)
+                  </label>
+                  <TextInput
+                    value={newWifiSsid}
+                    onChange={(e) => {
+                      setNewWifiSsid(e.target.value);
+                      setWifiMsg('');
+                      setWifiError('');
+                    }}
+                    placeholder="Nombre de la nueva red Wi-Fi 2.4 GHz"
+                    maxLength={32}
+                    disabled={!isSameLocalNetworkVerified || changingWifi}
+                    required
+                  />
+                </div>
+
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-[var(--iot-ink-secondary)]">
+                    Contraseña de la nueva red Wi-Fi
+                  </label>
+                  <TextInput
+                    type="password"
+                    value={newWifiPassword}
+                    onChange={(e) => {
+                      setNewWifiPassword(e.target.value);
+                      setWifiMsg('');
+                      setWifiError('');
+                    }}
+                    placeholder="Dejar en blanco únicamente si la red es abierta"
+                    maxLength={64}
+                    autoComplete="new-password"
+                    disabled={!isSameLocalNetworkVerified || changingWifi}
+                  />
+                </div>
+
+                {wifiMsg && (
+                  <div className="flex items-start gap-2 rounded-lg border border-[var(--iot-success)]/30 bg-[var(--iot-success-soft)] p-3 text-[var(--iot-success)]">
+                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
+                    <span>{wifiMsg}</span>
+                  </div>
+                )}
+
+                {wifiError && (
+                  <div className="flex items-start gap-2 rounded-lg border border-[var(--iot-danger)]/30 bg-[var(--iot-danger-soft)] p-3 text-[var(--iot-danger)]">
+                    <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                    <span>{wifiError}</span>
+                  </div>
+                )}
+
+                <Button
+                  type="submit"
+                  variant="primary"
+                  icon={Send}
+                  loading={changingWifi}
+                  disabled={!isSameLocalNetworkVerified || !newWifiSsid.trim()}
+                >
+                  Enviar nueva red Wi-Fi por MQTT 5.0
+                </Button>
+              </form>
+            </div>
           </Panel>
 
           <Panel

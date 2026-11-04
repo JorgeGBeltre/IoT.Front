@@ -91,6 +91,8 @@ export interface Device {
   latestPosition?: LivePosition | null;
   latestMetrics?: Record<string, number | boolean> | null;
   channelCount?: number | null;
+  wifiSsid?: string | null;
+  localIp?: string | null;
 }
 
 export interface Tenant {
