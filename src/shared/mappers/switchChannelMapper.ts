@@ -22,6 +22,7 @@ export interface SwitchDeviceLayout {
  */
 export interface SwitchDeviceLike {
   id: string;
+  chipId?: string;
   name?: string;
   model?: string;
   capabilities?: string[];
@@ -141,13 +142,24 @@ export function mapSwitchChannels(
     if (overriddenStates && overriddenStates[overrideKey] !== undefined) {
       state = overriddenStates[overrideKey];
     } else {
-      // Lookup state in metrics
+      // Lookup state in canonical and legacy relay metric keys
+      const chipPrefix = device.chipId ? `${device.chipId}-${String(i).padStart(2, '0')}_state_binary` : '';
       const rawVal =
         metrics[`switch_${i}`] ??
+        metrics[`relay_state_${i}`] ??
+        metrics[`relay_${i}_state_binary`] ??
+        metrics[`device_switch${i}_state_binary`] ??
+        (chipPrefix ? metrics[chipPrefix] : undefined) ??
         metrics[`channel_${i}`] ??
         metrics[`relay_${i}`] ??
         metrics[`power_${i}`] ??
-        (i === 1 ? (metrics.state ?? metrics.power ?? metrics.power_state) : false);
+        (i === 1
+          ? (metrics.relay_state ??
+             metrics.relay_state_binary ??
+             metrics.state ??
+             metrics.power ??
+             metrics.power_state)
+          : undefined);
 
       if (typeof rawVal === 'boolean') {
         state = rawVal;
@@ -156,9 +168,10 @@ export function mapSwitchChannels(
       } else if (typeof rawVal === 'string') {
         const s = rawVal.toLowerCase();
         state = s === 'on' || s === 'true' || s === '1';
-      } else if (i === 1) {
-        // Fallback for primary switch
-        state = device.operationalStatus === 'Online' || device.operationalStatus === 'Moving';
+      } else {
+        // Sin telemetría explícita de encendido, el estado inicial seguro es apagado (false),
+        // nunca asumir encendido sólo porque el equipo esté Online.
+        state = false;
       }
     }
 

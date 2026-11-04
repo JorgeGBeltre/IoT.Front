@@ -28,6 +28,7 @@ import {
 } from 'lucide-react';
 import { apiClient } from '../../shared/api/client';
 import { api } from '../../services/api';
+import { signalRService } from '../../services/signalr';
 import { useDeviceStore } from '../../shared/store/deviceStore';
 import { useUiStore } from '../../shared/store/uiStore';
 import { sanitizeUserFacingError } from '../../shared/presentation/labels';
@@ -63,6 +64,7 @@ interface DeviceDetail {
   adminStatus: string;
   operationalStatus: string;
   createdAt: string;
+  lastSeenAt?: string | null;
   lastCommunication?: string | null;
   capabilities?: string[];
   latestMetrics?: Record<string, unknown>;
@@ -217,12 +219,14 @@ export const DeviceDetailPage: React.FC = () => {
   // Switch overrides and handlers for the tactile switch control
   const [switchOverrides, setSwitchOverrides] = useState<Record<string, boolean>>({});
   const [isTogglingSwitch, setIsTogglingSwitch] = useState(false);
+  const [switchError, setSwitchError] = useState<string>('');
 
   const switchLayout = device ? mapSwitchChannels(device, switchOverrides) : null;
 
   const handleToggleSwitchChannel = async (channelIndex: number, nextState: boolean) => {
     if (!device) return;
     setIsTogglingSwitch(true);
+    setSwitchError('');
     const key = `${device.id}_ch${channelIndex}`;
     setSwitchOverrides((prev) => ({ ...prev, [key]: nextState }));
 
@@ -233,8 +237,14 @@ export const DeviceDetailPage: React.FC = () => {
         payloadJson: JSON.stringify({ channel: channelIndex, state: nextState ? 'ON' : 'OFF' }),
         allowOfflineQueueing: false
       });
-    } catch {
+    } catch (e) {
       setSwitchOverrides((prev) => ({ ...prev, [key]: !nextState }));
+      const err = e as { response?: { data?: { error?: string } } };
+      setSwitchError(
+        sanitizeUserFacingError(
+          err.response?.data?.error || (e as Error).message || 'No se pudo enviar la orden al interruptor.'
+        )
+      );
     } finally {
       setIsTogglingSwitch(false);
     }
@@ -243,8 +253,11 @@ export const DeviceDetailPage: React.FC = () => {
   const handleTurnAllSwitch = async (nextState: boolean) => {
     if (!device || !switchLayout) return;
     setIsTogglingSwitch(true);
+    setSwitchError('');
+    const prevLayoutStates: Record<string, boolean> = {};
     const newOverrides: Record<string, boolean> = {};
     switchLayout.channels.forEach((c) => {
+      prevLayoutStates[`${device.id}_ch${c.channelIndex}`] = c.state;
       newOverrides[`${device.id}_ch${c.channelIndex}`] = nextState;
     });
     setSwitchOverrides((prev) => ({ ...prev, ...newOverrides }));
@@ -256,8 +269,14 @@ export const DeviceDetailPage: React.FC = () => {
         payloadJson: JSON.stringify({ state: nextState ? 'ON' : 'OFF' }),
         allowOfflineQueueing: false
       });
-    } catch {
-      // rollback
+    } catch (e) {
+      setSwitchOverrides((prev) => ({ ...prev, ...prevLayoutStates }));
+      const err = e as { response?: { data?: { error?: string } } };
+      setSwitchError(
+        sanitizeUserFacingError(
+          err.response?.data?.error || (e as Error).message || 'No se pudo enviar la orden al interruptor.'
+        )
+      );
     } finally {
       setIsTogglingSwitch(false);
     }
@@ -291,6 +310,65 @@ export const DeviceDetailPage: React.FC = () => {
 
   useEffect(() => {
     load();
+  }, [id]);
+
+  // Sincronización en tiempo real vía SignalR para reflejar confirmaciones físicas del relé y presencia
+  useEffect(() => {
+    if (!id) return;
+
+    const unsubTelemetry = signalRService.onTelemetryReceived((data) => {
+      setDevice((prev) => {
+        if (!prev) return prev;
+        const matchesId = data.deviceId === prev.id;
+        const matchesChip = Boolean(data.chipId && prev.chipId && data.chipId.toUpperCase() === prev.chipId.toUpperCase());
+        if (!matchesId && !matchesChip) return prev;
+
+        const incoming = data.metrics || {};
+        const hasRelayMetric = Object.keys(incoming).some(
+          (k) =>
+            k.startsWith('switch_') ||
+            k.startsWith('relay_') ||
+            k.includes('switch') ||
+            k === 'state' ||
+            k === 'power'
+        );
+        if (hasRelayMetric) {
+          setSwitchOverrides({});
+          setSwitchError('');
+        }
+
+        const nowIso = new Date().toISOString();
+        return {
+          ...prev,
+          operationalStatus: 'Online',
+          lastSeenAt: nowIso,
+          lastCommunication: nowIso,
+          latestMetrics: { ...(prev.latestMetrics || {}), ...incoming }
+        };
+      });
+    });
+
+    const unsubStatus = signalRService.onDeviceStatusUpdated((data) => {
+      setDevice((prev) => {
+        if (!prev) return prev;
+        const matchesId = data.deviceId === prev.id;
+        const matchesChip = Boolean(data.chipId && prev.chipId && data.chipId.toUpperCase() === prev.chipId.toUpperCase());
+        if (!matchesId && !matchesChip) return prev;
+
+        const ts = data.timestamp || new Date().toISOString();
+        return {
+          ...prev,
+          operationalStatus: data.status,
+          lastSeenAt: data.status === 'Online' ? ts : prev.lastSeenAt,
+          lastCommunication: data.status === 'Online' ? ts : prev.lastCommunication
+        };
+      });
+    });
+
+    return () => {
+      unsubTelemetry();
+      unsubStatus();
+    };
   }, [id]);
 
   // El selector de asignación se alimenta del árbol de clientes (lista plana ya acotada
@@ -505,6 +583,11 @@ export const DeviceDetailPage: React.FC = () => {
                 </Badge>
               }
             >
+              {switchError && (
+                <div className="mb-3 rounded-xl border border-red-500/30 bg-red-500/10 px-3.5 py-2 text-xs text-red-600 dark:text-red-400">
+                  {switchError}
+                </div>
+              )}
               <TactileSwitchControl
                 layout={switchLayout}
                 onToggleChannel={handleToggleSwitchChannel}
@@ -568,7 +651,9 @@ export const DeviceDetailPage: React.FC = () => {
               <div className="flex items-center justify-between">
                 <span className="text-[var(--iot-ink-secondary)]">Última Transmisión</span>
                 <span className="iot-mono font-medium text-[var(--iot-ink-primary)]">
-                  {device.lastCommunication ? new Date(device.lastCommunication).toLocaleTimeString() : 'Sin registros'}
+                  {(device.lastSeenAt ?? device.lastCommunication)
+                    ? new Date((device.lastSeenAt ?? device.lastCommunication)!).toLocaleTimeString()
+                    : 'Sin registros'}
                 </span>
               </div>
 

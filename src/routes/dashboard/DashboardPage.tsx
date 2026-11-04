@@ -5,6 +5,7 @@ import { useUiStore } from '../../shared/store/uiStore';
 import { useAuthStore } from '../../shared/store/authStore';
 import { FleetMap } from '../../components/FleetMap';
 import { SwitchControlCard } from '../../components/SwitchControlCard';
+import { mapSwitchChannels } from '../../shared/mappers/switchChannelMapper';
 import {
   LayoutDashboard,
   Map,
@@ -73,19 +74,23 @@ export const DashboardPage: React.FC = () => {
 
   const handleToggleSwitch = async (deviceId: string) => {
     setTogglingId(deviceId);
-    const nextState = !switchStates[deviceId];
+    const targetDev = devices.find((d) => d.id === deviceId);
+    const current =
+      switchStates[deviceId] ??
+      (targetDev ? (mapSwitchChannels(targetDev).channels[0]?.state ?? false) : false);
+    const nextState = !current;
     setSwitchStates((prev) => ({ ...prev, [deviceId]: nextState }));
 
     try {
       await apiClient.post(`/devices/${deviceId}/commands`, {
         commandName: 'SET_POWER',
         arguments: { state: nextState ? 'ON' : 'OFF', channel: 1 },
-        payloadJson: JSON.stringify({ state: nextState ? 'ON' : 'OFF' }),
+        payloadJson: JSON.stringify({ channel: 1, state: nextState ? 'ON' : 'OFF' }),
         allowOfflineQueueing: false
       });
     } catch {
       // rollback on error
-      setSwitchStates((prev) => ({ ...prev, [deviceId]: !nextState }));
+      setSwitchStates((prev) => ({ ...prev, [deviceId]: current }));
     } finally {
       setTogglingId(null);
     }

@@ -63,10 +63,15 @@ export const TelemetryDrawer: React.FC<TelemetryDrawerProps> = ({ device, onClos
       // from/to pero sin params devuelve "último día" según TelemetryController.
       const res = await apiClient.get<{
         metrics: Array<{ recordedAt: string; metrics?: Record<string, unknown> }>;
-      }>(`/devices/${device.id}/metrics`, { params: { limit: 1 } });
-      const latest = res.data.metrics?.[0];
+      }>(`/devices/${device.id}/metrics`, { params: { limit: 5 } });
+      const rows = res.data.metrics ?? [];
+      const latest = rows.length > 0 ? rows[rows.length - 1] : undefined;
       if (latest) {
-        setMetrics(latest.metrics ?? null);
+        const merged = rows.reduce<Record<string, unknown>>(
+          (acc, r) => ({ ...acc, ...(r.metrics ?? {}) }),
+          { ...((device.latestMetrics as Record<string, unknown>) ?? {}) }
+        );
+        setMetrics(merged);
         setMetricsRecordedAt(latest.recordedAt);
       } else if (device.latestMetrics) {
         setMetrics(device.latestMetrics as Record<string, unknown>);

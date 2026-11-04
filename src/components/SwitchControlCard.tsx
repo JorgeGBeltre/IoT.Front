@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Device } from '../types';
 import {
   mapSwitchChannels,
@@ -48,6 +48,10 @@ export const SwitchControlCard: React.FC<SwitchControlCardProps> = ({
   const [isToggling, setIsToggling] = useState(false);
   const [showDetailModal, setShowDetailModal] = useState(false);
   const [feedbackMsg, setFeedbackMsg] = useState<string | null>(null);
+
+  useEffect(() => {
+    setLocalOverrides({});
+  }, [device.latestMetrics]);
 
   // Run automapper to detect 1, 2 or more channels
   const layout = mapSwitchChannels(device, localOverrides);
