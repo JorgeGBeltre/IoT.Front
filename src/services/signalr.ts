@@ -37,7 +37,7 @@ export class SignalRService {
   private onCommandCallbacks: ((data: CommandStatusEvent) => void)[] = [];
   private onOtaCallbacks: ((data: OtaProgressEvent) => void)[] = [];
   private onStatusCallbacks: ((isConnected: boolean) => void)[] = [];
-  private onDeviceStatusCallbacks: ((data: { deviceId: string; chipId?: string; status: 'Online' | 'Offline' | 'Error' | 'Degraded'; timestamp?: string }) => void)[] = [];
+  private onDeviceStatusCallbacks: ((data: { deviceId: string; chipId?: string; status: 'Online' | 'Offline' | 'Error' | 'Degraded' | 'Unlinked'; timestamp?: string }) => void)[] = [];
 
   public isConnected = false;
 
@@ -129,10 +129,14 @@ export class SignalRService {
     this.connection.on('DeviceOtaProgressUpdated', handleOta);
     this.connection.on('OtaProgressUpdated', handleOta);
 
-    // 6. Estado operacional y presencia de dispositivos (Online / Offline / Error)
-    this.connection.on('DeviceStatusUpdated', (data: { deviceId: string; chipId?: string; status: 'Online' | 'Offline' | 'Error' | 'Degraded'; timestamp?: string }) => {
+    // 6. Estado operacional, presencia y desvinculación de dispositivos (Online / Offline / Error / Unlinked)
+    this.connection.on('DeviceStatusUpdated', (data: { deviceId: string; chipId?: string; status: 'Online' | 'Offline' | 'Error' | 'Degraded' | 'Unlinked'; timestamp?: string }) => {
       if (data?.deviceId && data?.status) {
-        useDeviceStore.getState().updateDeviceStatus(data.deviceId, data.status);
+        if (String(data.status).toLowerCase() === 'unlinked') {
+          useDeviceStore.getState().removeDevice(data.deviceId);
+        } else {
+          useDeviceStore.getState().updateDeviceStatus(data.deviceId, data.status as 'Online' | 'Offline' | 'Error' | 'Degraded');
+        }
       }
       this.onDeviceStatusCallbacks.forEach(cb => cb(data));
     });
@@ -212,7 +216,7 @@ export class SignalRService {
     };
   }
 
-  public onDeviceStatusUpdated(callback: (data: { deviceId: string; chipId?: string; status: 'Online' | 'Offline' | 'Error' | 'Degraded'; timestamp?: string }) => void) {
+  public onDeviceStatusUpdated(callback: (data: { deviceId: string; chipId?: string; status: 'Online' | 'Offline' | 'Error' | 'Degraded' | 'Unlinked'; timestamp?: string }) => void) {
     this.onDeviceStatusCallbacks.push(callback);
     return () => {
       this.onDeviceStatusCallbacks = this.onDeviceStatusCallbacks.filter(cb => cb !== callback);

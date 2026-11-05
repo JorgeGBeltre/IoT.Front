@@ -121,13 +121,27 @@ export const api = {
     }
   },
 
-  async deleteDevice(deviceId: string): Promise<void> {
+  async unlinkDevice(deviceId: string): Promise<{
+    deviceId: string;
+    chipId: string;
+    unlinked: boolean;
+    factoryResetDispatchedViaMqtt: boolean;
+    pendingOfflineUnlinkTombstoneRecorded: boolean;
+    unlinkProof?: string | null;
+    localIp?: string | null;
+    unlinkedAt: string;
+  }> {
     try {
-      await apiClient.delete(`/devices/${deviceId}`);
+      const { data } = await apiClient.post(`/devices/${deviceId}/unlink`, {});
+      return data;
     } catch (err: any) {
       const serverMsg = err.response?.data?.error || err.response?.data?.detail || err.message;
       throw new Error(serverMsg || 'No se pudo desvincular el dispositivo');
     }
+  },
+
+  async deleteDevice(deviceId: string): Promise<void> {
+    await this.unlinkDevice(deviceId);
   },
 
   async registerDevice(payload: {

@@ -605,6 +605,13 @@ export const DeviceDetailPage: React.FC = () => {
     });
 
     const unsubStatus = signalRService.onDeviceStatusUpdated((data) => {
+      if (String(data.status).toLowerCase() === 'unlinked') {
+        if (data.deviceId === id) {
+          removeDevice(data.deviceId);
+          navigate('/devices');
+        }
+        return;
+      }
       setDevice((prev) => {
         if (!prev) return prev;
         const matchesId = data.deviceId === prev.id;
@@ -614,7 +621,7 @@ export const DeviceDetailPage: React.FC = () => {
         const ts = data.timestamp || new Date().toISOString();
         return {
           ...prev,
-          operationalStatus: data.status,
+          operationalStatus: data.status as 'Online' | 'Offline' | 'Error' | 'Degraded',
           lastSeenAt: data.status === 'Online' ? ts : prev.lastSeenAt,
           lastCommunication: data.status === 'Online' ? ts : prev.lastCommunication
         };
@@ -755,7 +762,7 @@ export const DeviceDetailPage: React.FC = () => {
     setUnbinding(true);
     setSettingsError('');
     try {
-      await api.deleteDevice(device.id);
+      await api.unlinkDevice(device.id);
       removeDevice(device.id);
       navigate('/devices');
     } catch (err: unknown) {
@@ -1356,11 +1363,11 @@ export const DeviceDetailPage: React.FC = () => {
 
           <Panel
             title="Desvincular dispositivo"
-            subtitle="Retira este equipo de su cuenta y revoca su sesión activa."
+            subtitle="Retira este equipo de su cuenta, borra sus credenciales y lo devuelve a modo emparejamiento de fábrica."
           >
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between text-xs">
               <p className="text-[var(--iot-ink-secondary)] max-w-xl">
-                Al desvincular el equipo dejará de recibir órdenes y podrá volver a vincularse más adelante.
+                Al desvincularlo, el dispositivo borrará sus credenciales guardadas y entrará automáticamente en modo Quick Pairing como de fábrica.
               </p>
               {!confirmUnbind ? (
                 <Button

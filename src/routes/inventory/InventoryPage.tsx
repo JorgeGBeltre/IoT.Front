@@ -122,7 +122,7 @@ export const InventoryPage: React.FC = () => {
     if (!unbindingDevice) return;
     setUnbinding(true);
     try {
-      await api.deleteDevice(unbindingDevice.id);
+      await api.unlinkDevice(unbindingDevice.id);
       removeDevice(unbindingDevice.id);
       setUnbindingDevice(null);
     } catch (err: unknown) {
