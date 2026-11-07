@@ -1,19 +1,15 @@
 import React, { useMemo, useState } from 'react';
 import {
-  Calendar,
-  Clock,
-  RotateCcw,
-  Plus,
-  Trash2,
-  X,
-  Power,
   AlertCircle,
+  Check,
   CheckCircle2,
-  Pencil
+  ChevronLeft,
+  ChevronRight,
+  Plus
 } from 'lucide-react';
 import { DeviceTimerItem } from '../services/api';
 import { SwitchChannel } from '../shared/mappers/switchChannelMapper';
-import { Badge, Button, Switch, SelectInput, cn } from '../shared/ui';
+import { Switch, cn } from '../shared/ui';
 
 export type SwitchAutomationMode = 'schedule' | 'countdown' | 'loop';
 
@@ -26,22 +22,13 @@ interface SwitchAutomationModalProps {
 }
 
 const WEEKDAY_ITEMS = [
-  { bit: 0, short: 'D', full: 'Dom' },
-  { bit: 1, short: 'L', full: 'Lun' },
-  { bit: 2, short: 'M', full: 'Mar' },
-  { bit: 3, short: 'X', full: 'Mié' },
-  { bit: 4, short: 'J', full: 'Jue' },
-  { bit: 5, short: 'V', full: 'Vie' },
-  { bit: 6, short: 'S', full: 'Sáb' }
-] as const;
-
-const COUNTDOWN_PRESETS = [
-  { label: '1 min', seconds: 60 },
-  { label: '5 min', seconds: 5 * 60 },
-  { label: '15 min', seconds: 15 * 60 },
-  { label: '30 min', seconds: 30 * 60 },
-  { label: '1 h', seconds: 60 * 60 },
-  { label: '2 h', seconds: 2 * 60 * 60 }
+  { bit: 0, short: 'D', full: 'Domingo' },
+  { bit: 1, short: 'L', full: 'Lunes' },
+  { bit: 2, short: 'M', full: 'Martes' },
+  { bit: 3, short: 'X', full: 'Miércoles' },
+  { bit: 4, short: 'J', full: 'Jueves' },
+  { bit: 5, short: 'V', full: 'Viernes' },
+  { bit: 6, short: 'S', full: 'Sábado' }
 ] as const;
 
 function shiftWeekdayMask(mask: number, dayShift: number): number {
@@ -94,30 +81,86 @@ function formatWeekdaysLabel(localMask: number): string {
   if (localMask === 0x3e) return 'Lun a Vie';
   if (localMask === 0x41) return 'Fin de semana';
   return WEEKDAY_ITEMS.filter((w) => (localMask & (1 << w.bit)) !== 0)
-    .map((w) => w.full)
+    .map((w) => w.full.slice(0, 3))
     .join(', ');
-}
-
-function formatDurationHuman(totalSeconds: number): string {
-  const safe = Math.max(0, Math.floor(totalSeconds));
-  const h = Math.floor(safe / 3600);
-  const m = Math.floor((safe % 3600) / 60);
-  const s = safe % 60;
-  const parts: string[] = [];
-  if (h > 0) parts.push(`${h} h`);
-  if (m > 0) parts.push(`${m} min`);
-  if (s > 0 || parts.length === 0) parts.push(`${s} s`);
-  return parts.join(' ');
 }
 
 function pad2(val: number): string {
   return String(Math.max(0, Math.floor(val))).padStart(2, '0');
 }
 
+function formatStartDateTimeLocal(epochSec?: number | null): string {
+  const dt = epochSec && epochSec > 1000000000 ? new Date(epochSec * 1000) : new Date();
+  const y = dt.getFullYear();
+  const m = pad2(dt.getMonth() + 1);
+  const d = pad2(dt.getDate());
+  const hh = pad2(dt.getHours());
+  const mm = pad2(dt.getMinutes());
+  return `${y}-${m}-${d} ${hh}:${mm}`;
+}
+
 function makeTimerId(prefix: string): string {
   const rand = Math.random().toString(36).slice(2, 8);
   return `${prefix}_${Date.now().toString(36).slice(-5)}_${rand}`.slice(0, 22);
 }
+
+/**
+ * Columna de rueda vertical estilo tambor (5 filas visibles: -2, -1, 0 seleccionada, +1, +2)
+ * Soporta giro de rueda del ratón y clic directo en cualquier fila vecina.
+ */
+const DrumWheelColumn: React.FC<{
+  itemCount: number;
+  selectedIndex: number;
+  labelBuilder: (index: number) => string;
+  onChange: (nextIndex: number) => void;
+}> = ({ itemCount, selectedIndex, labelBuilder, onChange }) => {
+  const offsets = [-2, -1, 0, 1, 2];
+
+  const handleWheel = (e: React.WheelEvent) => {
+    e.preventDefault();
+    const delta = e.deltaY > 0 ? 1 : -1;
+    const next = Math.max(0, Math.min(itemCount - 1, selectedIndex + delta));
+    if (next !== selectedIndex) {
+      onChange(next);
+    }
+  };
+
+  return (
+    <div
+      onWheel={handleWheel}
+      className="flex flex-1 flex-col items-center justify-center py-2 select-none"
+    >
+      {offsets.map((offset) => {
+        const idx = selectedIndex + offset;
+        const inBounds = idx >= 0 && idx < itemCount;
+        const isCenter = offset === 0;
+        const isOuter = Math.abs(offset) === 2;
+
+        return (
+          <button
+            key={offset}
+            type="button"
+            disabled={!inBounds}
+            onClick={() => {
+              if (inBounds) onChange(idx);
+            }}
+            className={cn(
+              'flex h-9 w-full items-center justify-center transition-all focus:outline-none',
+              !inBounds && 'pointer-events-none opacity-0',
+              isCenter
+                ? 'text-[17px] font-semibold text-[#1A1D21] dark:text-[var(--iot-ink-primary)]'
+                : isOuter
+                ? 'text-[14px] font-normal text-[#B6BBC2] dark:text-white/30'
+                : 'text-[15px] font-normal text-[#9AA0A6] dark:text-white/50 hover:text-[#5A6068]'
+            )}
+          >
+            {inBounds ? labelBuilder(idx) : ''}
+          </button>
+        );
+      })}
+    </div>
+  );
+};
 
 export const SwitchAutomationModal: React.FC<SwitchAutomationModalProps> = ({
   mode,
@@ -134,122 +177,138 @@ export const SwitchAutomationModal: React.FC<SwitchAutomationModalProps> = ({
     [timers, targetType]
   );
 
-  const [editingId, setEditingId] = useState<string | null>(null);
-  const [showEditor, setShowEditor] = useState<boolean>(modeTimers.length === 0);
+  const initialExisting = modeTimers[0] ?? null;
+  const initialLocalSchedule =
+    initialExisting?.type === 'repeat'
+      ? utcScheduleToLocal(
+          initialExisting.hour ?? 7,
+          initialExisting.minute ?? 0,
+          initialExisting.weekdays ?? 0x7f
+        )
+      : null;
+
+  const nowSecInit = Math.floor(Date.now() / 1000);
+  const initialRemSec =
+    initialExisting?.type === 'once' && (initialExisting.at ?? 0) > nowSecInit
+      ? (initialExisting.at ?? nowSecInit + 1800) - nowSecInit
+      : 30 * 60;
+
+  const initialLoopOnSec =
+    initialExisting?.type === 'duration' ? Math.max(60, initialExisting.onDurationSec ?? 1800) : 1800;
+
+  const [editingId, setEditingId] = useState<string | null>(initialExisting?.id ?? null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [statusMsg, setStatusMsg] = useState('');
 
-  // Shared form fields
-  const [actionSwitch, setActionSwitch] = useState<'on' | 'off'>('on');
-  const [selectedChannel, setSelectedChannel] = useState<number>(isMultiChannel ? 0 : 1);
+  // Shared action & channel
+  const [actionSwitch, setActionSwitch] = useState<'on' | 'off'>(
+    initialExisting
+      ? (initialExisting.do?.switch ?? initialExisting.startDo?.switch) === 'off'
+        ? 'off'
+        : 'on'
+      : mode === 'schedule'
+      ? 'off'
+      : 'on'
+  );
+  const [selectedChannel, setSelectedChannel] = useState<number>(
+    initialExisting?.channel ?? (isMultiChannel ? 0 : 1)
+  );
+  const [showActionPicker, setShowActionPicker] = useState(false);
 
-  // Schedule ('repeat') form fields (in local wall-clock time)
-  const [timeStr, setTimeStr] = useState('07:30');
-  const [weekdaysMask, setWeekdaysMask] = useState<number>(0x3e); // Lun-Vie por defecto
+  // Schedule ('repeat') fields
+  const [schHour, setSchHour] = useState<number>(initialLocalSchedule?.hourLocal ?? 7);
+  const [schMinute, setSchMinute] = useState<number>(initialLocalSchedule?.minuteLocal ?? 0);
+  const [weekdaysMask, setWeekdaysMask] = useState<number>(
+    initialLocalSchedule?.weekdaysLocal ?? 0x7f
+  );
+  const [showRepeatPicker, setShowRepeatPicker] = useState(false);
 
-  // Countdown ('once') form fields
-  const [cdHours, setCdHours] = useState(0);
-  const [cdMinutes, setCdMinutes] = useState(15);
-  const [cdSeconds, setCdSeconds] = useState(0);
+  // Timer ('once') fields
+  const [cdHours, setCdHours] = useState<number>(
+    Math.min(23, Math.floor(initialRemSec / 3600))
+  );
+  const [cdMinutes, setCdMinutes] = useState<number>(
+    Math.max(
+      Math.floor(initialRemSec / 3600) === 0 ? 1 : 0,
+      Math.min(59, Math.floor((initialRemSec % 3600) / 60))
+    )
+  );
 
-  // Loop ('duration') form fields
-  const [loopOnMin, setLoopOnMin] = useState(30);
-  const [loopOnSec, setLoopOnSec] = useState(0);
-  const [loopOffMin, setLoopOffMin] = useState(15);
-  const [loopOffSec, setLoopOffSec] = useState(0);
-  const [loopStartOn, setLoopStartOn] = useState(true);
+  // Loop Timer ('duration') fields
+  const [loopMethod, setLoopMethod] = useState<'Repeat' | 'Alternate'>('Repeat');
+  const [loopStartDateTime, setLoopStartDateTime] = useState<string>(
+    formatStartDateTimeLocal(initialExisting?.startAt)
+  );
+  const [ editingStartDateTime, setEditingStartDateTime] = useState(false);
+  const [loopHours, setLoopHours] = useState<number>(
+    Math.min(23, Math.floor(initialLoopOnSec / 3600))
+  );
+  const [loopMinutes, setLoopMinutes] = useState<number>(
+    Math.max(
+      Math.floor(initialLoopOnSec / 3600) === 0 ? 1 : 0,
+      Math.min(59, Math.floor((initialLoopOnSec % 3600) / 60))
+    )
+  );
+  const [showLoopDurationWheel, setShowLoopDurationWheel] = useState(false);
+  const [loopEnabled, setLoopEnabled] = useState<boolean>(
+    initialExisting?.type === 'duration' ? initialExisting.enabled : false
+  );
 
-  const meta = useMemo(() => {
-    if (mode === 'schedule') {
-      return {
-        title: 'Programación horaria',
-        subtitle: 'Enciende o apaga automáticamente a una hora exacta y en los días elegidos.',
-        icon: Calendar,
-        emptyTitle: 'Sin horarios configurados',
-        emptyDescription: 'Agrega un horario para accionar el interruptor automáticamente según el reloj.',
-        addButtonLabel: 'Nuevo horario'
-      };
-    }
-    if (mode === 'countdown') {
-      return {
-        title: 'Temporizador de cuenta regresiva',
-        subtitle: 'Ejecuta un cambio de estado una sola vez al finalizar el tiempo indicado.',
-        icon: Clock,
-        emptyTitle: 'Sin cuentas regresivas activas',
-        emptyDescription: 'Define en cuántos minutos u horas deseas encender o apagar el equipo.',
-        addButtonLabel: 'Nueva cuenta regresiva'
-      };
-    }
-    return {
-      title: 'Temporizador cíclico',
-      subtitle: 'Alterna continuamente entre tiempo de encendido y tiempo de apagado.',
-      icon: RotateCcw,
-      emptyTitle: 'Sin ciclos configurados',
-      emptyDescription: 'Configura duraciones periódicas de encendido y apagado continuo.',
-      addButtonLabel: 'Nuevo ciclo'
-    };
-  }, [mode]);
+  const headerTitle =
+    mode === 'schedule'
+      ? 'Programación'
+      : mode === 'countdown'
+      ? 'Temporizador'
+      : 'Temporizador cíclico';
 
-  const resetEditorForNew = () => {
-    setEditingId(null);
-    setError('');
-    setStatusMsg('');
-    setActionSwitch('on');
-    setSelectedChannel(isMultiChannel ? 0 : 1);
-    setTimeStr('07:30');
-    setWeekdaysMask(0x3e);
-    setCdHours(0);
-    setCdMinutes(15);
-    setCdSeconds(0);
-    setLoopOnMin(30);
-    setLoopOnSec(0);
-    setLoopOffMin(15);
-    setLoopOffSec(0);
-    setLoopStartOn(true);
-    setShowEditor(true);
-  };
-
-  const openEditorForItem = (item: DeviceTimerItem) => {
+  const loadItemIntoForm = (item: DeviceTimerItem) => {
     setEditingId(item.id);
     setError('');
     setStatusMsg('');
     setSelectedChannel(isMultiChannel ? item.channel : item.channel || 1);
-
     if (item.type === 'repeat') {
-      const local = utcScheduleToLocal(item.hour ?? 0, item.minute ?? 0, item.weekdays ?? 0x7f);
-      setTimeStr(`${pad2(local.hourLocal)}:${pad2(local.minuteLocal)}`);
+      const local = utcScheduleToLocal(item.hour ?? 7, item.minute ?? 0, item.weekdays ?? 0x7f);
+      setSchHour(local.hourLocal);
+      setSchMinute(local.minuteLocal);
       setWeekdaysMask(local.weekdaysLocal);
       setActionSwitch(item.do?.switch === 'off' ? 'off' : 'on');
     } else if (item.type === 'once') {
       const nowSec = Math.floor(Date.now() / 1000);
-      const remaining = Math.max(60, (item.at ?? nowSec + 900) - nowSec);
-      setCdHours(Math.floor(remaining / 3600));
-      setCdMinutes(Math.floor((remaining % 3600) / 60));
-      setCdSeconds(remaining % 60);
+      const rem = Math.max(60, (item.at ?? nowSec + 1800) - nowSec);
+      setCdHours(Math.min(23, Math.floor(rem / 3600)));
+      setCdMinutes(Math.min(59, Math.floor((rem % 3600) / 60)));
       setActionSwitch(item.do?.switch === 'off' ? 'off' : 'on');
     } else if (item.type === 'duration') {
-      const onSec = Math.max(1, item.onDurationSec ?? 60);
-      const period = Math.max(onSec + 1, item.periodSec ?? onSec + 60);
-      const offSec = Math.max(1, period - onSec);
-      setLoopOnMin(Math.floor(onSec / 60));
-      setLoopOnSec(onSec % 60);
-      setLoopOffMin(Math.floor(offSec / 60));
-      setLoopOffSec(offSec % 60);
-      setLoopStartOn(item.startDo?.switch !== 'off');
+      const onSec = Math.max(60, item.onDurationSec ?? 1800);
+      setLoopHours(Math.min(23, Math.floor(onSec / 3600)));
+      setLoopMinutes(Math.min(59, Math.floor((onSec % 3600) / 60)));
+      setLoopStartDateTime(formatStartDateTimeLocal(item.startAt));
+      setActionSwitch(item.startDo?.switch === 'off' ? 'off' : 'on');
+      setLoopEnabled(item.enabled);
     }
-    setShowEditor(true);
   };
 
-  const channelLabel = (channel: number): string => {
-    if (!isMultiChannel) return 'Canal principal';
-    if (channel === 0) return 'Todos los canales';
-    const found = channels.find((c) => c.channelIndex === channel);
-    return found ? found.name : `Interruptor ${channel}`;
-  };
-
-  const handleToggleWeekdayBit = (bit: number) => {
-    setWeekdaysMask((prev) => prev ^ (1 << bit));
+  const resetForNew = () => {
+    setEditingId(null);
+    setError('');
+    setStatusMsg('');
+    if (mode === 'schedule') {
+      setSchHour(7);
+      setSchMinute(0);
+      setWeekdaysMask(0x7f);
+      setActionSwitch('off');
+    } else if (mode === 'countdown') {
+      setCdHours(0);
+      setCdMinutes(30);
+      setActionSwitch('on');
+    } else {
+      setLoopHours(0);
+      setLoopMinutes(30);
+      setLoopStartDateTime(formatStartDateTimeLocal());
+      setActionSwitch('on');
+      setLoopEnabled(true);
+    }
   };
 
   const handlePersistList = async (nextTimers: DeviceTimerItem[], feedback: string) => {
@@ -260,31 +319,26 @@ export const SwitchAutomationModal: React.FC<SwitchAutomationModalProps> = ({
       await onSave(nextTimers);
       setStatusMsg(feedback);
     } catch (e) {
-      setError((e as Error).message || 'No se pudo guardar la configuración en el dispositivo.');
+      setError((e as Error).message || 'No se pudo sincronizar la programación con el dispositivo.');
       throw e;
     } finally {
       setSaving(false);
     }
   };
 
-  const handleSaveEntry = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleSaveEntry = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
     setError('');
 
     if (!editingId && timers.length >= 8) {
-      setError('El dispositivo admite hasta 8 temporizadores combinados. Elimina alguno antes de agregar otro.');
+      setError('El dispositivo admite hasta 8 temporizadores combinados.');
       return;
     }
 
     let built: DeviceTimerItem;
 
     if (mode === 'schedule') {
-      const [hRaw, mRaw] = timeStr.split(':').map((v) => Number(v));
-      if (!Number.isFinite(hRaw) || !Number.isFinite(mRaw) || hRaw < 0 || hRaw > 23 || mRaw < 0 || mRaw > 59) {
-        setError('Selecciona una hora válida en formato HH:MM.');
-        return;
-      }
-      const utc = localScheduleToUtc(hRaw, mRaw, weekdaysMask);
+      const utc = localScheduleToUtc(schHour, schMinute, weekdaysMask);
       built = {
         id: editingId || makeTimerId('sch'),
         enabled: true,
@@ -296,9 +350,9 @@ export const SwitchAutomationModal: React.FC<SwitchAutomationModalProps> = ({
         do: { switch: actionSwitch }
       };
     } else if (mode === 'countdown') {
-      const totalSeconds = cdHours * 3600 + cdMinutes * 60 + cdSeconds;
-      if (totalSeconds < 5 || totalSeconds > 86400 * 7) {
-        setError('Indica una duración entre 5 segundos y 7 días.');
+      const totalSeconds = cdHours * 3600 + cdMinutes * 60;
+      if (totalSeconds < 60) {
+        setError('Selecciona una duración de al menos 1 minuto.');
         return;
       }
       const targetAt = Math.floor(Date.now() / 1000) + totalSeconds;
@@ -311,109 +365,62 @@ export const SwitchAutomationModal: React.FC<SwitchAutomationModalProps> = ({
         do: { switch: actionSwitch }
       };
     } else {
-      const onSec = loopOnMin * 60 + loopOnSec;
-      const offSec = loopOffMin * 60 + loopOffSec;
-      if (onSec < 1 || offSec < 1) {
-        setError('Tanto el tiempo encendido como el tiempo apagado deben ser de al menos 1 segundo.');
-        return;
-      }
-      if (onSec + offSec > 604800) {
-        setError('El período total del ciclo no puede superar 7 días.');
-        return;
-      }
-      const nowSec = Math.floor(Date.now() / 1000);
+      const onSec = Math.max(60, loopHours * 3600 + loopMinutes * 60);
+      const offSec = onSec;
+      const parsedStart = Date.parse(loopStartDateTime.replace(' ', 'T'));
+      const startEpoch = Number.isFinite(parsedStart)
+        ? Math.floor(parsedStart / 1000)
+        : Math.floor(Date.now() / 1000);
       built = {
         id: editingId || makeTimerId('loop'),
-        enabled: true,
+        enabled: loopEnabled,
         type: 'duration',
         channel: isMultiChannel ? selectedChannel : 1,
-        startAt: nowSec,
+        startAt: startEpoch,
         periodSec: onSec + offSec,
         onDurationSec: onSec,
-        startDo: { switch: loopStartOn ? 'on' : 'off' },
-        endDo: { switch: loopStartOn ? 'off' : 'on' }
+        startDo: { switch: actionSwitch },
+        endDo: { switch: actionSwitch === 'on' ? 'off' : 'on' }
       };
     }
 
-    const nextTimers = editingId
-      ? timers.map((t) => (t.id === editingId ? built : t))
+    const exists = timers.some((t) => t.id === built.id);
+    const nextTimers = exists
+      ? timers.map((t) => (t.id === built.id ? built : t))
       : [...timers, built];
 
     try {
-      await handlePersistList(
-        nextTimers,
-        editingId ? 'Configuración actualizada y enviada al equipo.' : 'Programación guardada y sincronizada por MQTT 5.0.'
-      );
-      setShowEditor(false);
-      setEditingId(null);
+      await handlePersistList(nextTimers, 'Guardado y sincronizado.');
+      setEditingId(built.id);
     } catch {
-      // El mensaje de error ya quedó expuesto en `error`
+      // Error ya mostrado en pantalla
     }
+  };
+
+  const handleDeleteCurrent = async () => {
+    const idToDelete = editingId ?? modeTimers[0]?.id;
+    if (!idToDelete) {
+      onClose();
+      return;
+    }
+    const nextTimers = timers.filter((t) => t.id !== idToDelete);
+    await handlePersistList(nextTimers, 'Eliminado correctamente.').catch(() => undefined);
+    resetForNew();
   };
 
   const handleToggleItemEnabled = async (item: DeviceTimerItem, nextEnabled: boolean) => {
     const nowSec = Math.floor(Date.now() / 1000);
     const updated: DeviceTimerItem =
       item.type === 'once' && nextEnabled && (item.at ?? 0) <= nowSec
-        ? { ...item, enabled: true, at: nowSec + 15 * 60 }
+        ? { ...item, enabled: true, at: nowSec + 30 * 60 }
         : { ...item, enabled: nextEnabled };
-
     const nextTimers = timers.map((t) => (t.id === item.id ? updated : t));
-    await handlePersistList(
-      nextTimers,
-      nextEnabled ? 'Temporizador activado.' : 'Temporizador pausado.'
-    ).catch(() => undefined);
+    await handlePersistList(nextTimers, 'Estado actualizado.').catch(() => undefined);
   };
-
-  const handleDeleteItem = async (id: string) => {
-    const nextTimers = timers.filter((t) => t.id !== id);
-    await handlePersistList(nextTimers, 'Elemento eliminado correctamente.').catch(() => undefined);
-    if (editingId === id) {
-      setEditingId(null);
-      setShowEditor(false);
-    }
-  };
-
-  const renderItemSummary = (item: DeviceTimerItem) => {
-    if (item.type === 'repeat') {
-      const local = utcScheduleToLocal(item.hour ?? 0, item.minute ?? 0, item.weekdays ?? 0x7f);
-      const isOn = item.do?.switch !== 'off';
-      return {
-        primary: `${pad2(local.hourLocal)}:${pad2(local.minuteLocal)}`,
-        secondary: formatWeekdaysLabel(local.weekdaysLocal),
-        badgeText: isOn ? 'Encender' : 'Apagar',
-        badgeTone: (isOn ? 'success' : 'neutral') as 'success' | 'neutral'
-      };
-    }
-    if (item.type === 'once') {
-      const nowSec = Math.floor(Date.now() / 1000);
-      const target = item.at ?? nowSec;
-      const diff = target - nowSec;
-      const targetDate = new Date(target * 1000);
-      const isOn = item.do?.switch !== 'off';
-      return {
-        primary: diff > 0 ? `En ${formatDurationHuman(diff)}` : 'Finalizado',
-        secondary: `Ejecución: ${targetDate.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}`,
-        badgeText: isOn ? 'Encender' : 'Apagar',
-        badgeTone: (isOn ? 'success' : 'neutral') as 'success' | 'neutral'
-      };
-    }
-    const onSec = item.onDurationSec ?? 60;
-    const offSec = Math.max(1, (item.periodSec ?? onSec + 60) - onSec);
-    const startsOn = item.startDo?.switch !== 'off';
-    return {
-      primary: `${formatDurationHuman(onSec)} encendido · ${formatDurationHuman(offSec)} apagado`,
-      secondary: startsOn ? 'Inicia encendido y alterna en bucle' : 'Inicia apagado y alterna en bucle',
-      badgeText: 'Ciclo activo',
-      badgeTone: 'accent' as const
-    };
-  };
-
-  const HeaderIcon = meta.icon;
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-[1px]"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-xs"
       role="dialog"
       aria-modal="true"
       aria-labelledby="switch-automation-title"
@@ -421,197 +428,121 @@ export const SwitchAutomationModal: React.FC<SwitchAutomationModalProps> = ({
         if (e.target === e.currentTarget && !saving) onClose();
       }}
     >
-      <div className="flex max-h-[90vh] w-full max-w-lg flex-col overflow-hidden rounded-xl border border-[var(--iot-surface-border)] bg-[var(--iot-surface-1)] text-[var(--iot-ink-primary)] shadow-2xl">
-        {/* Header */}
-        <header className="flex items-start justify-between gap-3 border-b border-[var(--iot-surface-border)] px-5 py-4">
-          <div className="flex items-start gap-3">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[var(--iot-surface-border)] bg-[var(--iot-surface-2)] text-[var(--iot-primary)]">
-              <HeaderIcon className="h-4 w-4" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h2 id="switch-automation-title" className="text-sm font-semibold text-[var(--iot-ink-primary)]">
-                  {meta.title}
-                </h2>
-                <Badge tone="neutral">{timers.length}/8 ranuras</Badge>
-              </div>
-              <p className="mt-0.5 text-xs text-[var(--iot-ink-secondary)]">{meta.subtitle}</p>
-            </div>
-          </div>
+      <div className="flex max-h-[92vh] w-full max-w-md flex-col overflow-hidden rounded-2xl border border-[var(--iot-surface-border)] bg-[#F4F5F7] dark:bg-[var(--iot-surface)] text-[#1A1D21] dark:text-[var(--iot-ink-primary)] shadow-2xl">
+        {/* Header blanco limpio: `<-`, título centrado, `Guardar` a la derecha */}
+        <header className="flex items-center justify-between bg-white dark:bg-[var(--iot-surface-1)] px-4 py-3.5 border-b border-black/5 dark:border-[var(--iot-surface-border)]">
           <button
             type="button"
             onClick={onClose}
             disabled={saving}
-            className="rounded-md p-1.5 text-[var(--iot-ink-tertiary)] hover:bg-[var(--iot-surface-2)] hover:text-[var(--iot-ink-primary)]"
-            aria-label="Cerrar ventana"
+            className="rounded-lg p-1 text-[#1A1D21] dark:text-[var(--iot-ink-primary)] hover:bg-black/5 dark:hover:bg-white/5"
+            aria-label="Volver"
           >
-            <X className="h-4 w-4" />
+            <ChevronLeft className="h-5 w-5" />
           </button>
+
+          <h2
+            id="switch-automation-title"
+            className="text-[16px] font-semibold text-[#1A1D21] dark:text-[var(--iot-ink-primary)]"
+          >
+            {headerTitle}
+          </h2>
+
+          <div className="flex items-center gap-1.5">
+            {modeTimers.length > 0 && timers.length < 8 && (
+              <button
+                type="button"
+                onClick={resetForNew}
+                title="Nuevo"
+                className="rounded-lg p-1 text-[#5A6068] hover:bg-black/5 dark:hover:bg-white/5"
+              >
+                <Plus className="h-4 w-4" />
+              </button>
+            )}
+            <button
+              type="button"
+              disabled={saving}
+              onClick={() => handleSaveEntry()}
+              className="px-1.5 py-0.5 text-[14.5px] font-medium text-[#1A1D21] dark:text-[var(--iot-ink-primary)] hover:text-[#3598FF] disabled:opacity-50"
+            >
+              {saving ? 'Guardando…' : 'Guardar'}
+            </button>
+          </div>
         </header>
 
-        {/* Body */}
-        <div className="flex-1 space-y-4 overflow-y-auto px-5 py-4">
+        {/* Cuerpo sobre lienzo #F4F5F7 con bloques blancos separados */}
+        <div className="flex-1 overflow-y-auto space-y-2.5 py-2.5">
           {error && (
-            <div className="flex items-center gap-2 rounded-lg border border-[var(--iot-danger)]/30 bg-[var(--iot-danger-soft)] px-3 py-2.5 text-xs text-[var(--iot-danger)]">
+            <div className="mx-4 flex items-center gap-2 rounded-xl border border-[var(--iot-danger)]/30 bg-[var(--iot-danger-soft)] px-3.5 py-2.5 text-xs text-[var(--iot-danger)]">
               <AlertCircle className="h-4 w-4 shrink-0" />
               <span>{error}</span>
             </div>
           )}
 
           {statusMsg && !error && (
-            <div className="flex items-center gap-2 rounded-lg border border-[var(--iot-success)]/30 bg-[var(--iot-success-soft)] px-3 py-2 text-xs text-[var(--iot-success)]">
+            <div className="mx-4 flex items-center gap-2 rounded-xl border border-[var(--iot-success)]/30 bg-[var(--iot-success-soft)] px-3.5 py-2 text-xs text-[var(--iot-success)]">
               <CheckCircle2 className="h-4 w-4 shrink-0" />
               <span>{statusMsg}</span>
             </div>
           )}
 
-          {/* Lista de elementos existentes de ESTE modo exclusivamente */}
-          {modeTimers.length > 0 && (
-            <div className="space-y-2">
-              <div className="flex items-center justify-between">
-                <span className="text-[11px] font-semibold uppercase tracking-wide text-[var(--iot-ink-tertiary)]">
-                  Configurados ({modeTimers.length})
-                </span>
-                {!showEditor && timers.length < 8 && (
-                  <Button variant="secondary" size="sm" icon={Plus} onClick={resetEditorForNew}>
-                    {meta.addButtonLabel}
-                  </Button>
-                )}
+          {/* MODO SCHEDULE (Screenshot 3): Rueda 2 columnas (`07 h` | `00 min`) + Repeat + Add action + Delete */}
+          {mode === 'schedule' && (
+            <>
+              <div className="flex items-center justify-around bg-white dark:bg-[var(--iot-surface-1)] px-6 py-3">
+                <DrumWheelColumn
+                  itemCount={24}
+                  selectedIndex={schHour}
+                  labelBuilder={(idx) => `${pad2(idx)} h`}
+                  onChange={setSchHour}
+                />
+                <DrumWheelColumn
+                  itemCount={60}
+                  selectedIndex={schMinute}
+                  labelBuilder={(idx) => `${pad2(idx)} min`}
+                  onChange={setSchMinute}
+                />
               </div>
 
-              {modeTimers.map((item) => {
-                const summary = renderItemSummary(item);
-                return (
-                  <div
-                    key={item.id}
-                    className="flex items-center justify-between gap-3 rounded-lg border border-[var(--iot-surface-border)] bg-[var(--iot-surface-2)]/60 px-3.5 py-2.5"
-                  >
-                    <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="text-sm font-semibold text-[var(--iot-ink-primary)]">
-                          {summary.primary}
-                        </span>
-                        <Badge tone={summary.badgeTone}>{summary.badgeText}</Badge>
-                        {isMultiChannel && (
-                          <Badge tone="neutral">{channelLabel(item.channel)}</Badge>
-                        )}
-                      </div>
-                      <p className="mt-0.5 truncate text-xs text-[var(--iot-ink-secondary)]">
-                        {summary.secondary}
-                      </p>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <Switch
-                        size="sm"
-                        checked={item.enabled}
-                        disabled={saving}
-                        onChange={(next) => handleToggleItemEnabled(item, next)}
-                      />
-                      <button
-                        type="button"
-                        onClick={() => openEditorForItem(item)}
-                        disabled={saving}
-                        className="rounded p-1.5 text-[var(--iot-ink-secondary)] hover:bg-[var(--iot-surface-2)] hover:text-[var(--iot-ink-primary)]"
-                        title="Editar"
-                      >
-                        <Pencil className="h-3.5 w-3.5" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleDeleteItem(item.id)}
-                        disabled={saving}
-                        className="rounded p-1.5 text-[var(--iot-ink-tertiary)] hover:bg-[var(--iot-danger-soft)] hover:text-[var(--iot-danger)]"
-                        title="Eliminar"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
+              {/* Fila blanca: Repetir (Repeat -> Everyday >) */}
+              <div className="bg-white dark:bg-[var(--iot-surface-1)]">
+                <button
+                  type="button"
+                  onClick={() => setShowRepeatPicker((v) => !v)}
+                  className="flex w-full items-center justify-between px-5 py-4 text-left"
+                >
+                  <span className="text-[14.5px] font-normal text-[#1A1D21] dark:text-[var(--iot-ink-primary)]">
+                    Repetir
+                  </span>
+                  <span className="inline-flex items-center gap-1 text-[13.5px] text-[#8C9198] dark:text-[var(--iot-ink-secondary)]">
+                    <span>{formatWeekdaysLabel(weekdaysMask)}</span>
+                    <ChevronRight className="h-4 w-4 opacity-70" />
+                  </span>
+                </button>
 
-          {modeTimers.length === 0 && !showEditor && (
-            <div className="rounded-lg border border-dashed border-[var(--iot-surface-border)] px-4 py-8 text-center">
-              <p className="text-sm font-medium text-[var(--iot-ink-primary)]">{meta.emptyTitle}</p>
-              <p className="mt-1 text-xs text-[var(--iot-ink-secondary)]">{meta.emptyDescription}</p>
-              <div className="mt-4">
-                <Button variant="primary" size="sm" icon={Plus} onClick={resetEditorForNew}>
-                  {meta.addButtonLabel}
-                </Button>
-              </div>
-            </div>
-          )}
-
-          {/* Formulario específico del modo seleccionado */}
-          {showEditor && (
-            <form
-              onSubmit={handleSaveEntry}
-              className="space-y-4 rounded-lg border border-[var(--iot-surface-border)] bg-[var(--iot-surface-2)]/40 p-4"
-            >
-              <div className="flex items-center justify-between border-b border-[var(--iot-surface-border)] pb-2.5">
-                <span className="text-xs font-semibold text-[var(--iot-ink-primary)]">
-                  {editingId ? 'Editar configuración' : meta.addButtonLabel}
-                </span>
-                {modeTimers.length > 0 && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setShowEditor(false);
-                      setEditingId(null);
-                    }}
-                    className="text-xs font-medium text-[var(--iot-ink-secondary)] hover:underline"
-                  >
-                    Cancelar
-                  </button>
-                )}
-              </div>
-
-              {/* MODO 1: PROGRAMACIÓN HORARIA ('repeat') */}
-              {mode === 'schedule' && (
-                <>
-                  <div>
-                    <label className="mb-1.5 block text-xs font-medium text-[var(--iot-ink-secondary)]">
-                      Hora local de ejecución
-                    </label>
-                    <input
-                      type="time"
-                      value={timeStr}
-                      onChange={(e) => setTimeStr(e.target.value)}
-                      required
-                      className="h-11 w-full rounded-md border border-[var(--iot-surface-border)] bg-[var(--iot-surface-1)] px-3 text-base font-semibold text-[var(--iot-ink-primary)] focus:border-[var(--iot-primary)] focus:outline-none"
-                    />
-                  </div>
-
-                  <div>
-                    <div className="mb-1.5 flex items-center justify-between">
-                      <label className="text-xs font-medium text-[var(--iot-ink-secondary)]">
-                        Repetición por días
-                      </label>
-                      <div className="flex gap-2 text-[11px]">
+                {showRepeatPicker && (
+                  <div className="border-t border-[#EEEEEE] dark:border-[var(--iot-surface-border)] px-5 py-3.5 space-y-3">
+                    <div className="flex flex-wrap gap-1.5 text-xs">
+                      {[
+                        { label: 'Una sola vez', mask: 0 },
+                        { label: 'Todos los días', mask: 0x7f },
+                        { label: 'Lun a Vie', mask: 0x3e },
+                        { label: 'Fin de semana', mask: 0x41 }
+                      ].map((p) => (
                         <button
+                          key={p.label}
                           type="button"
-                          onClick={() => setWeekdaysMask(0x7f)}
-                          className="text-[var(--iot-primary)] hover:underline"
+                          onClick={() => setWeekdaysMask(p.mask)}
+                          className={cn(
+                            'rounded-full px-3 py-1 font-medium transition-colors',
+                            weekdaysMask === p.mask
+                              ? 'bg-[#3598FF] text-white'
+                              : 'bg-[#F4F5F7] dark:bg-[var(--iot-surface-2)] text-[#5A6068]'
+                          )}
                         >
-                          Todos
+                          {p.label}
                         </button>
-                        <button
-                          type="button"
-                          onClick={() => setWeekdaysMask(0x3e)}
-                          className="text-[var(--iot-primary)] hover:underline"
-                        >
-                          Lun–Vie
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setWeekdaysMask(0)}
-                          className="text-[var(--iot-ink-secondary)] hover:underline"
-                        >
-                          Una vez
-                        </button>
-                      </div>
+                      ))}
                     </div>
                     <div className="grid grid-cols-7 gap-1.5">
                       {WEEKDAY_ITEMS.map((day) => {
@@ -620,12 +551,12 @@ export const SwitchAutomationModal: React.FC<SwitchAutomationModalProps> = ({
                           <button
                             key={day.bit}
                             type="button"
-                            onClick={() => handleToggleWeekdayBit(day.bit)}
+                            onClick={() => setWeekdaysMask((prev) => prev ^ (1 << day.bit))}
                             className={cn(
-                              'flex h-9 items-center justify-center rounded-md border text-xs font-semibold transition-colors',
+                              'flex h-8 items-center justify-center rounded-lg text-xs font-semibold transition-colors',
                               active
-                                ? 'border-[var(--iot-primary)] bg-[var(--iot-primary)] text-white'
-                                : 'border-[var(--iot-surface-border)] bg-[var(--iot-surface-1)] text-[var(--iot-ink-secondary)] hover:border-[var(--iot-primary)]'
+                                ? 'bg-[#3598FF] text-white'
+                                : 'bg-[#F4F5F7] dark:bg-[var(--iot-surface-2)] text-[#5A6068]'
                             )}
                             title={day.full}
                           >
@@ -634,268 +565,344 @@ export const SwitchAutomationModal: React.FC<SwitchAutomationModalProps> = ({
                         );
                       })}
                     </div>
-                    <p className="mt-1.5 text-[11px] text-[var(--iot-ink-tertiary)]">
-                      Seleccionado: {formatWeekdaysLabel(weekdaysMask)}
-                    </p>
                   </div>
-                </>
-              )}
-
-              {/* MODO 2: CUENTA REGRESIVA ('once') */}
-              {mode === 'countdown' && (
-                <>
-                  <div>
-                    <label className="mb-1.5 block text-xs font-medium text-[var(--iot-ink-secondary)]">
-                      Ajustes rápidos
-                    </label>
-                    <div className="flex flex-wrap gap-1.5">
-                      {COUNTDOWN_PRESETS.map((preset) => {
-                        const currentSec = cdHours * 3600 + cdMinutes * 60 + cdSeconds;
-                        const active = currentSec === preset.seconds;
-                        return (
-                          <button
-                            key={preset.label}
-                            type="button"
-                            onClick={() => {
-                              setCdHours(Math.floor(preset.seconds / 3600));
-                              setCdMinutes(Math.floor((preset.seconds % 3600) / 60));
-                              setCdSeconds(0);
-                            }}
-                            className={cn(
-                              'rounded-md border px-2.5 py-1 text-xs font-medium transition-colors',
-                              active
-                                ? 'border-[var(--iot-primary)] bg-[var(--iot-primary)] text-white'
-                                : 'border-[var(--iot-surface-border)] bg-[var(--iot-surface-1)] text-[var(--iot-ink-secondary)] hover:border-[var(--iot-primary)]'
-                            )}
-                          >
-                            {preset.label}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-3 gap-2.5">
-                    <div>
-                      <label className="mb-1 block text-[11px] font-medium text-[var(--iot-ink-secondary)]">
-                        Horas
-                      </label>
-                      <input
-                        type="number"
-                        min={0}
-                        max={167}
-                        value={cdHours}
-                        onChange={(e) => setCdHours(Math.max(0, Math.min(167, Number(e.target.value) || 0)))}
-                        className="h-10 w-full rounded-md border border-[var(--iot-surface-border)] bg-[var(--iot-surface-1)] px-2.5 text-sm font-semibold text-[var(--iot-ink-primary)]"
-                      />
-                    </div>
-                    <div>
-                      <label className="mb-1 block text-[11px] font-medium text-[var(--iot-ink-secondary)]">
-                        Minutos
-                      </label>
-                      <input
-                        type="number"
-                        min={0}
-                        max={59}
-                        value={cdMinutes}
-                        onChange={(e) => setCdMinutes(Math.max(0, Math.min(59, Number(e.target.value) || 0)))}
-                        className="h-10 w-full rounded-md border border-[var(--iot-surface-border)] bg-[var(--iot-surface-1)] px-2.5 text-sm font-semibold text-[var(--iot-ink-primary)]"
-                      />
-                    </div>
-                    <div>
-                      <label className="mb-1 block text-[11px] font-medium text-[var(--iot-ink-secondary)]">
-                        Segundos
-                      </label>
-                      <input
-                        type="number"
-                        min={0}
-                        max={59}
-                        value={cdSeconds}
-                        onChange={(e) => setCdSeconds(Math.max(0, Math.min(59, Number(e.target.value) || 0)))}
-                        className="h-10 w-full rounded-md border border-[var(--iot-surface-border)] bg-[var(--iot-surface-1)] px-2.5 text-sm font-semibold text-[var(--iot-ink-primary)]"
-                      />
-                    </div>
-                  </div>
-                </>
-              )}
-
-              {/* MODO 3: CICLO ('duration') */}
-              {mode === 'loop' && (
-                <>
-                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                    <div className="rounded-md border border-[var(--iot-surface-border)] bg-[var(--iot-surface-1)] p-3">
-                      <span className="mb-2 block text-xs font-semibold text-[var(--iot-ink-primary)]">
-                        Duración encendido
-                      </span>
-                      <div className="grid grid-cols-2 gap-2">
-                        <div>
-                          <label className="mb-1 block text-[10px] text-[var(--iot-ink-tertiary)]">Minutos</label>
-                          <input
-                            type="number"
-                            min={0}
-                            max={1440}
-                            value={loopOnMin}
-                            onChange={(e) => setLoopOnMin(Math.max(0, Number(e.target.value) || 0))}
-                            className="h-9 w-full rounded border border-[var(--iot-surface-border)] bg-[var(--iot-surface-2)] px-2 text-xs font-semibold"
-                          />
-                        </div>
-                        <div>
-                          <label className="mb-1 block text-[10px] text-[var(--iot-ink-tertiary)]">Segundos</label>
-                          <input
-                            type="number"
-                            min={0}
-                            max={59}
-                            value={loopOnSec}
-                            onChange={(e) => setLoopOnSec(Math.max(0, Math.min(59, Number(e.target.value) || 0)))}
-                            className="h-9 w-full rounded border border-[var(--iot-surface-border)] bg-[var(--iot-surface-2)] px-2 text-xs font-semibold"
-                          />
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="rounded-md border border-[var(--iot-surface-border)] bg-[var(--iot-surface-1)] p-3">
-                      <span className="mb-2 block text-xs font-semibold text-[var(--iot-ink-primary)]">
-                        Duración apagado
-                      </span>
-                      <div className="grid grid-cols-2 gap-2">
-                        <div>
-                          <label className="mb-1 block text-[10px] text-[var(--iot-ink-tertiary)]">Minutos</label>
-                          <input
-                            type="number"
-                            min={0}
-                            max={1440}
-                            value={loopOffMin}
-                            onChange={(e) => setLoopOffMin(Math.max(0, Number(e.target.value) || 0))}
-                            className="h-9 w-full rounded border border-[var(--iot-surface-border)] bg-[var(--iot-surface-2)] px-2 text-xs font-semibold"
-                          />
-                        </div>
-                        <div>
-                          <label className="mb-1 block text-[10px] text-[var(--iot-ink-tertiary)]">Segundos</label>
-                          <input
-                            type="number"
-                            min={0}
-                            max={59}
-                            value={loopOffSec}
-                            onChange={(e) => setLoopOffSec(Math.max(0, Math.min(59, Number(e.target.value) || 0)))}
-                            className="h-9 w-full rounded border border-[var(--iot-surface-border)] bg-[var(--iot-surface-2)] px-2 text-xs font-semibold"
-                          />
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div>
-                    <label className="mb-1.5 block text-xs font-medium text-[var(--iot-ink-secondary)]">
-                      Estado inicial del ciclo
-                    </label>
-                    <div className="grid grid-cols-2 gap-2">
-                      <button
-                        type="button"
-                        onClick={() => setLoopStartOn(true)}
-                        className={cn(
-                          'flex h-9 items-center justify-center gap-1.5 rounded-md border text-xs font-semibold transition-colors',
-                          loopStartOn
-                            ? 'border-[var(--iot-primary)] bg-[var(--iot-primary)] text-white'
-                            : 'border-[var(--iot-surface-border)] bg-[var(--iot-surface-1)] text-[var(--iot-ink-secondary)]'
-                        )}
-                      >
-                        <Power className="h-3.5 w-3.5" />
-                        Iniciar encendido
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setLoopStartOn(false)}
-                        className={cn(
-                          'flex h-9 items-center justify-center gap-1.5 rounded-md border text-xs font-semibold transition-colors',
-                          !loopStartOn
-                            ? 'border-[var(--iot-primary)] bg-[var(--iot-primary)] text-white'
-                            : 'border-[var(--iot-surface-border)] bg-[var(--iot-surface-1)] text-[var(--iot-ink-secondary)]'
-                        )}
-                      >
-                        <Power className="h-3.5 w-3.5" />
-                        Iniciar apagado
-                      </button>
-                    </div>
-                  </div>
-                </>
-              )}
-
-              {/* Acción Encender / Apagar para Schedule y Countdown */}
-              {mode !== 'loop' && (
-                <div>
-                  <label className="mb-1.5 block text-xs font-medium text-[var(--iot-ink-secondary)]">
-                    Acción a ejecutar
-                  </label>
-                  <div className="grid grid-cols-2 gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setActionSwitch('on')}
-                      className={cn(
-                        'flex h-9 items-center justify-center gap-1.5 rounded-md border text-xs font-semibold transition-colors',
-                        actionSwitch === 'on'
-                          ? 'border-[var(--iot-primary)] bg-[var(--iot-primary)] text-white'
-                          : 'border-[var(--iot-surface-border)] bg-[var(--iot-surface-1)] text-[var(--iot-ink-secondary)]'
-                      )}
-                    >
-                      <Power className="h-3.5 w-3.5" />
-                      Encender
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setActionSwitch('off')}
-                      className={cn(
-                        'flex h-9 items-center justify-center gap-1.5 rounded-md border text-xs font-semibold transition-colors',
-                        actionSwitch === 'off'
-                          ? 'border-[var(--iot-primary)] bg-[var(--iot-primary)] text-white'
-                          : 'border-[var(--iot-surface-border)] bg-[var(--iot-surface-1)] text-[var(--iot-ink-secondary)]'
-                      )}
-                    >
-                      <Power className="h-3.5 w-3.5" />
-                      Apagar
-                    </button>
-                  </div>
-                </div>
-              )}
-
-              {/* Selector de canal cuando el interruptor es multicanal */}
-              {isMultiChannel && (
-                <div>
-                  <label className="mb-1 block text-xs font-medium text-[var(--iot-ink-secondary)]">
-                    Interruptor / canal objetivo
-                  </label>
-                  <SelectInput
-                    value={String(selectedChannel)}
-                    onChange={(e) => setSelectedChannel(Number(e.target.value))}
-                    className="w-full"
-                  >
-                    <option value="0">Todos los canales ({channels.length})</option>
-                    {channels.map((ch) => (
-                      <option key={ch.channelIndex} value={String(ch.channelIndex)}>
-                        {ch.name}
-                      </option>
-                    ))}
-                  </SelectInput>
-                </div>
-              )}
-
-              <div className="flex justify-end gap-2 pt-1">
-                <Button type="submit" variant="primary" loading={saving}>
-                  {editingId ? 'Guardar cambios' : 'Guardar y sincronizar'}
-                </Button>
+                )}
               </div>
-            </form>
-          )}
-        </div>
 
-        {/* Footer */}
-        <footer className="flex items-center justify-between border-t border-[var(--iot-surface-border)] bg-[var(--iot-surface-2)]/40 px-5 py-3 text-[11px] text-[var(--iot-ink-tertiary)]">
-          <span>Ejecución autónoma en el relé con persistencia NVS y nube</span>
-          <Button variant="ghost" size="sm" onClick={onClose} disabled={saving}>
-            Cerrar
-          </Button>
-        </footer>
+              {/* Fila blanca: Añadir acción (Add action -> OFF > / ON >) */}
+              <div className="bg-white dark:bg-[var(--iot-surface-1)]">
+                <button
+                  type="button"
+                  onClick={() => setShowActionPicker((v) => !v)}
+                  className="flex w-full items-center justify-between px-5 py-4 text-left"
+                >
+                  <span className="text-[14.5px] font-normal text-[#1A1D21] dark:text-[var(--iot-ink-primary)]">
+                    Añadir acción
+                  </span>
+                  <span className="inline-flex items-center gap-1 text-[13.5px] text-[#8C9198] dark:text-[var(--iot-ink-secondary)]">
+                    <span>{actionSwitch.toUpperCase()}</span>
+                    <ChevronRight className="h-4 w-4 opacity-70" />
+                  </span>
+                </button>
+
+                {showActionPicker && (
+                  <div className="divide-y divide-[#EEEEEE] dark:divide-[var(--iot-surface-border)] border-t border-[#EEEEEE] dark:border-[var(--iot-surface-border)] px-5">
+                    {(['on', 'off'] as const).map((st) => (
+                      <button
+                        key={st}
+                        type="button"
+                        onClick={() => {
+                          setActionSwitch(st);
+                          setShowActionPicker(false);
+                        }}
+                        className="flex w-full items-center justify-between py-3 text-left text-xs font-medium"
+                      >
+                        <span>{st === 'on' ? 'ON (Encender)' : 'OFF (Apagar)'}</span>
+                        {actionSwitch === st && <Check className="h-4 w-4 text-[#3598FF]" />}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </>
+          )}
+
+          {/* MODO TIMER (Screenshot 2): Rueda 2 columnas (`00 h` | `30 Minute`) + Add action (`ON >`) */}
+          {mode === 'countdown' && (
+            <>
+              <div className="flex items-center justify-around bg-white dark:bg-[var(--iot-surface-1)] px-6 py-3">
+                <DrumWheelColumn
+                  itemCount={24}
+                  selectedIndex={cdHours}
+                  labelBuilder={(idx) => `${pad2(idx)} h`}
+                  onChange={setCdHours}
+                />
+                <DrumWheelColumn
+                  itemCount={60}
+                  selectedIndex={cdMinutes}
+                  labelBuilder={(idx) => `${pad2(idx)} Minute`}
+                  onChange={setCdMinutes}
+                />
+              </div>
+
+              <div className="bg-white dark:bg-[var(--iot-surface-1)]">
+                <button
+                  type="button"
+                  onClick={() => setShowActionPicker((v) => !v)}
+                  className="flex w-full items-center justify-between px-5 py-4 text-left"
+                >
+                  <span className="text-[14.5px] font-normal text-[#1A1D21] dark:text-[var(--iot-ink-primary)]">
+                    Añadir acción
+                  </span>
+                  <span className="inline-flex items-center gap-1 text-[13.5px] text-[#8C9198] dark:text-[var(--iot-ink-secondary)]">
+                    <span>{actionSwitch.toUpperCase()}</span>
+                    <ChevronRight className="h-4 w-4 opacity-70" />
+                  </span>
+                </button>
+
+                {showActionPicker && (
+                  <div className="divide-y divide-[#EEEEEE] dark:divide-[var(--iot-surface-border)] border-t border-[#EEEEEE] dark:border-[var(--iot-surface-border)] px-5">
+                    {(['on', 'off'] as const).map((st) => (
+                      <button
+                        key={st}
+                        type="button"
+                        onClick={() => {
+                          setActionSwitch(st);
+                          setShowActionPicker(false);
+                        }}
+                        className="flex w-full items-center justify-between py-3 text-left text-xs font-medium"
+                      >
+                        <span>{st === 'on' ? 'ON (Encender)' : 'OFF (Apagar)'}</span>
+                        {actionSwitch === st && <Check className="h-4 w-4 text-[#3598FF]" />}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </>
+          )}
+
+          {/* MODO LOOP TIMER (Screenshot 1): 5 tarjetas blancas separadas */}
+          {mode === 'loop' && (
+            <>
+              {/* 1. Loop method -> Repeat > */}
+              <button
+                type="button"
+                onClick={() =>
+                  setLoopMethod((prev) => (prev === 'Repeat' ? 'Alternate' : 'Repeat'))
+                }
+                className="flex w-full items-center justify-between bg-white dark:bg-[var(--iot-surface-1)] px-5 py-4 text-left"
+              >
+                <span className="text-[14.5px] font-normal text-[#1A1D21] dark:text-[var(--iot-ink-primary)]">
+                  Método de ciclo
+                </span>
+                <span className="inline-flex items-center gap-1 text-[13.5px] text-[#8C9198] dark:text-[var(--iot-ink-secondary)]">
+                  <span>{loopMethod === 'Repeat' ? 'Repetir' : 'Alternar'}</span>
+                  <ChevronRight className="h-4 w-4 opacity-70" />
+                </span>
+              </button>
+
+              {/* 2. Start Time -> 2026-11-07 04:14 > */}
+              <div className="bg-white dark:bg-[var(--iot-surface-1)]">
+                <button
+                  type="button"
+                  onClick={() => setEditingStartDateTime((v) => !v)}
+                  className="flex w-full items-center justify-between px-5 py-4 text-left"
+                >
+                  <span className="text-[14.5px] font-normal text-[#1A1D21] dark:text-[var(--iot-ink-primary)]">
+                    Hora de inicio
+                  </span>
+                  <span className="inline-flex items-center gap-1 iot-tabnum text-[13.5px] text-[#8C9198] dark:text-[var(--iot-ink-secondary)]">
+                    <span>{loopStartDateTime}</span>
+                    <ChevronRight className="h-4 w-4 opacity-70" />
+                  </span>
+                </button>
+                {editingStartDateTime && (
+                  <div className="border-t border-[#EEEEEE] dark:border-[var(--iot-surface-border)] px-5 py-3">
+                    <input
+                      type="text"
+                      value={loopStartDateTime}
+                      onChange={(e) => setLoopStartDateTime(e.target.value)}
+                      placeholder="YYYY-MM-DD HH:mm"
+                      className="w-full rounded-lg border border-[#E2E5EA] dark:border-[var(--iot-surface-border)] bg-[#F7F8FA] dark:bg-[var(--iot-surface-2)] px-3 py-2 text-xs iot-mono"
+                    />
+                  </div>
+                )}
+              </div>
+
+              {/* 3. Repeat -> 0h30Minute > */}
+              <div className="bg-white dark:bg-[var(--iot-surface-1)]">
+                <button
+                  type="button"
+                  onClick={() => setShowLoopDurationWheel((v) => !v)}
+                  className="flex w-full items-center justify-between px-5 py-4 text-left"
+                >
+                  <span className="text-[14.5px] font-normal text-[#1A1D21] dark:text-[var(--iot-ink-primary)]">
+                    Repetir
+                  </span>
+                  <span className="inline-flex items-center gap-1 text-[13.5px] text-[#8C9198] dark:text-[var(--iot-ink-secondary)]">
+                    <span>
+                      {loopHours}h{loopMinutes}Minute
+                    </span>
+                    <ChevronRight className="h-4 w-4 opacity-70" />
+                  </span>
+                </button>
+                {showLoopDurationWheel && (
+                  <div className="flex items-center justify-around border-t border-[#EEEEEE] dark:border-[var(--iot-surface-border)] px-6 py-2">
+                    <DrumWheelColumn
+                      itemCount={24}
+                      selectedIndex={loopHours}
+                      labelBuilder={(idx) => `${pad2(idx)} h`}
+                      onChange={setLoopHours}
+                    />
+                    <DrumWheelColumn
+                      itemCount={60}
+                      selectedIndex={loopMinutes}
+                      labelBuilder={(idx) => `${pad2(idx)} Minute`}
+                      onChange={setLoopMinutes}
+                    />
+                  </div>
+                )}
+              </div>
+
+              {/* 4. Add action -> ON > */}
+              <div className="bg-white dark:bg-[var(--iot-surface-1)]">
+                <button
+                  type="button"
+                  onClick={() => setShowActionPicker((v) => !v)}
+                  className="flex w-full items-center justify-between px-5 py-4 text-left"
+                >
+                  <span className="text-[14.5px] font-normal text-[#1A1D21] dark:text-[var(--iot-ink-primary)]">
+                    Añadir acción
+                  </span>
+                  <span className="inline-flex items-center gap-1 text-[13.5px] text-[#8C9198] dark:text-[var(--iot-ink-secondary)]">
+                    <span>{actionSwitch.toUpperCase()}</span>
+                    <ChevronRight className="h-4 w-4 opacity-70" />
+                  </span>
+                </button>
+                {showActionPicker && (
+                  <div className="divide-y divide-[#EEEEEE] dark:divide-[var(--iot-surface-border)] border-t border-[#EEEEEE] dark:border-[var(--iot-surface-border)] px-5">
+                    {(['on', 'off'] as const).map((st) => (
+                      <button
+                        key={st}
+                        type="button"
+                        onClick={() => {
+                          setActionSwitch(st);
+                          setShowActionPicker(false);
+                        }}
+                        className="flex w-full items-center justify-between py-3 text-left text-xs font-medium"
+                      >
+                        <span>{st === 'on' ? 'ON (Encender)' : 'OFF (Apagar)'}</span>
+                        {actionSwitch === st && <Check className="h-4 w-4 text-[#3598FF]" />}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* 5. Enable -> Switch toggle */}
+              <div className="flex items-center justify-between bg-white dark:bg-[var(--iot-surface-1)] px-5 py-3.5">
+                <span className="text-[14.5px] font-normal text-[#1A1D21] dark:text-[var(--iot-ink-primary)]">
+                  Habilitar
+                </span>
+                <Switch checked={loopEnabled} onChange={() => setLoopEnabled((v) => !v)} />
+              </div>
+            </>
+          )}
+
+          {/* Selector de canal en equipos multicanal */}
+          {isMultiChannel && (
+            <div className="bg-white dark:bg-[var(--iot-surface-1)] px-5 py-3.5">
+              <span className="mb-2 block text-xs font-medium text-[#8C9198]">Canal objetivo</span>
+              <div className="flex flex-wrap gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setSelectedChannel(0)}
+                  className={cn(
+                    'rounded-full px-3 py-1 text-xs font-medium',
+                    selectedChannel === 0
+                      ? 'bg-[#3598FF] text-white'
+                      : 'bg-[#F4F5F7] dark:bg-[var(--iot-surface-2)] text-[#5A6068]'
+                  )}
+                >
+                  Todos
+                </button>
+                {channels.map((ch) => (
+                  <button
+                    key={ch.channelIndex}
+                    type="button"
+                    onClick={() => setSelectedChannel(ch.channelIndex)}
+                    className={cn(
+                      'rounded-full px-3 py-1 text-xs font-medium',
+                      selectedChannel === ch.channelIndex
+                        ? 'bg-[#3598FF] text-white'
+                        : 'bg-[#F4F5F7] dark:bg-[var(--iot-surface-2)] text-[#5A6068]'
+                    )}
+                  >
+                    {ch.name}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Lista compacta de elementos guardados en este modo */}
+          {modeTimers.length > 0 && (
+            <div className="pt-2">
+              <div className="px-5 pb-1.5 text-[11.5px] font-medium text-[#8C9198]">
+                Guardados ({modeTimers.length})
+              </div>
+              <div className="divide-y divide-[#EEEEEE] dark:divide-[var(--iot-surface-border)] bg-white dark:bg-[var(--iot-surface-1)]">
+                {modeTimers.map((item) => {
+                  const isSelected = editingId === item.id;
+                  const local =
+                    item.type === 'repeat'
+                      ? utcScheduleToLocal(item.hour ?? 7, item.minute ?? 0, item.weekdays ?? 0x7f)
+                      : null;
+                  const titleText =
+                    item.type === 'repeat' && local
+                      ? `${pad2(local.hourLocal)}:${pad2(local.minuteLocal)}`
+                      : item.type === 'once'
+                      ? `${Math.max(1, Math.round(((item.at ?? nowSecInit) - nowSecInit) / 60))} min`
+                      : `${Math.floor((item.onDurationSec ?? 1800) / 3600)}h${Math.floor(((item.onDurationSec ?? 1800) % 3600) / 60)}Minute`;
+                  const subText =
+                    item.type === 'repeat' && local
+                      ? formatWeekdaysLabel(local.weekdaysLocal)
+                      : item.type === 'once'
+                      ? 'Cuenta regresiva'
+                      : 'Ciclo continuo';
+                  const actText = (
+                    item.do?.switch ??
+                    item.startDo?.switch ??
+                    'on'
+                  ).toUpperCase();
+
+                  return (
+                    <div
+                      key={item.id}
+                      onClick={() => loadItemIntoForm(item)}
+                      className={cn(
+                        'flex cursor-pointer items-center justify-between px-5 py-3 transition-colors hover:bg-black/[0.015]',
+                        isSelected && 'bg-[#3598FF]/[0.04]'
+                      )}
+                    >
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <span className="iot-tabnum text-sm font-semibold text-[#1A1D21] dark:text-[var(--iot-ink-primary)]">
+                            {titleText}
+                          </span>
+                          <span className="text-xs font-semibold text-[#3598FF]">{actText}</span>
+                        </div>
+                        <span className="text-[11.5px] text-[#8C9198]">{subText}</span>
+                      </div>
+                      <div onClick={(ev) => ev.stopPropagation()}>
+                        <Switch
+                          size="sm"
+                          checked={item.enabled}
+                          disabled={saving}
+                          onChange={(next) => handleToggleItemEnabled(item, next)}
+                        />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {/* Botón inferior de ancho completo con texto rojo centrado: Delete / Eliminar */}
+          <div className="pt-4">
+            <button
+              type="button"
+              disabled={saving}
+              onClick={handleDeleteCurrent}
+              className="flex w-full items-center justify-center bg-white dark:bg-[var(--iot-surface-1)] py-4 text-[15px] font-normal text-[#E53935] transition-colors hover:bg-[#FFF5F5] dark:hover:bg-red-500/10"
+            >
+              Eliminar
+            </button>
+          </div>
+        </div>
       </div>
     </div>
   );
 };
-
