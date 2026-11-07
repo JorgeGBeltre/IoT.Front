@@ -25,6 +25,7 @@ import {
   Check,
   ChevronRight,
   Info,
+  Plus,
   Tags,
   Trash2,
   Wifi,
@@ -90,6 +91,8 @@ interface DeviceDetail {
   lanControlEnabled?: boolean;
   pushNoticeEnabled?: boolean;
   offlineAlertEnabled?: boolean;
+  tempUnit?: 'C' | 'F' | string | null;
+  fwName?: string | null;
   deviceSettings?: Record<string, string> | null;
   /**
    * Cliente de negocio al que pertenece el dispositivo. El DTO del backend puede no
@@ -111,6 +114,91 @@ interface HistoricalPosition {
 type TabType = 'overview' | 'telemetry' | 'connection' | 'events' | 'attributes' | 'settings' | 'security' | 'firmware';
 type LoadState = 'loading' | 'notfound' | 'error' | 'ready';
 
+const SHORT_MONTHS_ES = [
+  'Ene.',
+  'Feb.',
+  'Mar.',
+  'Abr.',
+  'May.',
+  'Jun.',
+  'Jul.',
+  'Ago.',
+  'Sept.',
+  'Oct.',
+  'Nov.',
+  'Dic.'
+];
+
+function sanitizeManufacturerLabel(raw?: string | null): string {
+  const clean = (raw || '').trim();
+  if (!clean) return 'Vesis';
+  const lower = clean.toLowerCase();
+  if (
+    lower.startsWith('son') ||
+    lower.startsWith('ewe') ||
+    lower.startsWith('cool') ||
+    lower.startsWith('ite') ||
+    lower.startsWith('ckn') ||
+    lower === 'unknown' ||
+    lower === 'generic' ||
+    lower === 'default'
+  ) {
+    return 'Vesis';
+  }
+  return clean;
+}
+
+function formatMacColonSeparated(rawMac?: string | null, fallbackChipId?: string | null): string {
+  const source = (rawMac || '').trim() || (fallbackChipId || '').trim();
+  if (!source) return '—';
+  if (source.includes(':')) return source.toUpperCase();
+  const hex = source.replace(/[^0-9A-Fa-f]/g, '').toUpperCase();
+  if (hex.length === 12) {
+    return (hex.match(/.{1,2}/g) || [hex]).join(':');
+  }
+  return source.toUpperCase();
+}
+
+function extractEventSwitchAction(evt: EventItem): 'ON' | 'OFF' | null {
+  const combined = `${evt.title} ${evt.message} ${evt.dataJson || ''}`.toUpperCase();
+  if (
+    combined.includes('"STATE":"ON"') ||
+    combined.includes('"SWITCH":"ON"') ||
+    combined.includes('STATE=ON') ||
+    combined.includes('ENCENDIDO') ||
+    /\bON\b/.test(combined)
+  ) {
+    return 'ON';
+  }
+  if (
+    combined.includes('"STATE":"OFF"') ||
+    combined.includes('"SWITCH":"OFF"') ||
+    combined.includes('STATE=OFF') ||
+    combined.includes('APAGADO') ||
+    /\bOFF\b/.test(combined)
+  ) {
+    return 'OFF';
+  }
+  return null;
+}
+
+function sanitizeEventSourceLabel(evt: EventItem): string {
+  const combined = `${evt.eventType} ${evt.title} ${evt.message}`.toLowerCase();
+  if (combined.includes('physical') || combined.includes('button') || combined.includes('pulsador')) {
+    return 'Pulsador físico del equipo';
+  }
+  if (combined.includes('timer') || combined.includes('schedule') || combined.includes('cron')) {
+    return 'Temporizador programado';
+  }
+  if (combined.includes('lan') || combined.includes('zeroconf')) {
+    return 'Control en red local (LAN)';
+  }
+  if (combined.includes('command') || combined.includes('set_power') || combined.includes('app')) {
+    return 'Accionado desde la aplicación';
+  }
+  return evt.message || evt.title || 'Registro de actividad';
+}
+
 const DeviceEventsTab: React.FC<{ deviceId: string }> = ({ deviceId }) => {
   const [events, setEvents] = useState<EventItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -131,16 +219,48 @@ const DeviceEventsTab: React.FC<{ deviceId: string }> = ({ deviceId }) => {
     fetchEvents();
   }, [fetchEvents]);
 
-  const getTone = (sev: string): 'danger' | 'warning' | 'neutral' => {
-    if (sev === 'critical') return 'danger';
-    if (sev === 'warning') return 'warning';
-    return 'neutral';
-  };
+  // Agrupación por día estilo línea de tiempo (27/Oct.)
+  const groupedByDate = React.useMemo(() => {
+    const groups: Array<{
+      dateKey: string;
+      dayNum: string;
+      monthLabel: string;
+      items: Array<{ evt: EventItem; isGlobalNewest: boolean; timeStr: string }>;
+    }> = [];
+    const indexByKey = new Map<string, number>();
+
+    events.forEach((evt, idx) => {
+      const dt = new Date(evt.timestampUtc);
+      const safeDt = Number.isNaN(dt.getTime()) ? new Date() : dt;
+      const dayNum = String(safeDt.getDate()).padStart(2, '0');
+      const monthLabel = SHORT_MONTHS_ES[safeDt.getMonth()] || '';
+      const dateKey = `${safeDt.getFullYear()}-${safeDt.getMonth()}-${dayNum}`;
+      const timeStr = [
+        String(safeDt.getHours()).padStart(2, '0'),
+        String(safeDt.getMinutes()).padStart(2, '0'),
+        String(safeDt.getSeconds()).padStart(2, '0')
+      ].join(':');
+
+      const existingIdx = indexByKey.get(dateKey);
+      if (existingIdx === undefined) {
+        indexByKey.set(dateKey, groups.length);
+        groups.push({
+          dateKey,
+          dayNum,
+          monthLabel,
+          items: [{ evt, isGlobalNewest: idx === 0, timeStr }]
+        });
+      } else {
+        groups[existingIdx].items.push({ evt, isGlobalNewest: idx === 0, timeStr });
+      }
+    });
+    return groups;
+  }, [events]);
 
   return (
     <Panel
-      title="Bitácora de Eventos y Comandos"
-      subtitle="Historial de comandos enviados, respuestas del hardware y alertas registradas."
+      title="Registros"
+      subtitle="Bitácora cronológica de encendidos, comandos enviados y actividad del dispositivo."
       actions={
         <>
           <Badge tone="neutral">{events.length} registro(s)</Badge>
@@ -149,55 +269,83 @@ const DeviceEventsTab: React.FC<{ deviceId: string }> = ({ deviceId }) => {
           </Button>
         </>
       }
-      padded={false}
     >
       {events.length === 0 ? (
         <EmptyState
           icon={Activity}
-          title={loading ? 'Consultando eventos...' : 'Sin eventos recientes'}
-          description="Los eventos y comandos de este dispositivo aparecerán aquí."
+          title={loading ? 'Consultando registros...' : 'Sin registros recientes'}
+          description="El historial cronológico de actividad de este dispositivo aparecerá aquí."
         />
       ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead className="border-b border-[var(--iot-surface-border)] bg-[var(--iot-surface-subtle)] text-[11px] font-medium text-[var(--iot-ink-tertiary)]">
-              <tr>
-                <th className="px-4 py-2.5">Fecha y Hora</th>
-                <th className="px-4 py-2.5">Severidad</th>
-                <th className="px-4 py-2.5">Tipo</th>
-                <th className="px-4 py-2.5">Título</th>
-                <th className="px-4 py-2.5">Detalles</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[var(--iot-surface-border)]">
-              {events.map((evt) => (
-                <tr key={evt.id} className="hover:bg-[var(--iot-surface-subtle)]/50 transition-colors">
-                  <td className="whitespace-nowrap px-4 py-3 iot-mono text-[11px] text-[var(--iot-ink-tertiary)]">
-                    {new Date(evt.timestampUtc).toLocaleString()}
-                  </td>
-                  <td className="whitespace-nowrap px-4 py-3">
-                    <Badge tone={getTone(evt.severity)}>
-                      {evt.severity}
-                    </Badge>
-                  </td>
-                  <td className="whitespace-nowrap px-4 py-3 capitalize text-[var(--iot-ink-secondary)]">
-                    {evt.eventType}
-                  </td>
-                  <td className="whitespace-nowrap px-4 py-3 font-medium text-[var(--iot-ink-primary)]">
-                    {evt.title}
-                  </td>
-                  <td className="max-w-md px-4 py-3 text-[var(--iot-ink-secondary)] break-words">
-                    {evt.message}
-                    {evt.dataJson && (
-                      <pre className="mt-1 max-h-16 overflow-y-auto rounded bg-[var(--iot-surface-subtle)] p-1 iot-mono text-[10px] text-[var(--iot-ink-tertiary)]">
-                        {evt.dataJson}
-                      </pre>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+        <div className="space-y-6 px-2 py-1">
+          {groupedByDate.map((group) => (
+            <div key={group.dateKey}>
+              {/* Encabezado de fecha estilo 27/Oct. */}
+              <div className="mb-3 flex items-baseline gap-0.5 text-[#22252A] dark:text-[var(--iot-ink-primary)]">
+                <span className="text-[22px] font-medium tracking-tight iot-tabnum">{group.dayNum}</span>
+                <span className="text-[13px] font-normal text-[#5A6068] dark:text-[var(--iot-ink-secondary)]">
+                  /{group.monthLabel}
+                </span>
+              </div>
+
+              <div className="space-y-0 pl-2">
+                {group.items.map(({ evt, isGlobalNewest, timeStr }, itemIdx) => {
+                  const switchAction = extractEventSwitchAction(evt);
+                  const sourceDesc = sanitizeEventSourceLabel(evt);
+                  const isLastInGroup = itemIdx === group.items.length - 1;
+
+                  return (
+                    <div key={evt.id} className="relative flex items-start gap-3.5 pb-4">
+                      {/* Línea vertical conectora */}
+                      {!isLastInGroup && (
+                        <span
+                          aria-hidden="true"
+                          className="absolute left-[7px] top-[18px] bottom-0 w-[1.5px] bg-[#E6E8EC] dark:bg-[var(--iot-surface-border)]"
+                        />
+                      )}
+
+                      {/* Punto diana (azul cielo en el más reciente, gris en los anteriores) */}
+                      <span
+                        className={cn(
+                          'relative z-10 mt-1 flex h-4 w-4 shrink-0 items-center justify-center rounded-full',
+                          isGlobalNewest ? 'bg-[#3598FF]/20' : 'bg-[#D5D8DE]/45 dark:bg-white/10'
+                        )}
+                      >
+                        <span
+                          className={cn(
+                            'h-2 w-2 rounded-full',
+                            isGlobalNewest ? 'bg-[#3598FF]' : 'bg-[#B8BDC6] dark:bg-white/40'
+                          )}
+                        />
+                      </span>
+
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-baseline gap-2.5">
+                          <span className="iot-tabnum text-[13px] font-normal text-[#22252A] dark:text-[var(--iot-ink-primary)]">
+                            {timeStr}
+                          </span>
+                          <span className="truncate text-[13px] text-[#9AA0A6] dark:text-[var(--iot-ink-tertiary)]">
+                            {sourceDesc}
+                          </span>
+                        </div>
+                        <div className="mt-0.5 flex items-center gap-2">
+                          {switchAction ? (
+                            <span className="text-[14px] font-medium text-[#22252A] dark:text-[var(--iot-ink-primary)]">
+                              {switchAction}
+                            </span>
+                          ) : (
+                            <span className="text-[13px] font-medium text-[#22252A] dark:text-[var(--iot-ink-primary)]">
+                              {evt.title}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
         </div>
       )}
     </Panel>
@@ -242,6 +390,22 @@ export const DeviceDetailPage: React.FC = () => {
   const [showNameModal, setShowNameModal] = useState(false);
   const [showLocationModal, setShowLocationModal] = useState(false);
   const [showStartupModal, setShowStartupModal] = useState(false);
+  const [showSmartSceneModal, setShowSmartSceneModal] = useState(false);
+  const [smartSceneTab, setSmartSceneTab] = useState<'scenes' | 'log'>('scenes');
+  const [smartScenes, setSmartScenes] = useState<
+    Array<{ id: string; name: string; trigger: string; turnOn: boolean; enabled: boolean }>
+  >([]);
+  const [smartSceneLogs, setSmartSceneLogs] = useState<
+    Array<{ id: string; title: string; detail: string; timeStr: string }>
+  >([]);
+  const [showCreateSceneForm, setShowCreateSceneForm] = useState(false);
+  const [newSceneName, setNewSceneName] = useState('Escena rápida');
+  const [newSceneTurnOn, setNewSceneTurnOn] = useState(true);
+  const [showPulseSettingsModal, setShowPulseSettingsModal] = useState(false);
+  const [pulseEnabledModalDraft, setPulseEnabledModalDraft] = useState(false);
+  const [pulseSecModalDraft, setPulseSecModalDraft] = useState('0.5');
+  const [showInchingScenariosInfo, setShowInchingScenariosInfo] = useState(false);
+  const [showTempUnitModal, setShowTempUnitModal] = useState(false);
   const [firmwareAvailability, setFirmwareAvailability] = useState<{
     currentVersion: string;
     updateAvailable: boolean;
@@ -808,6 +972,7 @@ export const DeviceDetailPage: React.FC = () => {
     lanControlEnabled?: boolean;
     pushNoticeEnabled?: boolean;
     offlineAlertEnabled?: boolean;
+    tempUnit?: 'C' | 'F';
   }) => {
     if (!device) return;
     setSavingSettings(true);
@@ -823,7 +988,8 @@ export const DeviceDetailPage: React.FC = () => {
               displayAs: updated.displayAs ?? patch.displayAs ?? prev.displayAs,
               lanControlEnabled: updated.lanControlEnabled ?? patch.lanControlEnabled ?? prev.lanControlEnabled,
               pushNoticeEnabled: updated.pushNoticeEnabled ?? patch.pushNoticeEnabled ?? prev.pushNoticeEnabled,
-              offlineAlertEnabled: updated.offlineAlertEnabled ?? patch.offlineAlertEnabled ?? prev.offlineAlertEnabled
+              offlineAlertEnabled: updated.offlineAlertEnabled ?? patch.offlineAlertEnabled ?? prev.offlineAlertEnabled,
+              tempUnit: updated.tempUnit ?? patch.tempUnit ?? prev.tempUnit
             }
           : prev
       );
@@ -832,13 +998,15 @@ export const DeviceDetailPage: React.FC = () => {
         displayAs: updated.displayAs ?? patch.displayAs,
         lanControlEnabled: updated.lanControlEnabled ?? patch.lanControlEnabled,
         pushNoticeEnabled: updated.pushNoticeEnabled ?? patch.pushNoticeEnabled,
-        offlineAlertEnabled: updated.offlineAlertEnabled ?? patch.offlineAlertEnabled
+        offlineAlertEnabled: updated.offlineAlertEnabled ?? patch.offlineAlertEnabled,
+        tempUnit: updated.tempUnit ?? patch.tempUnit
       });
       if (patch.room !== undefined) {
         setEditGroup(patch.room);
       }
       setShowDisplayAsModal(false);
       setShowLocationModal(false);
+      setShowTempUnitModal(false);
       setSettingsMsg('Configuración actualizada.');
     } catch (err: unknown) {
       setSettingsError(sanitizeUserFacingError(err, 'No se pudo actualizar la configuración.'));
@@ -942,6 +1110,17 @@ export const DeviceDetailPage: React.FC = () => {
     device.firmwareVersion ||
     firmwareAvailability?.currentVersion ||
     String(device.latestMetrics?.firmware_version ?? device.latestMetrics?.fw_version ?? '1.0.0');
+
+  const resolvedTempUnit: 'C' | 'F' =
+    String(device.tempUnit ?? device.deviceSettings?.temp_unit ?? 'C').toUpperCase() === 'F'
+      ? 'F'
+      : 'C';
+
+  const sanitizedManufacturer = sanitizeManufacturerLabel(device.manufacturer);
+  const formattedMacAddress = formatMacColonSeparated(device.macAddress, device.chipId);
+  const resolvedFwName =
+    (device.fwName || device.deviceSettings?.fw_name || '').trim() ||
+    `${(device.model || 'ESP32').toUpperCase()}-MQTT5`;
 
   const handleUnbindDevice = async () => {
     if (!device) return;
@@ -1487,6 +1666,25 @@ export const DeviceDetailPage: React.FC = () => {
                   </span>
                 </button>
 
+                {/* Escena inteligente (Smart Scene) */}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSmartSceneTab('scenes');
+                    setShowCreateSceneForm(false);
+                    setShowSmartSceneModal(true);
+                  }}
+                  className="flex w-full items-center justify-between px-5 py-4 text-left transition-colors hover:bg-black/[0.015] dark:hover:bg-white/[0.02]"
+                >
+                  <span className="text-[14px] font-normal text-[#22252A] dark:text-[var(--iot-ink-primary)]">
+                    Escena inteligente
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 text-[13px] text-[#8C9198] dark:text-[var(--iot-ink-secondary)]">
+                    {smartScenes.length > 0 && <span>{smartScenes.length}</span>}
+                    <ChevronRight className="h-4 w-4 opacity-70" />
+                  </span>
+                </button>
+
                 {/* Control LAN */}
                 <div className="flex items-center justify-between px-5 py-3.5">
                   <div>
@@ -1587,8 +1785,58 @@ export const DeviceDetailPage: React.FC = () => {
                         <ChevronRight className="h-4 w-4 opacity-70" />
                       </span>
                     </button>
+
+                    {/* Ajustes de pulso (Inching Settings) */}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPulseEnabledModalDraft(currentPulseConfig.enabled);
+                        setPulseSecModalDraft((currentPulseConfig.widthMs / 1000).toFixed(1));
+                        setShowInchingScenariosInfo(false);
+                        setShowPulseSettingsModal(true);
+                      }}
+                      className="flex w-full items-center justify-between px-5 py-4 text-left transition-colors hover:bg-black/[0.015] dark:hover:bg-white/[0.02]"
+                    >
+                      <span className="text-[14px] font-normal text-[#22252A] dark:text-[var(--iot-ink-primary)]">
+                        Ajustes de pulso
+                      </span>
+                      <span className="inline-flex items-center gap-1.5 text-[13px] text-[#8C9198] dark:text-[var(--iot-ink-secondary)]">
+                        <span>
+                          {currentPulseConfig.enabled
+                            ? `${(currentPulseConfig.widthMs / 1000).toFixed(1)}s`
+                            : 'Inactivo'}
+                        </span>
+                        <ChevronRight className="h-4 w-4 opacity-70" />
+                      </span>
+                    </button>
                   </>
                 )}
+
+                {/* Unidades de temperatura (Temp. Units) */}
+                <button
+                  type="button"
+                  onClick={() => setShowTempUnitModal(true)}
+                  className="flex w-full items-center justify-between px-5 py-4 text-left transition-colors hover:bg-black/[0.015] dark:hover:bg-white/[0.02]"
+                >
+                  <span className="text-[14px] font-normal text-[#22252A] dark:text-[var(--iot-ink-primary)]">
+                    Unidades de temperatura
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 text-[13px] text-[#8C9198] dark:text-[var(--iot-ink-secondary)]">
+                    <span>°{resolvedTempUnit}</span>
+                    <ChevronRight className="h-4 w-4 opacity-70" />
+                  </span>
+                </button>
+
+                {/* Cambiar red Wi-Fi (WiFi Settings) */}
+                <div className="flex items-center justify-between px-5 py-4">
+                  <span className="text-[14px] font-normal text-[#22252A] dark:text-[var(--iot-ink-primary)]">
+                    Ajustes de Wi-Fi
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 text-[13px] text-[#8C9198] dark:text-[var(--iot-ink-secondary)]">
+                    <Wifi className="h-3.5 w-3.5 text-[#3598FF]" />
+                    <span>{currentWifiSsid || 'Sin reportar'}</span>
+                  </span>
+                </div>
 
                 {/* Intervalo de telemetría */}
                 <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5">
@@ -1617,6 +1865,95 @@ export const DeviceDetailPage: React.FC = () => {
                   </div>
                 </div>
               </div>
+            </div>
+
+            {/* Sección 4: Información del dispositivo (5 filas de solo lectura) */}
+            <div>
+              <h4 className="mb-2 px-1 text-xs font-medium text-[#8C9198] dark:text-[var(--iot-ink-tertiary)]">
+                Información del dispositivo
+              </h4>
+              <div className="divide-y divide-[#EEEEEE] dark:divide-[var(--iot-surface-border)] overflow-hidden rounded-2xl bg-white dark:bg-[var(--iot-surface-1)] shadow-[0_1px_3px_rgba(0,0,0,0.03)]">
+                <div className="flex items-center justify-between px-5 py-3.5">
+                  <span className="text-[14px] font-normal text-[#22252A] dark:text-[var(--iot-ink-primary)]">
+                    Fabricante
+                  </span>
+                  <span className="text-[13px] text-[#8C9198] dark:text-[var(--iot-ink-secondary)]">
+                    {sanitizedManufacturer}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between px-5 py-3.5">
+                  <span className="text-[14px] font-normal text-[#22252A] dark:text-[var(--iot-ink-primary)]">
+                    Modelo del dispositivo
+                  </span>
+                  <span className="text-[13px] text-[#8C9198] dark:text-[var(--iot-ink-secondary)]">
+                    {device.model}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between px-5 py-3.5">
+                  <span className="text-[14px] font-normal text-[#22252A] dark:text-[var(--iot-ink-primary)]">
+                    ID del dispositivo
+                  </span>
+                  <span className="iot-mono text-[13px] text-[#8C9198] dark:text-[var(--iot-ink-secondary)]">
+                    {device.chipId}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between px-5 py-3.5">
+                  <span className="text-[14px] font-normal text-[#22252A] dark:text-[var(--iot-ink-primary)]">
+                    Dirección MAC
+                  </span>
+                  <span className="iot-mono text-[13px] text-[#8C9198] dark:text-[var(--iot-ink-secondary)]">
+                    {formattedMacAddress}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between px-5 py-3.5">
+                  <span className="text-[14px] font-normal text-[#22252A] dark:text-[var(--iot-ink-primary)]">
+                    Nombre de firmware
+                  </span>
+                  <span className="iot-mono text-[13px] text-[#8C9198] dark:text-[var(--iot-ink-secondary)]">
+                    {resolvedFwName}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            {/* Tarjeta inferior de ancho completo con texto rojo centrado: Eliminar / Desvincular dispositivo */}
+            <div className="pt-1">
+              {!confirmUnbind ? (
+                <button
+                  type="button"
+                  onClick={() => setConfirmUnbind(true)}
+                  className="flex w-full items-center justify-center rounded-2xl bg-white dark:bg-[var(--iot-surface-1)] px-5 py-4 text-[14.5px] font-medium text-[#E53935] shadow-[0_1px_3px_rgba(0,0,0,0.03)] transition-colors hover:bg-[#FFF5F5] dark:hover:bg-red-500/10"
+                >
+                  Desvincular equipo
+                </button>
+              ) : (
+                <div className="flex flex-col items-center justify-between gap-3 rounded-2xl bg-white dark:bg-[var(--iot-surface-1)] px-5 py-4 shadow-[0_1px_3px_rgba(0,0,0,0.03)] sm:flex-row">
+                  <span className="text-xs text-[#5A6068] dark:text-[var(--iot-ink-secondary)]">
+                    ¿Confirmar desvinculación? El dispositivo borrará sus credenciales y volverá a modo emparejamiento de fábrica.
+                  </span>
+                  <div className="flex items-center gap-2">
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setConfirmUnbind(false)}
+                      disabled={unbinding}
+                    >
+                      Cancelar
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="danger"
+                      size="sm"
+                      icon={Trash2}
+                      loading={unbinding}
+                      onClick={handleUnbindDevice}
+                    >
+                      Confirmar desvinculación
+                    </Button>
+                  </div>
+                </div>
+              )}
             </div>
           </div>
 
@@ -2041,19 +2378,33 @@ export const DeviceDetailPage: React.FC = () => {
                 </dd>
               </div>
               <div className="flex justify-between py-2.5">
-                <dt className="text-[#8C9198]">Número de serie</dt>
+                <dt className="text-[#8C9198]">Fabricante</dt>
+                <dd className="font-medium text-[#22252A] dark:text-[var(--iot-ink-primary)]">
+                  {sanitizedManufacturer}
+                </dd>
+              </div>
+              <div className="flex justify-between py-2.5">
+                <dt className="text-[#8C9198]">Modelo del dispositivo</dt>
+                <dd className="font-medium text-[#22252A] dark:text-[var(--iot-ink-primary)]">{device.model}</dd>
+              </div>
+              <div className="flex justify-between py-2.5">
+                <dt className="text-[#8C9198]">ID del dispositivo</dt>
                 <dd className="iot-mono font-medium text-[#22252A] dark:text-[var(--iot-ink-primary)]">
                   {device.chipId}
                 </dd>
               </div>
-              {device.macAddress && (
-                <div className="flex justify-between py-2.5">
-                  <dt className="text-[#8C9198]">Dirección MAC</dt>
-                  <dd className="iot-mono text-[#22252A] dark:text-[var(--iot-ink-primary)]">
-                    {device.macAddress}
-                  </dd>
-                </div>
-              )}
+              <div className="flex justify-between py-2.5">
+                <dt className="text-[#8C9198]">Dirección MAC</dt>
+                <dd className="iot-mono text-[#22252A] dark:text-[var(--iot-ink-primary)]">
+                  {formattedMacAddress}
+                </dd>
+              </div>
+              <div className="flex justify-between py-2.5">
+                <dt className="text-[#8C9198]">Nombre de firmware</dt>
+                <dd className="iot-mono text-[#22252A] dark:text-[var(--iot-ink-primary)]">
+                  {resolvedFwName}
+                </dd>
+              </div>
               <div className="flex justify-between py-2.5">
                 <dt className="text-[#8C9198]">Red Wi-Fi</dt>
                 <dd className="font-medium text-[#22252A] dark:text-[var(--iot-ink-primary)]">
@@ -2072,6 +2423,415 @@ export const DeviceDetailPage: React.FC = () => {
               <Button type="button" variant="secondary" size="sm" onClick={() => setShowInfoModal(false)}>
                 Cerrar
               </Button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal: Escena inteligente (Smart Scene - Screenshot 2) */}
+      {showSmartSceneModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-xs">
+          <div className="w-full max-w-md overflow-hidden rounded-2xl border border-[var(--iot-surface-border)] bg-white dark:bg-[var(--iot-surface-1)] shadow-2xl">
+            <div className="flex items-center justify-between px-5 py-3.5 border-b border-black/5 dark:border-[var(--iot-surface-border)]">
+              <button
+                type="button"
+                onClick={() => setShowSmartSceneModal(false)}
+                className="rounded-lg p-1 text-[#22252A] dark:text-[var(--iot-ink-primary)] hover:bg-black/5 dark:hover:bg-white/5"
+              >
+                <ChevronLeft className="h-5 w-5" />
+              </button>
+              <h3 className="text-[15px] font-semibold text-[#1A1D21] dark:text-[var(--iot-ink-primary)]">
+                Escena inteligente
+              </h3>
+              <button
+                type="button"
+                onClick={() => setShowCreateSceneForm((v) => !v)}
+                className="rounded-lg p-1 text-[#22252A] dark:text-[var(--iot-ink-primary)] hover:bg-black/5 dark:hover:bg-white/5"
+                title="Crear escena"
+              >
+                <Plus className="h-5 w-5" />
+              </button>
+            </div>
+
+            {/* Pestañas Scenes / Log con barra corta azul #3598FF */}
+            <div className="flex items-center gap-6 px-6 pt-3 pb-1">
+              <button
+                type="button"
+                onClick={() => setSmartSceneTab('scenes')}
+                className="flex flex-col items-center gap-1"
+              >
+                <span
+                  className={cn(
+                    'text-[15px] transition-colors',
+                    smartSceneTab === 'scenes'
+                      ? 'font-bold text-[#1A1D21] dark:text-[var(--iot-ink-primary)]'
+                      : 'font-normal text-[#8C9198] dark:text-[var(--iot-ink-tertiary)]'
+                  )}
+                >
+                  Escenas
+                </span>
+                <span
+                  className={cn(
+                    'h-[3px] w-4 rounded-full transition-colors',
+                    smartSceneTab === 'scenes' ? 'bg-[#3598FF]' : 'bg-transparent'
+                  )}
+                />
+              </button>
+              <button
+                type="button"
+                onClick={() => setSmartSceneTab('log')}
+                className="flex flex-col items-center gap-1"
+              >
+                <span
+                  className={cn(
+                    'text-[15px] transition-colors',
+                    smartSceneTab === 'log'
+                      ? 'font-bold text-[#1A1D21] dark:text-[var(--iot-ink-primary)]'
+                      : 'font-normal text-[#8C9198] dark:text-[var(--iot-ink-tertiary)]'
+                  )}
+                >
+                  Registro
+                </span>
+                <span
+                  className={cn(
+                    'h-[3px] w-4 rounded-full transition-colors',
+                    smartSceneTab === 'log' ? 'bg-[#3598FF]' : 'bg-transparent'
+                  )}
+                />
+              </button>
+            </div>
+
+            {showCreateSceneForm && (
+              <div className="mx-5 mt-3 rounded-xl border border-[#E5E8EE] dark:border-[var(--iot-surface-border)] bg-[#F7F8FA] dark:bg-[var(--iot-surface-2)] p-3.5 space-y-3 text-xs">
+                <div className="font-semibold text-[#22252A] dark:text-[var(--iot-ink-primary)]">
+                  Nueva escena para {device.name}
+                </div>
+                <TextInput
+                  value={newSceneName}
+                  onChange={(e) => setNewSceneName(e.target.value)}
+                  placeholder="Nombre de la escena"
+                  maxLength={60}
+                />
+                <div className="flex items-center justify-between">
+                  <span className="text-[#5A6068] dark:text-[var(--iot-ink-secondary)]">Acción del dispositivo</span>
+                  <div className="inline-flex rounded-lg bg-white dark:bg-[var(--iot-surface-1)] p-0.5 border border-[#E5E8EE] dark:border-[var(--iot-surface-border)]">
+                    <button
+                      type="button"
+                      onClick={() => setNewSceneTurnOn(true)}
+                      className={cn(
+                        'rounded-md px-3 py-1 text-xs font-medium',
+                        newSceneTurnOn ? 'bg-[#3598FF] text-white' : 'text-[#5A6068]'
+                      )}
+                    >
+                      ON
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setNewSceneTurnOn(false)}
+                      className={cn(
+                        'rounded-md px-3 py-1 text-xs font-medium',
+                        !newSceneTurnOn ? 'bg-[#3598FF] text-white' : 'text-[#5A6068]'
+                      )}
+                    >
+                      OFF
+                    </button>
+                  </div>
+                </div>
+                <div className="flex justify-end gap-2">
+                  <Button type="button" variant="ghost" size="sm" onClick={() => setShowCreateSceneForm(false)}>
+                    Cancelar
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="primary"
+                    size="sm"
+                    onClick={() => {
+                      const clean = newSceneName.trim() || 'Escena rápida';
+                      const now = new Date();
+                      const tStr = now.toTimeString().slice(0, 8);
+                      setSmartScenes((prev) => [
+                        {
+                          id: `sc-${Date.now()}`,
+                          name: clean,
+                          trigger: 'Toque manual',
+                          turnOn: newSceneTurnOn,
+                          enabled: true
+                        },
+                        ...prev
+                      ]);
+                      setSmartSceneLogs((prev) => [
+                        {
+                          id: `log-${Date.now()}`,
+                          title: clean,
+                          detail: `${device.name} -> ${newSceneTurnOn ? 'ON' : 'OFF'}`,
+                          timeStr: tStr
+                        },
+                        ...prev
+                      ]);
+                      setShowCreateSceneForm(false);
+                    }}
+                  >
+                    Guardar
+                  </Button>
+                </div>
+              </div>
+            )}
+
+            <div className="min-h-[300px] p-6 flex flex-col justify-center">
+              {smartSceneTab === 'scenes' ? (
+                smartScenes.length === 0 ? (
+                  <div className="flex flex-col items-center justify-center text-center py-6">
+                    {/* Ilustración vectorial portapapeles + personaje estilo Screenshot 2 */}
+                    <svg viewBox="0 0 220 155" className="h-36 w-52">
+                      <ellipse cx="112" cy="138" rx="68" ry="8" fill="#EEF4FF" />
+                      <path
+                        d="M58 42c0-5 4-9 9-9h14c3 0 6 2 7 5h6c4 0 7 3 7 7v2H58v-5z"
+                        fill="#DCE9FF"
+                      />
+                      <rect x="92" y="34" width="48" height="82" rx="8" fill="#8AB8FF" />
+                      <rect x="98" y="42" width="36" height="66" rx="5" fill="#FFFFFF" />
+                      <circle cx="116" cy="36" r="3" fill="#4B8DFF" />
+                      <line x1="104" y1="53" x2="128" y2="53" stroke="#B6D3FF" strokeWidth="2.5" strokeLinecap="round" />
+                      <line x1="104" y1="62" x2="124" y2="62" stroke="#B6D3FF" strokeWidth="2.5" strokeLinecap="round" />
+                      <line x1="104" y1="71" x2="126" y2="71" stroke="#B6D3FF" strokeWidth="2.5" strokeLinecap="round" />
+                      <line x1="104" y1="80" x2="120" y2="80" stroke="#B6D3FF" strokeWidth="2.5" strokeLinecap="round" />
+                      <circle cx="79" cy="70" r="7" fill="#22252A" />
+                      <rect x="73" y="80" width="12" height="22" rx="4" fill="#FFC83D" />
+                      <rect x="74" y="101" width="4.5" height="25" rx="2" fill="#4B82E8" />
+                      <rect x="80" y="101" width="4.5" height="25" rx="2" fill="#4B82E8" />
+                    </svg>
+                    <p className="mt-3 text-[13px] text-[#9AA0A6] dark:text-[var(--iot-ink-tertiary)]">
+                      No hay escenas. Pulsa &ldquo;+&rdquo; para crear una.
+                    </p>
+                  </div>
+                ) : (
+                  <div className="space-y-2.5">
+                    {smartScenes.map((sc) => (
+                      <div
+                        key={sc.id}
+                        className="flex items-center justify-between rounded-xl border border-[#EEEEEE] dark:border-[var(--iot-surface-border)] bg-[#F9FAFC] dark:bg-[var(--iot-surface-2)] px-4 py-3"
+                      >
+                        <div>
+                          <div className="text-sm font-medium text-[#22252A] dark:text-[var(--iot-ink-primary)]">
+                            {sc.name}
+                          </div>
+                          <div className="text-[11px] text-[#8C9198]">
+                            {sc.trigger} • {sc.turnOn ? 'ON' : 'OFF'}
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <Button
+                            type="button"
+                            variant="secondary"
+                            size="sm"
+                            onClick={() => {
+                              handleTurnAllSwitch(sc.turnOn);
+                              setSmartSceneLogs((prev) => [
+                                {
+                                  id: `log-${Date.now()}`,
+                                  title: sc.name,
+                                  detail: `${device.name}: ${sc.turnOn ? 'ON' : 'OFF'} (Ejecutada)`,
+                                  timeStr: new Date().toTimeString().slice(0, 8)
+                                },
+                                ...prev
+                              ]);
+                            }}
+                          >
+                            Ejecutar
+                          </Button>
+                          <Switch
+                            checked={sc.enabled}
+                            onChange={() =>
+                              setSmartScenes((prev) =>
+                                prev.map((item) =>
+                                  item.id === sc.id ? { ...item, enabled: !item.enabled } : item
+                                )
+                              )
+                            }
+                          />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )
+              ) : smartSceneLogs.length === 0 ? (
+                <div className="py-12 text-center text-[13px] text-[#9AA0A6]">
+                  Sin registros de ejecución de escenas.
+                </div>
+              ) : (
+                <div className="space-y-2">
+                  {smartSceneLogs.map((lg) => (
+                    <div
+                      key={lg.id}
+                      className="flex items-center justify-between rounded-xl border border-[#EEEEEE] dark:border-[var(--iot-surface-border)] px-4 py-2.5 text-xs"
+                    >
+                      <div>
+                        <div className="font-medium text-[#22252A] dark:text-[var(--iot-ink-primary)]">
+                          {lg.title}
+                        </div>
+                        <div className="text-[11px] text-[#8C9198]">{lg.detail}</div>
+                      </div>
+                      <span className="iot-mono text-[11px] text-[#8C9198]">{lg.timeStr}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal: Ajustes de pulso desde Settings (Inching Settings - Screenshot 4) */}
+      {showPulseSettingsModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-xs">
+          <div className="w-full max-w-md overflow-hidden rounded-2xl border border-[var(--iot-surface-border)] bg-[#F4F5F7] dark:bg-[var(--iot-surface)] shadow-2xl">
+            <div className="flex items-center justify-between bg-white dark:bg-[var(--iot-surface-1)] px-5 py-3.5 border-b border-black/5 dark:border-[var(--iot-surface-border)]">
+              <button
+                type="button"
+                onClick={() => setShowPulseSettingsModal(false)}
+                className="rounded-lg p-1 text-[#22252A] dark:text-[var(--iot-ink-primary)] hover:bg-black/5 dark:hover:bg-white/5"
+              >
+                <ChevronLeft className="h-5 w-5" />
+              </button>
+              <h3 className="text-[15px] font-semibold text-[#1A1D21] dark:text-[var(--iot-ink-primary)]">
+                Ajustes de pulso
+              </h3>
+              <button
+                type="button"
+                disabled={savingSettings}
+                onClick={async () => {
+                  const parsed = Number(pulseSecModalDraft);
+                  const widthMs = Number.isFinite(parsed)
+                    ? Math.min(3600000, Math.max(500, Math.round(parsed * 1000)))
+                    : 500;
+                  setSavingSettings(true);
+                  try {
+                    await handleSavePulseSetting({
+                      enabled: pulseEnabledModalDraft,
+                      widthMs
+                    });
+                    setShowPulseSettingsModal(false);
+                    setSettingsMsg('Ajustes de pulso guardados.');
+                  } catch (err: unknown) {
+                    setSettingsError(
+                      sanitizeUserFacingError(err, 'No se pudieron guardar los ajustes de pulso.')
+                    );
+                  } finally {
+                    setSavingSettings(false);
+                  }
+                }}
+                className="text-[14px] font-semibold text-[#1A1D21] dark:text-[var(--iot-ink-primary)] hover:text-[#3598FF]"
+              >
+                Guardar
+              </button>
+            </div>
+
+            <div className="mt-2.5 divide-y divide-[#EEEEEE] dark:divide-[var(--iot-surface-border)] bg-white dark:bg-[var(--iot-surface-1)]">
+              <div className="flex items-center justify-between px-5 py-4">
+                <span className="text-[14px] font-normal text-[#22252A] dark:text-[var(--iot-ink-primary)]">
+                  Ajustes de pulso
+                </span>
+                <Switch
+                  checked={pulseEnabledModalDraft}
+                  onChange={() => setPulseEnabledModalDraft((v) => !v)}
+                />
+              </div>
+              <div className="px-5 py-4 space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <span className="text-[14px] font-normal text-[#22252A] dark:text-[var(--iot-ink-primary)]">
+                    Pulso
+                  </span>
+                  <span className="inline-flex items-center gap-1 text-[13px] text-[#8C9198]">
+                    <span>{Number(pulseSecModalDraft || 0.5).toFixed(1)}s</span>
+                    <ChevronRight className="h-4 w-4 opacity-70" />
+                  </span>
+                </div>
+                <div className="flex flex-wrap gap-1.5 pt-1">
+                  {['0.5', '1.0', '1.5', '2.0', '5.0', '10.0', '30.0', '60.0'].map((preset) => (
+                    <button
+                      key={preset}
+                      type="button"
+                      onClick={() => setPulseSecModalDraft(preset)}
+                      className={cn(
+                        'rounded-full px-2.5 py-1 text-xs font-medium transition-colors',
+                        Number(pulseSecModalDraft).toFixed(1) === preset
+                          ? 'bg-[#3598FF] text-white'
+                          : 'bg-[#F4F5F7] dark:bg-[var(--iot-surface-2)] text-[#5A6068] dark:text-[var(--iot-ink-secondary)]'
+                      )}
+                    >
+                      {preset}s
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            <div className="flex items-start gap-2 px-5 pt-3 text-[12px] leading-relaxed text-[#8C9198]">
+              <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+              <span>
+                Cuando el modo de pulso está activado, el dispositivo se apagará automáticamente después del tiempo configurado tras cada encendido.
+              </span>
+            </div>
+
+            <div className="px-5 pb-5 pt-6 text-center">
+              <button
+                type="button"
+                onClick={() => setShowInchingScenariosInfo((v) => !v)}
+                className="text-[12.5px] font-medium text-[#3598FF] hover:underline"
+              >
+                ¿En qué escenarios se utiliza el modo de pulso?
+              </button>
+              {showInchingScenariosInfo && (
+                <div className="mt-3 rounded-xl bg-white dark:bg-[var(--iot-surface-1)] p-3.5 text-left text-[12px] text-[#4A4F57] dark:text-[var(--iot-ink-secondary)] space-y-1.5 shadow-xs">
+                  <p>• <strong>Portones y puertas de garaje</strong>: envía un pulso breve (0.5s – 1.0s) como pulsador momentáneo.</p>
+                  <p>• <strong>Cerraduras eléctricas y controles de acceso</strong>: libera el pestillo durante unos segundos y vuelve a bloquear automáticamente.</p>
+                  <p>• <strong>Temporización de ahorro energético</strong>: apaga luces de pasillo, bombas o extractores tras un tiempo fijo.</p>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal: Unidades de temperatura (Temp. Units - °C / °F) */}
+      {showTempUnitModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-xs">
+          <div className="w-full max-w-sm overflow-hidden rounded-2xl border border-[var(--iot-surface-border)] bg-[#F4F5F7] dark:bg-[var(--iot-surface)] shadow-2xl">
+            <div className="flex items-center justify-between bg-white dark:bg-[var(--iot-surface-1)] px-5 py-3.5 border-b border-black/5 dark:border-[var(--iot-surface-border)]">
+              <h3 className="text-sm font-semibold text-[#1A1D21] dark:text-[var(--iot-ink-primary)]">
+                Unidades de temperatura
+              </h3>
+              <button
+                type="button"
+                onClick={() => setShowTempUnitModal(false)}
+                className="rounded-lg p-1 text-[var(--iot-ink-tertiary)] hover:bg-black/5 dark:hover:bg-white/5"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="p-4 space-y-2">
+              {(
+                [
+                  { id: 'C', label: '°C (Celsius)' },
+                  { id: 'F', label: '°F (Fahrenheit)' }
+                ] as const
+              ).map((u) => {
+                const selected = resolvedTempUnit === u.id;
+                return (
+                  <button
+                    key={u.id}
+                    type="button"
+                    disabled={savingSettings}
+                    onClick={() => handlePatchSettingFlags({ tempUnit: u.id })}
+                    className="flex w-full items-center justify-between rounded-2xl bg-white dark:bg-[var(--iot-surface-1)] px-4 py-3.5 text-left transition-all shadow-[0_1px_3px_rgba(0,0,0,0.03)]"
+                  >
+                    <span className="text-sm font-medium text-[#22252A] dark:text-[var(--iot-ink-primary)]">
+                      {u.label}
+                    </span>
+                    {selected && <Check className="h-5 w-5 text-[#3598FF]" strokeWidth={2.2} />}
+                  </button>
+                );
+              })}
             </div>
           </div>
         </div>

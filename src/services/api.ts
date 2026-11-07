@@ -119,6 +119,7 @@ export const api = {
       lanControlEnabled?: boolean;
       pushNoticeEnabled?: boolean;
       offlineAlertEnabled?: boolean;
+      tempUnit?: string;
     }
   ): Promise<Device> {
     try {

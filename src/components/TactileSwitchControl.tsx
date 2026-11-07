@@ -1,6 +1,8 @@
 import React, { useMemo, useState } from 'react';
 import {
   AlarmClock,
+  ChevronRight,
+  Info,
   Lightbulb,
   Power,
   Repeat,
@@ -97,9 +99,11 @@ export const TactileSwitchControl: React.FC<TactileSwitchControlProps> = ({
   const [showAutoModal, setShowAutoModal] = useState(false);
   const [pulseEnabledDraft, setPulseEnabledDraft] = useState<boolean>(pulseConfig?.enabled ?? false);
   const [pulseSecondsDraft, setPulseSecondsDraft] = useState<string>(
-    ((pulseConfig?.widthMs ?? 1000) / 1000).toFixed(1)
+    ((pulseConfig?.widthMs ?? 500) / 1000).toFixed(1)
   );
   const [savingPulse, setSavingPulse] = useState(false);
+  const [showInchingScenarios, setShowInchingScenarios] = useState(false);
+  const [editingPulseDuration, setEditingPulseDuration] = useState(false);
 
   const stageIsOff = layout.allOff;
 
@@ -115,7 +119,9 @@ export const TactileSwitchControl: React.FC<TactileSwitchControlProps> = ({
 
   const openAutoModal = () => {
     setPulseEnabledDraft(pulseConfig?.enabled ?? false);
-    setPulseSecondsDraft(((pulseConfig?.widthMs ?? 1000) / 1000).toFixed(1));
+    setPulseSecondsDraft(((pulseConfig?.widthMs ?? 500) / 1000).toFixed(1));
+    setShowInchingScenarios(false);
+    setEditingPulseDuration(false);
     setShowAutoModal(true);
   };
 
@@ -368,60 +374,115 @@ export const TactileSwitchControl: React.FC<TactileSwitchControlProps> = ({
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-xs">
           <form
             onSubmit={handleConfirmPulse}
-            className="w-full max-w-sm rounded-2xl border border-[var(--iot-surface-border)] bg-white dark:bg-[var(--iot-surface-1)] p-5 shadow-2xl text-left"
+            className="w-full max-w-md overflow-hidden rounded-2xl border border-[var(--iot-surface-border)] bg-[#F4F5F7] dark:bg-[var(--iot-surface)] shadow-2xl text-left"
           >
-            <div className="flex items-center justify-between pb-3 border-b border-black/5 dark:border-[var(--iot-surface-border)]">
-              <h3 className="text-sm font-semibold text-[#1A1D21] dark:text-[var(--iot-ink-primary)]">
-                Auto-apagado (Modo Pulso)
-              </h3>
+            {/* Header limpio: Ajustes de pulso + Guardar arriba a la derecha */}
+            <div className="flex items-center justify-between bg-white dark:bg-[var(--iot-surface-1)] px-5 py-3.5 border-b border-black/5 dark:border-[var(--iot-surface-border)]">
               <button
                 type="button"
                 onClick={() => setShowAutoModal(false)}
-                className="rounded-lg p-1 text-[var(--iot-ink-tertiary)] hover:bg-black/5 dark:hover:bg-white/5"
+                className="rounded-lg p-1 text-[#22252A] dark:text-[var(--iot-ink-primary)] hover:bg-black/5 dark:hover:bg-white/5"
+                aria-label="Cerrar"
               >
                 <X className="h-4 w-4" />
               </button>
+              <h3 className="text-[15px] font-semibold text-[#1A1D21] dark:text-[var(--iot-ink-primary)]">
+                Ajustes de pulso
+              </h3>
+              <button
+                type="submit"
+                disabled={savingPulse}
+                className="text-[14px] font-semibold text-[#1A1D21] dark:text-[var(--iot-ink-primary)] hover:text-[#3598FF] disabled:opacity-50"
+              >
+                {savingPulse ? 'Guardando…' : 'Guardar'}
+              </button>
             </div>
 
-            <div className="mt-4 space-y-4 text-xs">
-              <div className="flex items-center justify-between">
-                <div>
-                  <span className="block font-medium text-[#22252A] dark:text-[var(--iot-ink-primary)]">
-                    Activar modo pulso automático
-                  </span>
-                  <span className="text-[11px] text-[var(--iot-ink-tertiary)]">
-                    Apaga el canal automáticamente tras el tiempo indicado
-                  </span>
-                </div>
+            {/* Bloque blanco agrupado con Ajustes de pulso + Pulso 0.5sec > */}
+            <div className="mt-2.5 divide-y divide-[#EEEEEE] dark:divide-[var(--iot-surface-border)] bg-white dark:bg-[var(--iot-surface-1)]">
+              <div className="flex items-center justify-between px-5 py-4">
+                <span className="text-[14px] font-normal text-[#22252A] dark:text-[var(--iot-ink-primary)]">
+                  Ajustes de pulso
+                </span>
                 <Switch
                   checked={pulseEnabledDraft}
                   onChange={() => setPulseEnabledDraft((v) => !v)}
                 />
               </div>
 
-              <div>
-                <label className="mb-1 block font-medium text-[var(--iot-ink-secondary)]">
-                  Duración del pulso (segundos)
-                </label>
-                <TextInput
-                  type="number"
-                  step={0.5}
-                  min={0.5}
-                  max={3600}
-                  value={pulseSecondsDraft}
-                  onChange={(e) => setPulseSecondsDraft(e.target.value)}
-                  disabled={!pulseEnabledDraft}
-                />
+              <div className="px-5 py-4">
+                <button
+                  type="button"
+                  onClick={() => setEditingPulseDuration((v) => !v)}
+                  className="flex w-full items-center justify-between text-left"
+                >
+                  <span className="text-[14px] font-normal text-[#22252A] dark:text-[var(--iot-ink-primary)]">
+                    Pulso
+                  </span>
+                  <span className="inline-flex items-center gap-1 text-[13px] text-[#8C9198] dark:text-[var(--iot-ink-secondary)]">
+                    <span>{Number(pulseSecondsDraft || 0.5).toFixed(1)}s</span>
+                    <ChevronRight className="h-4 w-4 opacity-70" />
+                  </span>
+                </button>
+
+                {editingPulseDuration && (
+                  <div className="mt-3 space-y-2.5 pt-2.5 border-t border-[#EEEEEE] dark:border-[var(--iot-surface-border)]">
+                    <div className="flex flex-wrap gap-1.5">
+                      {['0.5', '1.0', '1.5', '2.0', '5.0', '10.0', '30.0', '60.0'].map((preset) => (
+                        <button
+                          key={preset}
+                          type="button"
+                          onClick={() => setPulseSecondsDraft(preset)}
+                          className={cn(
+                            'rounded-full px-2.5 py-1 text-xs font-medium transition-colors',
+                            Number(pulseSecondsDraft).toFixed(1) === preset
+                              ? 'bg-[#3598FF] text-white'
+                              : 'bg-[#F4F5F7] dark:bg-[var(--iot-surface-2)] text-[#5A6068] dark:text-[var(--iot-ink-secondary)]'
+                          )}
+                        >
+                          {preset}s
+                        </button>
+                      ))}
+                    </div>
+                    <TextInput
+                      type="number"
+                      step={0.5}
+                      min={0.5}
+                      max={3600}
+                      value={pulseSecondsDraft}
+                      onChange={(e) => setPulseSecondsDraft(e.target.value)}
+                      placeholder="Segundos (0.5 - 3600)"
+                    />
+                  </div>
+                )}
               </div>
             </div>
 
-            <div className="mt-5 flex justify-end gap-2">
-              <Button type="button" variant="ghost" size="sm" onClick={() => setShowAutoModal(false)}>
-                Cancelar
-              </Button>
-              <Button type="submit" variant="primary" size="sm" loading={savingPulse}>
-                Guardar
-              </Button>
+            {/* Nota informativa con icono ⓘ */}
+            <div className="flex items-start gap-2 px-5 pt-3 text-[12px] leading-relaxed text-[#8C9198] dark:text-[var(--iot-ink-tertiary)]">
+              <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+              <span>
+                Cuando el modo de pulso está activado, el dispositivo se apagará automáticamente después del tiempo configurado tras cada encendido.
+              </span>
+            </div>
+
+            {/* Enlace inferior de escenarios */}
+            <div className="px-5 pb-5 pt-6 text-center">
+              <button
+                type="button"
+                onClick={() => setShowInchingScenarios((v) => !v)}
+                className="text-[12.5px] font-medium text-[#3598FF] hover:underline"
+              >
+                ¿En qué escenarios se utiliza el modo de pulso?
+              </button>
+
+              {showInchingScenarios && (
+                <div className="mt-3 rounded-xl bg-white dark:bg-[var(--iot-surface-1)] p-3.5 text-left text-[12px] text-[#4A4F57] dark:text-[var(--iot-ink-secondary)] space-y-1.5 shadow-xs">
+                  <p>• <strong>Portones y puertas de garaje</strong>: envía un pulso breve (0.5s – 1.0s) como pulsador momentáneo.</p>
+                  <p>• <strong>Cerraduras eléctricas y controles de acceso</strong>: libera el pestillo durante unos segundos y vuelve a bloquear automáticamente.</p>
+                  <p>• <strong>Temporización de ahorro energético</strong>: apaga luces de pasillo, bombas o extractores tras un tiempo fijo.</p>
+                </div>
+              )}
             </div>
           </form>
         </div>

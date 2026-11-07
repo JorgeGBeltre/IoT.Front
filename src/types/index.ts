@@ -99,6 +99,8 @@ export interface Device {
   lanControlEnabled?: boolean;
   pushNoticeEnabled?: boolean;
   offlineAlertEnabled?: boolean;
+  tempUnit?: 'C' | 'F' | string | null;
+  fwName?: string | null;
   deviceSettings?: Record<string, string> | null;
 }
 
