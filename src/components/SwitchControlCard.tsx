@@ -18,7 +18,9 @@ import {
 } from 'lucide-react';
 import { Badge, Button, Switch, cn } from '../shared/ui';
 import { apiClient } from '../shared/api/client';
-import { TactileSwitchControl } from './TactileSwitchControl';
+import { api, DeviceTimerItem } from '../services/api';
+import { TactileSwitchControl, PulseSettingValue } from './TactileSwitchControl';
+import { DisplayAsIconBadge } from './DisplayAsModal';
 
 interface SwitchControlCardProps {
   device: Device;
@@ -48,10 +50,38 @@ export const SwitchControlCard: React.FC<SwitchControlCardProps> = ({
   const [isToggling, setIsToggling] = useState(false);
   const [showDetailModal, setShowDetailModal] = useState(false);
   const [feedbackMsg, setFeedbackMsg] = useState<string | null>(null);
+  const [modalTimers, setModalTimers] = useState<DeviceTimerItem[]>([]);
 
   useEffect(() => {
     setLocalOverrides({});
   }, [device.latestMetrics]);
+
+  useEffect(() => {
+    if (!showDetailModal) return;
+    let active = true;
+    api
+      .getDeviceTimers(device.id)
+      .then((res) => {
+        if (active) setModalTimers(res.timers);
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, [showDetailModal, device.id]);
+
+  const pulseFromSettings: PulseSettingValue = {
+    enabled:
+      device.deviceSettings?.pulse === 'on' ||
+      device.deviceSettings?.pulse === 'true' ||
+      device.latestMetrics?.pulse === true,
+    widthMs: Number(device.deviceSettings?.pulseWidth ?? 1000) || 1000
+  };
+
+  const handleSavePulse = async (next: PulseSettingValue) => {
+    const wire = next.enabled ? `pulse:on,${next.widthMs}` : 'pulse:off';
+    await api.sendCommand(device.id, wire);
+  };
 
   // Run automapper to detect 1, 2 or more channels
   const layout = mapSwitchChannels(device, localOverrides);
@@ -158,16 +188,20 @@ export const SwitchControlCard: React.FC<SwitchControlCardProps> = ({
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-3">
             {/* Device Icon Container */}
-            <div
-              className={cn(
-                'flex h-11 w-11 items-center justify-center rounded-xl transition-all',
-                isPowerActive
-                  ? 'bg-[var(--iot-primary)] text-white'
-                  : 'bg-[var(--iot-surface-secondary)] text-[var(--iot-ink-tertiary)]'
-              )}
-            >
-              <Power className="h-5 w-5" />
-            </div>
+            {device.displayAs && device.displayAs !== 'switch' ? (
+              <DisplayAsIconBadge displayAs={device.displayAs} size="lg" />
+            ) : (
+              <div
+                className={cn(
+                  'flex h-11 w-11 items-center justify-center rounded-xl transition-all',
+                  isPowerActive
+                    ? 'bg-[#64AEFF] text-white shadow-xs'
+                    : 'bg-[var(--iot-surface-secondary)] text-[var(--iot-ink-tertiary)]'
+                )}
+              >
+                <Power className="h-5 w-5" />
+              </div>
+            )}
 
             <div>
               <h3 className="text-sm font-semibold text-[var(--iot-text-primary)] leading-tight group-hover:text-[var(--iot-primary)] transition-colors">
@@ -175,10 +209,10 @@ export const SwitchControlCard: React.FC<SwitchControlCardProps> = ({
               </h3>
               <div className="flex items-center gap-1.5 mt-0.5 text-[11px] text-[var(--iot-text-secondary)]">
                 <span className="iot-mono">{device.chipId.slice(0, 10)}</span>
-                {device.groupName && (
+                {(device.room || device.groupName) && (
                   <>
                     <span className="h-3 w-px bg-[var(--iot-surface-border)]" />
-                    <span>{device.groupName}</span>
+                    <span>{device.room || device.groupName}</span>
                   </>
                 )}
               </div>
@@ -308,6 +342,13 @@ export const SwitchControlCard: React.FC<SwitchControlCardProps> = ({
               onToggleChannel={handleToggleChannel}
               onTurnAll={handleTurnAll}
               isToggling={isToggling}
+              timers={modalTimers}
+              onSaveTimers={async (next) => {
+                const saved = await api.updateDeviceTimers(device.id, next);
+                setModalTimers(saved.timers);
+              }}
+              pulseConfig={pulseFromSettings}
+              onSavePulse={handleSavePulse}
             />
 
             {/* Modal Footer */}

@@ -1,12 +1,13 @@
 import React, { useMemo, useState } from 'react';
 import {
-  Calendar,
-  Clock,
-  RotateCcw,
+  AlarmClock,
   Lightbulb,
-  Power
+  Power,
+  Repeat,
+  Timer,
+  X
 } from 'lucide-react';
-import { cn } from '../shared/ui';
+import { Button, Switch, TextInput, cn } from '../shared/ui';
 import { SwitchDeviceLayout } from '../shared/mappers/switchChannelMapper';
 import { DeviceTimerItem } from '../services/api';
 import { SwitchAutomationModal, SwitchAutomationMode } from './SwitchAutomationModal';
@@ -25,25 +26,30 @@ const COMMAND_PHASE_META: Record<
 > = {
   sending: {
     label: 'Enviando comando',
-    className: 'border-blue-500/35 bg-blue-500/15 text-blue-400'
+    className: 'border-blue-500/35 bg-blue-500/15 text-blue-500 dark:text-blue-400'
   },
   executing: {
     label: 'Ejecutando',
-    className: 'border-blue-500/35 bg-blue-500/15 text-blue-400'
+    className: 'border-blue-500/35 bg-blue-500/15 text-blue-500 dark:text-blue-400'
   },
   confirmed: {
     label: 'Confirmado',
-    className: 'border-emerald-500/35 bg-emerald-500/15 text-emerald-400'
+    className: 'border-emerald-500/35 bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'
   },
   error: {
     label: 'Error',
-    className: 'border-red-500/35 bg-red-500/15 text-red-400'
+    className: 'border-red-500/35 bg-red-500/15 text-red-500 dark:text-red-400'
   },
   timeout: {
     label: 'Tiempo de espera agotado',
-    className: 'border-amber-500/35 bg-amber-500/15 text-amber-400'
+    className: 'border-amber-500/35 bg-amber-500/15 text-amber-600 dark:text-amber-400'
   }
 };
+
+export interface PulseSettingValue {
+  enabled: boolean;
+  widthMs: number;
+}
 
 interface TactileSwitchControlProps {
   layout: SwitchDeviceLayout;
@@ -53,13 +59,29 @@ interface TactileSwitchControlProps {
   commandPhase?: SwitchCommandPhase;
   timers?: DeviceTimerItem[];
   onSaveTimers?: (nextTimers: DeviceTimerItem[]) => Promise<void>;
+  pulseConfig?: PulseSettingValue;
+  onSavePulse?: (nextPulse: PulseSettingValue) => Promise<void>;
 }
 
-/**
- * Control táctil de conmutación.
- * Presenta el botón físico central de encendido táctil con icono SVG,
- * automapper para 1 canal vs 2+ canales (All ON / All OFF), y barra inferior de control.
- */
+const AutoPulseGlyph: React.FC<{ className?: string }> = ({ className }) => (
+  <svg
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth={1.6}
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    className={className}
+  >
+    <path d="M20.2 10A8.5 8.5 0 0 0 5.6 6.4" />
+    <path d="M5.2 3.8v3h3" />
+    <path d="M3.8 14a8.5 8.5 0 0 0 14.6 3.6" />
+    <path d="M18.8 20.2v-3h-3" />
+    <path d="M9.6 15.2L12 8.8l2.4 6.4" />
+    <path d="M10.4 13.3h3.2" />
+  </svg>
+);
+
 export const TactileSwitchControl: React.FC<TactileSwitchControlProps> = ({
   layout,
   onToggleChannel,
@@ -67,31 +89,71 @@ export const TactileSwitchControl: React.FC<TactileSwitchControlProps> = ({
   isToggling = false,
   commandPhase = 'idle',
   timers = [],
-  onSaveTimers
+  onSaveTimers,
+  pulseConfig,
+  onSavePulse
 }) => {
   const [activeMode, setActiveMode] = useState<SwitchAutomationMode | null>(null);
+  const [showAutoModal, setShowAutoModal] = useState(false);
+  const [pulseEnabledDraft, setPulseEnabledDraft] = useState<boolean>(pulseConfig?.enabled ?? false);
+  const [pulseSecondsDraft, setPulseSecondsDraft] = useState<string>(
+    ((pulseConfig?.widthMs ?? 1000) / 1000).toFixed(1)
+  );
+  const [savingPulse, setSavingPulse] = useState(false);
+
   const stageIsOff = layout.allOff;
 
   const counts = useMemo(
     () => ({
+      auto: pulseConfig?.enabled ? 1 : 0,
       schedule: timers.filter((t) => t.type === 'repeat' && t.enabled).length,
       countdown: timers.filter((t) => t.type === 'once' && t.enabled).length,
       loop: timers.filter((t) => t.type === 'duration' && t.enabled).length
     }),
-    [timers]
+    [timers, pulseConfig?.enabled]
   );
+
+  const openAutoModal = () => {
+    setPulseEnabledDraft(pulseConfig?.enabled ?? false);
+    setPulseSecondsDraft(((pulseConfig?.widthMs ?? 1000) / 1000).toFixed(1));
+    setShowAutoModal(true);
+  };
+
+  const handleConfirmPulse = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!onSavePulse) {
+      setShowAutoModal(false);
+      return;
+    }
+    const parsedSec = Number(pulseSecondsDraft);
+    const clampedMs = Number.isFinite(parsedSec)
+      ? Math.min(3600000, Math.max(500, Math.round(parsedSec * 1000)))
+      : 1000;
+    setSavingPulse(true);
+    try {
+      await onSavePulse({ enabled: pulseEnabledDraft, widthMs: clampedMs });
+      setShowAutoModal(false);
+    } finally {
+      setSavingPulse(false);
+    }
+  };
+
+  const outerSize = layout.isMultiChannel ? 124 : 172;
+  const outerRadius = layout.isMultiChannel ? 32 : 44;
+  const innerSize = layout.isMultiChannel ? 100 : 138;
+  const innerRadius = layout.isMultiChannel ? 26 : 35;
 
   return (
     <div
       className={cn(
-        'tactile-switch-wrapper flex flex-col items-center justify-between w-full rounded-2xl px-6 py-8 select-none transition-all duration-400',
+        'tactile-switch-wrapper flex min-h-[380px] flex-col items-center justify-between w-full rounded-2xl px-6 py-8 select-none transition-colors duration-300',
         stageIsOff
-          ? 'tactile-stage-off border border-[#2c2f36]'
+          ? 'tactile-stage-off border border-[#424242]'
           : 'tactile-stage-on border border-[var(--iot-border)]'
       )}
     >
-      {/* Central Buttons Area (Automapper: 1 canal vs 2 o más) */}
-      <div className="flex flex-wrap items-center justify-center gap-8 my-6">
+      {/* Área central del conmutador físico de doble capa */}
+      <div className="my-auto flex flex-wrap items-center justify-center gap-8 py-6">
         {layout.channels.map((channel) => {
           const isOn = channel.state;
 
@@ -100,61 +162,52 @@ export const TactileSwitchControl: React.FC<TactileSwitchControlProps> = ({
               {layout.isMultiChannel && (
                 <span
                   className={cn(
-                    'text-xs font-semibold transition-colors duration-300',
-                    stageIsOff ? 'text-[#b5bac2]' : 'text-[var(--iot-text-secondary)]'
+                    'text-xs font-medium transition-colors duration-300',
+                    stageIsOff ? 'text-[#BDBDBD]' : 'text-[#6E747C] dark:text-[#9CA3AF]'
                   )}
                 >
                   {channel.name}
                 </span>
               )}
 
-              {/* Botón táctil squircle redondeado */}
               <button
                 type="button"
                 disabled={isToggling}
+                aria-label={`${channel.name}: ${isOn ? 'Apagar' : 'Encender'}`}
                 onClick={() => onToggleChannel(channel.channelIndex, !isOn)}
                 className={cn(
-                  'tactile-switch-btn relative flex items-center justify-center transition-all duration-300 focus:outline-none',
-                  isOn ? 'tactile-switch-btn-on scale-105' : 'tactile-switch-btn-off'
+                  'tactile-rocker-bezel relative flex items-center justify-center transition-all duration-250 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#64AEFF]',
+                  isOn ? 'tactile-rocker-bezel-on' : 'tactile-rocker-bezel-off'
                 )}
                 style={{
-                  width: layout.isMultiChannel ? '96px' : '128px',
-                  height: layout.isMultiChannel ? '96px' : '128px',
-                  borderRadius: layout.isMultiChannel ? '26px' : '30px'
+                  width: `${outerSize}px`,
+                  height: `${outerSize}px`,
+                  borderRadius: `${outerRadius}px`
                 }}
               >
-                {/* Icono SVG de encendido */}
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  viewBox="0 0 16 16"
-                  className={cn(
-                    'transition-all duration-300',
-                    layout.isMultiChannel ? 'w-10 h-10' : 'w-12 h-12'
-                  )}
-                  style={{
-                    fill: isOn ? '#010a14' : '#888888'
-                  }}
-                >
-                  <path d="M7.5 1v7h1V1z" />
-                  <path d="M3.05 3.05a7 7 0 1 0 9.9 0l-.7.7a6 6 0 1 1-8.5 0z" />
-                </svg>
-              </button>
-
-              {/* Etiqueta de estado */}
-              <div className="status-label text-base font-bold text-center">
                 <span
                   className={cn(
-                    'transition-colors duration-300',
-                    stageIsOff
-                      ? 'text-white'
-                      : isOn
-                      ? 'text-[#010a14] dark:text-white'
-                      : 'text-[var(--iot-ink-secondary)]'
+                    'tactile-rocker-keycap flex items-center justify-center transition-all duration-250',
+                    isOn ? 'tactile-rocker-keycap-on' : 'tactile-rocker-keycap-off'
                   )}
+                  style={{
+                    width: `${innerSize}px`,
+                    height: `${innerSize}px`,
+                    borderRadius: `${innerRadius}px`
+                  }}
                 >
-                  {isOn ? 'Encendido' : 'Apagado'}
+                  <Power
+                    strokeWidth={1.65}
+                    className={cn(
+                      'transition-colors duration-250',
+                      layout.isMultiChannel ? 'h-9 w-9' : 'h-12 w-12'
+                    )}
+                    style={{
+                      color: isOn ? '#64AEFF' : '#C2C2C2'
+                    }}
+                  />
                 </span>
-              </div>
+              </button>
             </div>
           );
         })}
@@ -164,7 +217,7 @@ export const TactileSwitchControl: React.FC<TactileSwitchControlProps> = ({
         <div
           data-testid="switch-command-phase-badge"
           className={cn(
-            'mb-2 inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-semibold transition-all',
+            'mb-3 inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-semibold transition-all',
             COMMAND_PHASE_META[commandPhase].className
           )}
         >
@@ -173,129 +226,112 @@ export const TactileSwitchControl: React.FC<TactileSwitchControlProps> = ({
         </div>
       )}
 
-      {/* Barra de botones de control */}
-      <div
-        className={cn(
-          'control-buttons-bar flex flex-wrap items-center justify-center gap-4 sm:gap-8 pt-6 border-t w-full max-w-lg mt-4 transition-colors duration-300',
-          stageIsOff ? 'border-[#2f333b]' : 'border-[var(--iot-border)]'
-        )}
-      >
-        {/* Schedule */}
+      {/* Dock inferior plano (Auto, Programación, Temporizador, Ciclo + All ON/OFF en multicanal) */}
+      <div className="mt-4 flex w-full max-w-lg flex-wrap items-center justify-around gap-4 pt-3">
+        {/* Auto / Pulso */}
+        <button
+          type="button"
+          onClick={openAutoModal}
+          className={cn(
+            'group flex flex-col items-center gap-1.5 text-xs transition-colors',
+            stageIsOff
+              ? 'text-[#A6A6A6] hover:text-white'
+              : 'text-[#8C9198] dark:text-[#9CA3AF] hover:text-[#3598FF]'
+          )}
+        >
+          <span className="relative flex h-8 w-8 items-center justify-center">
+            <AutoPulseGlyph className="h-6 w-6" />
+            {counts.auto > 0 && (
+              <span className="absolute -right-1.5 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#F1524B] px-1 text-[10px] font-bold text-white shadow-xs">
+                {counts.auto}
+              </span>
+            )}
+          </span>
+          <span className="text-[11px] font-normal tracking-tight">Auto</span>
+        </button>
+
+        {/* Programación */}
         <button
           type="button"
           onClick={() => setActiveMode('schedule')}
           className={cn(
-            'flex flex-col items-center gap-1.5 text-xs transition-all hover:scale-105',
+            'group flex flex-col items-center gap-1.5 text-xs transition-colors',
             stageIsOff
-              ? 'text-[#cccccc] hover:text-white'
-              : 'text-[#010a14] dark:text-[var(--iot-text-secondary)] hover:text-[var(--iot-primary)]'
+              ? 'text-[#A6A6A6] hover:text-white'
+              : 'text-[#8C9198] dark:text-[#9CA3AF] hover:text-[#3598FF]'
           )}
         >
-          <div
-            className={cn(
-              'relative flex h-10 w-10 items-center justify-center rounded-xl transition-colors',
-              stageIsOff
-                ? 'bg-[#2a2d34] text-[#cccccc]'
-                : 'bg-[var(--iot-surface-secondary)] text-[var(--iot-text-secondary)] hover:text-[var(--iot-primary)]'
-            )}
-          >
-            <Calendar className="h-5 w-5" />
+          <span className="relative flex h-8 w-8 items-center justify-center">
+            <AlarmClock className="h-6 w-6" strokeWidth={1.6} />
             {counts.schedule > 0 && (
-              <span className="absolute -right-1 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[var(--iot-primary)] px-1 text-[10px] font-bold text-white">
+              <span className="absolute -right-1.5 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#F1524B] px-1 text-[10px] font-bold text-white shadow-xs">
                 {counts.schedule}
               </span>
             )}
-          </div>
-          <span className="font-medium">Horario</span>
+          </span>
+          <span className="text-[11px] font-normal tracking-tight">Programación</span>
         </button>
 
-        {/* Timer */}
+        {/* Temporizador */}
         <button
           type="button"
           onClick={() => setActiveMode('countdown')}
           className={cn(
-            'flex flex-col items-center gap-1.5 text-xs transition-all hover:scale-105',
+            'group flex flex-col items-center gap-1.5 text-xs transition-colors',
             stageIsOff
-              ? 'text-[#cccccc] hover:text-white'
-              : 'text-[#010a14] dark:text-[var(--iot-text-secondary)] hover:text-[var(--iot-primary)]'
+              ? 'text-[#A6A6A6] hover:text-white'
+              : 'text-[#8C9198] dark:text-[#9CA3AF] hover:text-[#3598FF]'
           )}
         >
-          <div
-            className={cn(
-              'relative flex h-10 w-10 items-center justify-center rounded-xl transition-colors',
-              stageIsOff
-                ? 'bg-[#2a2d34] text-[#cccccc]'
-                : 'bg-[var(--iot-surface-secondary)] text-[var(--iot-text-secondary)] hover:text-[var(--iot-primary)]'
-            )}
-          >
-            <Clock className="h-5 w-5" />
+          <span className="relative flex h-8 w-8 items-center justify-center">
+            <Timer className="h-6 w-6" strokeWidth={1.6} />
             {counts.countdown > 0 && (
-              <span className="absolute -right-1 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[var(--iot-primary)] px-1 text-[10px] font-bold text-white">
+              <span className="absolute -right-1.5 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#F1524B] px-1 text-[10px] font-bold text-white shadow-xs">
                 {counts.countdown}
               </span>
             )}
-          </div>
-          <span className="font-medium">Temporizador</span>
+          </span>
+          <span className="text-[11px] font-normal tracking-tight">Temporizador</span>
         </button>
 
-        {/* Cyclic Timer */}
+        {/* Ciclo */}
         <button
           type="button"
           onClick={() => setActiveMode('loop')}
           className={cn(
-            'flex flex-col items-center gap-1.5 text-xs transition-all hover:scale-105',
+            'group flex flex-col items-center gap-1.5 text-xs transition-colors',
             stageIsOff
-              ? 'text-[#cccccc] hover:text-white'
-              : 'text-[#010a14] dark:text-[var(--iot-text-secondary)] hover:text-[var(--iot-primary)]'
+              ? 'text-[#A6A6A6] hover:text-white'
+              : 'text-[#8C9198] dark:text-[#9CA3AF] hover:text-[#3598FF]'
           )}
         >
-          <div
-            className={cn(
-              'relative flex h-10 w-10 items-center justify-center rounded-xl transition-colors',
-              stageIsOff
-                ? 'bg-[#2a2d34] text-[#cccccc]'
-                : 'bg-[var(--iot-surface-secondary)] text-[var(--iot-text-secondary)] hover:text-[var(--iot-primary)]'
-            )}
-          >
-            <RotateCcw className="h-5 w-5" />
+          <span className="relative flex h-8 w-8 items-center justify-center">
+            <Repeat className="h-6 w-6" strokeWidth={1.6} />
             {counts.loop > 0 && (
-              <span className="absolute -right-1 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[var(--iot-primary)] px-1 text-[10px] font-bold text-white">
+              <span className="absolute -right-1.5 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#F1524B] px-1 text-[10px] font-bold text-white shadow-xs">
                 {counts.loop}
               </span>
             )}
-          </div>
-          <span className="font-medium">Cíclico</span>
+          </span>
+          <span className="text-[11px] font-normal tracking-tight">Ciclo</span>
         </button>
 
-        {/* Multi-channel Controls: All ON and All OFF */}
+        {/* Acciones multicanal: All ON / All OFF */}
         {layout.isMultiChannel && (
           <>
-            <div
-              className={cn(
-                'h-8 w-px hidden sm:block',
-                stageIsOff ? 'bg-[#2f333b]' : 'bg-[var(--iot-border)]'
-              )}
-            />
             <button
               type="button"
               disabled={isToggling}
               onClick={() => onTurnAll(true)}
               className={cn(
-                'flex flex-col items-center gap-1.5 text-xs transition-all hover:scale-105',
-                stageIsOff ? 'text-[#cce0ff] hover:text-white' : 'text-[var(--iot-primary)] hover:opacity-85'
+                'flex flex-col items-center gap-1.5 text-xs transition-colors',
+                stageIsOff ? 'text-[#64AEFF] hover:text-white' : 'text-[#3598FF] hover:opacity-80'
               )}
             >
-              <div
-                className={cn(
-                  'flex h-10 w-10 items-center justify-center rounded-xl transition-colors',
-                  stageIsOff
-                    ? 'bg-[#2a2d34] text-[#cce0ff]'
-                    : 'bg-[#cce0ff]/60 text-[#010a14]'
-                )}
-              >
-                <Lightbulb className="h-5 w-5" />
-              </div>
-              <span className="font-semibold">All ON</span>
+              <span className="flex h-8 w-8 items-center justify-center">
+                <Lightbulb className="h-5 w-5" strokeWidth={1.7} />
+              </span>
+              <span className="text-[11px] font-medium">All ON</span>
             </button>
 
             <button
@@ -303,23 +339,16 @@ export const TactileSwitchControl: React.FC<TactileSwitchControlProps> = ({
               disabled={isToggling}
               onClick={() => onTurnAll(false)}
               className={cn(
-                'flex flex-col items-center gap-1.5 text-xs transition-all hover:scale-105',
+                'flex flex-col items-center gap-1.5 text-xs transition-colors',
                 stageIsOff
-                  ? 'text-[#cccccc] hover:text-white'
-                  : 'text-[var(--iot-ink-secondary)] hover:text-[var(--iot-text-primary)]'
+                  ? 'text-[#A6A6A6] hover:text-white'
+                  : 'text-[#8C9198] dark:text-[#9CA3AF] hover:text-[var(--iot-text-primary)]'
               )}
             >
-              <div
-                className={cn(
-                  'flex h-10 w-10 items-center justify-center rounded-xl transition-colors',
-                  stageIsOff
-                    ? 'bg-[#2a2d34] text-[#cccccc]'
-                    : 'bg-[var(--iot-surface-secondary)] text-[var(--iot-ink-secondary)]'
-                )}
-              >
-                <Power className="h-5 w-5" />
-              </div>
-              <span className="font-semibold">All OFF</span>
+              <span className="flex h-8 w-8 items-center justify-center">
+                <Power className="h-5 w-5" strokeWidth={1.7} />
+              </span>
+              <span className="text-[11px] font-medium">All OFF</span>
             </button>
           </>
         )}
@@ -335,33 +364,106 @@ export const TactileSwitchControl: React.FC<TactileSwitchControlProps> = ({
         />
       )}
 
-      {/* Estilos del escenario y botón táctil de conmutación (fiel a References/index.html) */}
+      {showAutoModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-xs">
+          <form
+            onSubmit={handleConfirmPulse}
+            className="w-full max-w-sm rounded-2xl border border-[var(--iot-surface-border)] bg-white dark:bg-[var(--iot-surface-1)] p-5 shadow-2xl text-left"
+          >
+            <div className="flex items-center justify-between pb-3 border-b border-black/5 dark:border-[var(--iot-surface-border)]">
+              <h3 className="text-sm font-semibold text-[#1A1D21] dark:text-[var(--iot-ink-primary)]">
+                Auto-apagado (Modo Pulso)
+              </h3>
+              <button
+                type="button"
+                onClick={() => setShowAutoModal(false)}
+                className="rounded-lg p-1 text-[var(--iot-ink-tertiary)] hover:bg-black/5 dark:hover:bg-white/5"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="mt-4 space-y-4 text-xs">
+              <div className="flex items-center justify-between">
+                <div>
+                  <span className="block font-medium text-[#22252A] dark:text-[var(--iot-ink-primary)]">
+                    Activar modo pulso automático
+                  </span>
+                  <span className="text-[11px] text-[var(--iot-ink-tertiary)]">
+                    Apaga el canal automáticamente tras el tiempo indicado
+                  </span>
+                </div>
+                <Switch
+                  checked={pulseEnabledDraft}
+                  onChange={() => setPulseEnabledDraft((v) => !v)}
+                />
+              </div>
+
+              <div>
+                <label className="mb-1 block font-medium text-[var(--iot-ink-secondary)]">
+                  Duración del pulso (segundos)
+                </label>
+                <TextInput
+                  type="number"
+                  step={0.5}
+                  min={0.5}
+                  max={3600}
+                  value={pulseSecondsDraft}
+                  onChange={(e) => setPulseSecondsDraft(e.target.value)}
+                  disabled={!pulseEnabledDraft}
+                />
+              </div>
+            </div>
+
+            <div className="mt-5 flex justify-end gap-2">
+              <Button type="button" variant="ghost" size="sm" onClick={() => setShowAutoModal(false)}>
+                Cancelar
+              </Button>
+              <Button type="submit" variant="primary" size="sm" loading={savingPulse}>
+                Guardar
+              </Button>
+            </div>
+          </form>
+        </div>
+      )}
+
       <style>{`
         .tactile-stage-off {
-          background-color: #1a1a1a;
+          background-color: #363636;
           color: #ffffff;
         }
         .tactile-stage-on {
           background-color: #ffffff;
-          color: #2f3640;
+          color: #22252a;
         }
         :is(.dark, [data-theme="dark"]) .tactile-stage-on {
-          background-color: #151c28;
+          background-color: #161e2c;
           color: #f3f6fb;
         }
-        .tactile-switch-btn-on {
-          background-color: #cce0ff;
-          box-shadow: 0 6px 20px rgba(73, 143, 255, 0.28);
+        .tactile-rocker-bezel-on {
+          background: linear-gradient(180deg, #6cb5ff 0%, #5da8ff 100%);
+          box-shadow: 0 12px 28px rgba(100, 174, 255, 0.34);
         }
-        .tactile-switch-btn-off {
-          background-color: #333333;
-          box-shadow: 0 4px 15px rgba(0, 0, 0, 0.25);
+        .tactile-rocker-bezel-off {
+          background-color: #474747;
+          box-shadow: 0 8px 20px rgba(0, 0, 0, 0.24);
         }
-        .tactile-switch-btn:hover {
-          transform: translateY(-2px);
+        .tactile-rocker-keycap-on {
+          background-color: #ffffff;
+          box-shadow: 0 4px 12px rgba(28, 102, 188, 0.22);
         }
-        .tactile-switch-btn:active {
-          transform: scale(0.95);
+        .tactile-rocker-keycap-off {
+          background-color: #eaeaea;
+          box-shadow: 0 4px 10px rgba(0, 0, 0, 0.22);
+        }
+        .tactile-rocker-bezel:hover {
+          transform: translateY(-1px);
+        }
+        .tactile-rocker-bezel:active {
+          transform: scale(0.97);
+        }
+        .tactile-rocker-bezel:active .tactile-rocker-keycap {
+          transform: scale(0.98);
         }
       `}</style>
     </div>

@@ -110,7 +110,16 @@ export const api = {
 
   async updateDevice(
     deviceId: string,
-    payload: { name?: string; model?: string; manufacturer?: string; room?: string }
+    payload: {
+      name?: string;
+      model?: string;
+      manufacturer?: string;
+      room?: string;
+      displayAs?: string;
+      lanControlEnabled?: boolean;
+      pushNoticeEnabled?: boolean;
+      offlineAlertEnabled?: boolean;
+    }
   ): Promise<Device> {
     try {
       const { data } = await apiClient.patch<Device>(`/devices/${deviceId}`, payload);
@@ -118,6 +127,42 @@ export const api = {
     } catch (err: any) {
       const serverMsg = err.response?.data?.error || err.response?.data?.detail || err.message;
       throw new Error(serverMsg || 'No se pudo actualizar la configuración del dispositivo');
+    }
+  },
+
+  async getAvailableDeviceFirmware(deviceId: string): Promise<{
+    deviceId: string;
+    currentVersion: string;
+    updateAvailable: boolean;
+    availableVersion?: string | null;
+    releaseNotes?: string | null;
+    channel?: string;
+  }> {
+    try {
+      const { data } = await apiClient.get(`/firmware/devices/${deviceId}/available`);
+      return {
+        deviceId: String(data?.deviceId ?? deviceId),
+        currentVersion: String(data?.currentVersion ?? ''),
+        updateAvailable: Boolean(data?.updateAvailable && data?.availableVersion),
+        availableVersion: data?.availableVersion ?? null,
+        releaseNotes: data?.releaseNotes ?? null,
+        channel: data?.channel ?? 'stable'
+      };
+    } catch {
+      return {
+        deviceId,
+        currentVersion: '',
+        updateAvailable: false
+      };
+    }
+  },
+
+  async applyAvailableDeviceFirmware(deviceId: string): Promise<void> {
+    try {
+      await apiClient.post(`/firmware/devices/${deviceId}/apply-available`, {});
+    } catch (err: any) {
+      const serverMsg = err.response?.data?.error || err.response?.data?.message || err.message;
+      throw new Error(serverMsg || 'No se pudo iniciar la actualización del dispositivo');
     }
   },
 

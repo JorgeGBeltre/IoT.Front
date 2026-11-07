@@ -9,6 +9,11 @@ import {
   sanitizeUserFacingError
 } from '../src/shared/presentation/labels.ts';
 import { mapSwitchChannels } from '../src/shared/mappers/switchChannelMapper.ts';
+import {
+  DISPLAY_AS_OPTIONS,
+  getDisplayAsOption,
+  normalizeDisplayAs
+} from '../src/shared/presentation/displayAsCatalog.ts';
 
 const FORBIDDEN_UI_TERMS = [
   'psc-b67',
@@ -186,6 +191,22 @@ describe('Web Presentation Translation & Provisioning Standardization', () => {
       capabilities: ['Gps']
     });
     assert.equal(gpsOnly.isSwitch, false);
+  });
+
+  it('provides all 12 canonical Display As appliance profiles with zero third-party branding', () => {
+    assert.equal(DISPLAY_AS_OPTIONS.length, 12);
+    assert.equal(normalizeDisplayAs('Electric Heater'), 'heater');
+    assert.equal(normalizeDisplayAs('air-conditioner'), 'air_conditioner');
+    assert.equal(normalizeDisplayAs('unsupported_value'), 'switch');
+    assert.equal(getDisplayAsOption('fan').labelEs, 'Ventilador');
+    assert.equal(getDisplayAsOption('outlet').labelEs, 'Tomacorriente');
+
+    for (const opt of DISPLAY_AS_OPTIONS) {
+      const combined = `${opt.id} ${opt.labelEs} ${opt.labelEn}`.toLowerCase();
+      assert.equal(combined.includes('ewelink'), false);
+      assert.equal(combined.includes('coolkit'), false);
+      assert.equal(combined.includes('itead'), false);
+    }
   });
 });
 

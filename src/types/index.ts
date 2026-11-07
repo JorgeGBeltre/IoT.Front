@@ -90,9 +90,16 @@ export interface Device {
   groupName?: string;
   latestPosition?: LivePosition | null;
   latestMetrics?: Record<string, number | boolean> | null;
+  firmwareVersion?: string | null;
   channelCount?: number | null;
   wifiSsid?: string | null;
   localIp?: string | null;
+  room?: string | null;
+  displayAs?: string | null;
+  lanControlEnabled?: boolean;
+  pushNoticeEnabled?: boolean;
+  offlineAlertEnabled?: boolean;
+  deviceSettings?: Record<string, string> | null;
 }
 
 export interface Tenant {

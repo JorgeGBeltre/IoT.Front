@@ -23,9 +23,12 @@ import {
   RotateCcw,
   Building2,
   Check,
+  ChevronRight,
+  Info,
   Tags,
   Trash2,
-  Wifi
+  Wifi,
+  X
 } from 'lucide-react';
 import { apiClient } from '../../shared/api/client';
 import { api, DeviceTimerItem, LocalLanProbeResult } from '../../services/api';
@@ -33,9 +36,18 @@ import { signalRService } from '../../services/signalr';
 import { useDeviceStore } from '../../shared/store/deviceStore';
 import { useUiStore } from '../../shared/store/uiStore';
 import { sanitizeUserFacingError } from '../../shared/presentation/labels';
+import {
+  DisplayAsType,
+  getDisplayAsOption
+} from '../../shared/presentation/displayAsCatalog';
 import { useAuthStore } from '../../shared/store/authStore';
 import { isAdminRole } from '../../shared/auth/roles';
-import { TactileSwitchControl, SwitchCommandPhase } from '../../components/TactileSwitchControl';
+import {
+  PulseSettingValue,
+  TactileSwitchControl,
+  SwitchCommandPhase
+} from '../../components/TactileSwitchControl';
+import { DisplayAsIconBadge, DisplayAsModal } from '../../components/DisplayAsModal';
 import { mapSwitchChannels } from '../../shared/mappers/switchChannelMapper';
 import {
   Badge,
@@ -73,6 +85,12 @@ interface DeviceDetail {
   channelCount?: number | null;
   wifiSsid?: string | null;
   localIp?: string | null;
+  room?: string | null;
+  displayAs?: string | null;
+  lanControlEnabled?: boolean;
+  pushNoticeEnabled?: boolean;
+  offlineAlertEnabled?: boolean;
+  deviceSettings?: Record<string, string> | null;
   /**
    * Cliente de negocio al que pertenece el dispositivo. El DTO del backend puede no
    * traerlos todavía; en ese caso la UI muestra un estado neutro ("Sin asignar").
@@ -212,13 +230,24 @@ export const DeviceDetailPage: React.FC = () => {
 
   // Settings tab form state
   const [editName, setEditName] = useState('');
-  const [editGroup, setEditGroup] = useState('Principal');
+  const [editGroup, setEditGroup] = useState('');
   const [editHeartbeat, setEditHeartbeat] = useState(60);
   const [savingSettings, setSavingSettings] = useState(false);
   const [settingsMsg, setSettingsMsg] = useState('');
   const [settingsError, setSettingsError] = useState('');
   const [confirmUnbind, setConfirmUnbind] = useState(false);
   const [unbinding, setUnbinding] = useState(false);
+  const [showInfoModal, setShowInfoModal] = useState(false);
+  const [showDisplayAsModal, setShowDisplayAsModal] = useState(false);
+  const [showNameModal, setShowNameModal] = useState(false);
+  const [showLocationModal, setShowLocationModal] = useState(false);
+  const [showStartupModal, setShowStartupModal] = useState(false);
+  const [firmwareAvailability, setFirmwareAvailability] = useState<{
+    currentVersion: string;
+    updateAvailable: boolean;
+    availableVersion?: string | null;
+    releaseNotes?: string | null;
+  } | null>(null);
 
   // Switch overrides and handlers for the tactile switch control
   const [switchOverrides, setSwitchOverrides] = useState<Record<string, boolean>>({});
@@ -401,18 +430,21 @@ export const DeviceDetailPage: React.FC = () => {
     setState('loading');
     setError('');
     try {
-      const [deviceRes, posRes, timersRes] = await Promise.all([
+      const [deviceRes, posRes, timersRes, fwAvailRes] = await Promise.all([
         apiClient.get<DeviceDetail>(`/devices/${id}`),
         apiClient
           .get<{ positions: HistoricalPosition[] }>(`/devices/${id}/positions?limit=50`)
           .catch(() => ({ data: { positions: [] } })),
-        api.getDeviceTimers(id).catch(() => ({ deviceId: id, timers: [] as DeviceTimerItem[], deliveredViaMqtt: false, updatedAtUtc: '' }))
+        api.getDeviceTimers(id).catch(() => ({ deviceId: id, timers: [] as DeviceTimerItem[], deliveredViaMqtt: false, updatedAtUtc: '' })),
+        api.getAvailableDeviceFirmware(id)
       ]);
       setDevice(deviceRes.data);
       setEditName(deviceRes.data.name);
+      setEditGroup(deviceRes.data.room ?? '');
       setSelectedCustomerId(deviceRes.data.customerId ?? '');
       setPositions(posRes.data?.positions ?? []);
       setDeviceTimers(timersRes.timers ?? []);
+      setFirmwareAvailability(fwAvailRes);
       setState('ready');
     } catch (e) {
       const err = e as { response?: { status?: number } };
@@ -740,15 +772,28 @@ export const DeviceDetailPage: React.FC = () => {
     setSettingsMsg('');
     setSettingsError('');
     try {
-      await api.updateDevice(device.id, {
+      const updated = await api.updateDevice(device.id, {
         name: editName.trim(),
-        room: editGroup.trim() || undefined
+        room: editGroup.trim()
       });
       await api
         .setDeviceAttributes(device.id, 'shared', { heartbeatInterval: String(editHeartbeat) })
         .catch(() => undefined);
-      setDevice((prev) => (prev ? { ...prev, name: editName.trim() } : prev));
-      patchDevice(device.id, { name: editName.trim() });
+      setDevice((prev) =>
+        prev
+          ? {
+              ...prev,
+              name: updated.name || editName.trim(),
+              room: updated.room ?? editGroup.trim()
+            }
+          : prev
+      );
+      patchDevice(device.id, {
+        name: updated.name || editName.trim(),
+        room: updated.room ?? editGroup.trim()
+      });
+      setShowNameModal(false);
+      setShowLocationModal(false);
       setSettingsMsg('Ajustes del dispositivo guardados correctamente.');
     } catch (err: unknown) {
       setSettingsError(sanitizeUserFacingError(err, 'No se pudieron guardar los ajustes.'));
@@ -756,6 +801,147 @@ export const DeviceDetailPage: React.FC = () => {
       setSavingSettings(false);
     }
   };
+
+  const handlePatchSettingFlags = async (patch: {
+    displayAs?: DisplayAsType;
+    room?: string;
+    lanControlEnabled?: boolean;
+    pushNoticeEnabled?: boolean;
+    offlineAlertEnabled?: boolean;
+  }) => {
+    if (!device) return;
+    setSavingSettings(true);
+    setSettingsMsg('');
+    setSettingsError('');
+    try {
+      const updated = await api.updateDevice(device.id, patch);
+      setDevice((prev) =>
+        prev
+          ? {
+              ...prev,
+              room: updated.room ?? patch.room ?? prev.room,
+              displayAs: updated.displayAs ?? patch.displayAs ?? prev.displayAs,
+              lanControlEnabled: updated.lanControlEnabled ?? patch.lanControlEnabled ?? prev.lanControlEnabled,
+              pushNoticeEnabled: updated.pushNoticeEnabled ?? patch.pushNoticeEnabled ?? prev.pushNoticeEnabled,
+              offlineAlertEnabled: updated.offlineAlertEnabled ?? patch.offlineAlertEnabled ?? prev.offlineAlertEnabled
+            }
+          : prev
+      );
+      patchDevice(device.id, {
+        room: updated.room ?? patch.room,
+        displayAs: updated.displayAs ?? patch.displayAs,
+        lanControlEnabled: updated.lanControlEnabled ?? patch.lanControlEnabled,
+        pushNoticeEnabled: updated.pushNoticeEnabled ?? patch.pushNoticeEnabled,
+        offlineAlertEnabled: updated.offlineAlertEnabled ?? patch.offlineAlertEnabled
+      });
+      if (patch.room !== undefined) {
+        setEditGroup(patch.room);
+      }
+      setShowDisplayAsModal(false);
+      setShowLocationModal(false);
+      setSettingsMsg('Configuración actualizada.');
+    } catch (err: unknown) {
+      setSettingsError(sanitizeUserFacingError(err, 'No se pudo actualizar la configuración.'));
+    } finally {
+      setSavingSettings(false);
+    }
+  };
+
+  const rawStartup = String(
+    device.deviceSettings?.startup ?? device.latestMetrics?.startup ?? 'stay'
+  ).toLowerCase();
+  const currentStartupMode: 'stay' | 'on' | 'off' =
+    rawStartup === 'on' ? 'on' : rawStartup === 'off' ? 'off' : 'stay';
+  const startupLabel =
+    currentStartupMode === 'on'
+      ? 'Encendido'
+      : currentStartupMode === 'off'
+      ? 'Apagado'
+      : 'Último estado';
+
+  const rawSled = device.deviceSettings?.sledOnline ?? device.latestMetrics?.sledOnline;
+  const networkLedOn =
+    rawSled === undefined || rawSled === null
+      ? true
+      : rawSled === true || String(rawSled).toLowerCase() === 'on' || String(rawSled) === '1';
+
+  const currentPulseConfig: PulseSettingValue = {
+    enabled:
+      device.deviceSettings?.pulse === 'on' ||
+      device.deviceSettings?.pulse === 'true' ||
+      device.latestMetrics?.pulse === true,
+    widthMs:
+      Number(device.deviceSettings?.pulseWidth ?? device.latestMetrics?.pulseWidth ?? 1000) || 1000
+  };
+
+  const handleSaveStartupMode = async (mode: 'stay' | 'on' | 'off') => {
+    if (!device) return;
+    setSavingSettings(true);
+    setSettingsError('');
+    try {
+      await api.sendCommand(device.id, `startup:${mode}`);
+      setDevice((prev) =>
+        prev
+          ? {
+              ...prev,
+              deviceSettings: { ...(prev.deviceSettings ?? {}), startup: mode }
+            }
+          : prev
+      );
+      setShowStartupModal(false);
+      setSettingsMsg('Estado de encendido actualizado.');
+    } catch (err: unknown) {
+      setSettingsError(sanitizeUserFacingError(err, 'No se pudo actualizar el estado de encendido.'));
+    } finally {
+      setSavingSettings(false);
+    }
+  };
+
+  const handleToggleNetworkLed = async () => {
+    if (!device) return;
+    const next = !networkLedOn;
+    setSettingsError('');
+    try {
+      await api.sendCommand(device.id, next ? 'sled:on' : 'sled:off');
+      setDevice((prev) =>
+        prev
+          ? {
+              ...prev,
+              deviceSettings: { ...(prev.deviceSettings ?? {}), sledOnline: next ? 'on' : 'off' }
+            }
+          : prev
+      );
+    } catch (err: unknown) {
+      setSettingsError(sanitizeUserFacingError(err, 'No se pudo cambiar el indicador de red.'));
+    }
+  };
+
+  const handleSavePulseSetting = async (nextPulse: PulseSettingValue) => {
+    if (!device) return;
+    const wire = nextPulse.enabled ? `pulse:on,${nextPulse.widthMs}` : 'pulse:off';
+    await api.sendCommand(device.id, wire);
+    setDevice((prev) =>
+      prev
+        ? {
+            ...prev,
+            deviceSettings: {
+              ...(prev.deviceSettings ?? {}),
+              pulse: nextPulse.enabled ? 'on' : 'off',
+              pulseWidth: String(nextPulse.widthMs)
+            }
+          }
+        : prev
+    );
+  };
+
+  const currentDisplayOption = getDisplayAsOption(
+    device.displayAs,
+    isSwitch ? 'switch' : 'default'
+  );
+  const resolvedFirmwareVersion =
+    device.firmwareVersion ||
+    firmwareAvailability?.currentVersion ||
+    String(device.latestMetrics?.firmware_version ?? device.latestMetrics?.fw_version ?? '1.0.0');
 
   const handleUnbindDevice = async () => {
     if (!device) return;
@@ -839,6 +1025,22 @@ export const DeviceDetailPage: React.FC = () => {
             <Button
               variant="secondary"
               size="sm"
+              icon={Info}
+              onClick={() => setShowInfoModal(true)}
+            >
+              Información
+            </Button>
+            <Button
+              variant="secondary"
+              size="sm"
+              icon={Sliders}
+              onClick={() => setActiveTab('settings')}
+            >
+              Ajustes
+            </Button>
+            <Button
+              variant="secondary"
+              size="sm"
               icon={Activity}
               onClick={() => openTelemetryDrawer(device.id)}
             >
@@ -914,6 +1116,8 @@ export const DeviceDetailPage: React.FC = () => {
                 commandPhase={commandPhase}
                 timers={deviceTimers}
                 onSaveTimers={handleSaveDeviceTimers}
+                pulseConfig={currentPulseConfig}
+                onSavePulse={handleSavePulseSetting}
               />
             </Panel>
           )}
@@ -1177,61 +1381,244 @@ export const DeviceDetailPage: React.FC = () => {
       {/* TAB 5: SETTINGS */}
       {activeTab === 'settings' && (
         <div className="space-y-6">
-          <Panel title="Ajustes del Dispositivo">
-            <form onSubmit={handleSaveSettings} className="max-w-xl space-y-4">
-              <div>
-                <label className="mb-1 block text-xs font-medium text-[var(--iot-ink-secondary)]">
-                  Nombre del dispositivo
-                </label>
-                <TextInput
-                  value={editName}
-                  onChange={(e) => setEditName(e.target.value)}
-                  maxLength={120}
-                  required
-                />
-              </div>
-              <div>
-                <label className="mb-1 block text-xs font-medium text-[var(--iot-ink-secondary)]">
-                  Habitación o zona asignada
-                </label>
-                <TextInput
-                  value={editGroup}
-                  onChange={(e) => setEditGroup(e.target.value)}
-                  maxLength={80}
-                />
-              </div>
-              <div>
-                <label className="mb-1 block text-xs font-medium text-[var(--iot-ink-secondary)]">
-                  Intervalo deseado de reporte (segundos)
-                </label>
-                <TextInput
-                  type="number"
-                  min={5}
-                  max={3600}
-                  value={editHeartbeat}
-                  onChange={(e) => setEditHeartbeat(Number(e.target.value))}
-                />
-              </div>
+          {settingsMsg && (
+            <div className="flex items-center gap-2 rounded-xl border border-[var(--iot-success)]/25 bg-[var(--iot-success-soft)] px-4 py-3 text-xs text-[var(--iot-success)]">
+              <CheckCircle2 className="h-4 w-4 shrink-0" />
+              <span>{settingsMsg}</span>
+            </div>
+          )}
 
-              {settingsMsg && (
-                <div className="flex items-center gap-2 rounded-xl bg-[var(--iot-success-soft)] p-3 text-xs text-[var(--iot-success)]">
-                  <CheckCircle2 className="h-4 w-4 shrink-0" />
-                  <span>{settingsMsg}</span>
+          {settingsError && (
+            <div className="flex items-center gap-2 rounded-xl border border-[var(--iot-danger)]/25 bg-[var(--iot-danger-soft)] px-4 py-3 text-xs text-[var(--iot-danger)]">
+              <AlertCircle className="h-4 w-4 shrink-0" />
+              <span>{settingsError}</span>
+            </div>
+          )}
+
+          {/* Contenedor agrupado limpio estilo Device Settings */}
+          <div className="mx-auto max-w-3xl space-y-5 rounded-2xl bg-[#F4F5F7] dark:bg-[var(--iot-surface-subtle)] p-4 sm:p-6">
+            {/* Sección 1: Información básica */}
+            <div>
+              <h4 className="mb-2 px-1 text-xs font-medium text-[#8C9198] dark:text-[var(--iot-ink-tertiary)]">
+                Información básica
+              </h4>
+              <div className="divide-y divide-[#EEEEEE] dark:divide-[var(--iot-surface-border)] overflow-hidden rounded-2xl bg-white dark:bg-[var(--iot-surface-1)] shadow-[0_1px_3px_rgba(0,0,0,0.03)]">
+                {/* Nombre */}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEditName(device.name);
+                    setShowNameModal(true);
+                  }}
+                  className="flex w-full items-center justify-between px-5 py-4 text-left transition-colors hover:bg-black/[0.015] dark:hover:bg-white/[0.02]"
+                >
+                  <span className="text-[14px] font-normal text-[#22252A] dark:text-[var(--iot-ink-primary)]">
+                    Nombre
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 text-[13px] text-[#8C9198] dark:text-[var(--iot-ink-secondary)]">
+                    <span className="max-w-[220px] truncate">{device.name}</span>
+                    <ChevronRight className="h-4 w-4 opacity-70" />
+                  </span>
+                </button>
+
+                {/* Versión actual */}
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('firmware')}
+                  className="flex w-full items-center justify-between px-5 py-4 text-left transition-colors hover:bg-black/[0.015] dark:hover:bg-white/[0.02]"
+                >
+                  <span className="text-[14px] font-normal text-[#22252A] dark:text-[var(--iot-ink-primary)]">
+                    Versión actual: <span className="iot-tabnum ml-1">{resolvedFirmwareVersion}</span>
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 text-[13px]">
+                    {firmwareAvailability?.updateAvailable && firmwareAvailability.availableVersion ? (
+                      <span className="inline-flex items-center gap-1.5 font-medium text-[#3598FF]">
+                        <span className="h-2 w-2 rounded-full bg-[#F1524B]" />
+                        <span>Nueva versión: {firmwareAvailability.availableVersion}</span>
+                      </span>
+                    ) : (
+                      <span className="text-[#8C9198] dark:text-[var(--iot-ink-secondary)]">
+                        Última versión
+                      </span>
+                    )}
+                    <ChevronRight className="h-4 w-4 text-[#8C9198] opacity-70" />
+                  </span>
+                </button>
+
+                {/* Mostrar como */}
+                <button
+                  type="button"
+                  onClick={() => setShowDisplayAsModal(true)}
+                  className="flex w-full items-center justify-between px-5 py-3.5 text-left transition-colors hover:bg-black/[0.015] dark:hover:bg-white/[0.02]"
+                >
+                  <span className="text-[14px] font-normal text-[#22252A] dark:text-[var(--iot-ink-primary)]">
+                    Mostrar como
+                  </span>
+                  <span className="inline-flex items-center gap-2 text-[13px] text-[#8C9198] dark:text-[var(--iot-ink-secondary)]">
+                    <DisplayAsIconBadge displayAs={currentDisplayOption.id} size="sm" />
+                    <span>{currentDisplayOption.labelEs}</span>
+                    <ChevronRight className="h-4 w-4 opacity-70" />
+                  </span>
+                </button>
+              </div>
+            </div>
+
+            {/* Sección 2: Accesos rápidos */}
+            <div>
+              <h4 className="mb-2 px-1 text-xs font-medium text-[#8C9198] dark:text-[var(--iot-ink-tertiary)]">
+                Accesos rápidos
+              </h4>
+              <div className="divide-y divide-[#EEEEEE] dark:divide-[var(--iot-surface-border)] overflow-hidden rounded-2xl bg-white dark:bg-[var(--iot-surface-1)] shadow-[0_1px_3px_rgba(0,0,0,0.03)]">
+                {/* Asignar ubicación */}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEditGroup(device.room ?? '');
+                    setShowLocationModal(true);
+                  }}
+                  className="flex w-full items-center justify-between px-5 py-4 text-left transition-colors hover:bg-black/[0.015] dark:hover:bg-white/[0.02]"
+                >
+                  <span className="text-[14px] font-normal text-[#22252A] dark:text-[var(--iot-ink-primary)]">
+                    Asignar ubicación
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 text-[13px] text-[#8C9198] dark:text-[var(--iot-ink-secondary)]">
+                    <span>{device.room || 'Sin asignar'}</span>
+                    <ChevronRight className="h-4 w-4 opacity-70" />
+                  </span>
+                </button>
+
+                {/* Control LAN */}
+                <div className="flex items-center justify-between px-5 py-3.5">
+                  <div>
+                    <span className="block text-[14px] font-normal text-[#22252A] dark:text-[var(--iot-ink-primary)]">
+                      Control LAN
+                    </span>
+                    <span className="text-[11px] text-[#8C9198] dark:text-[var(--iot-ink-tertiary)]">
+                      Permite control directo de baja latencia cuando el equipo está en la red local
+                    </span>
+                  </div>
+                  <Switch
+                    checked={device.lanControlEnabled !== false}
+                    onChange={() =>
+                      handlePatchSettingFlags({
+                        lanControlEnabled: !(device.lanControlEnabled !== false)
+                      })
+                    }
+                    disabled={savingSettings}
+                  />
                 </div>
-              )}
+              </div>
+            </div>
 
-              {settingsError && (
-                <div className="flex items-center gap-2 rounded-xl bg-[var(--iot-danger-soft)] p-3 text-xs text-[var(--iot-danger)]">
-                  <AlertCircle className="h-4 w-4 shrink-0" />
-                  <span>{settingsError}</span>
+            {/* Sección 3: Ajustes del dispositivo */}
+            <div>
+              <h4 className="mb-2 px-1 text-xs font-medium text-[#8C9198] dark:text-[var(--iot-ink-tertiary)]">
+                Ajustes del dispositivo
+              </h4>
+              <div className="divide-y divide-[#EEEEEE] dark:divide-[var(--iot-surface-border)] overflow-hidden rounded-2xl bg-white dark:bg-[var(--iot-surface-1)] shadow-[0_1px_3px_rgba(0,0,0,0.03)]">
+                {/* Notificaciones de actividad */}
+                <div className="flex items-center justify-between px-5 py-3.5">
+                  <span className="text-[14px] font-normal text-[#22252A] dark:text-[var(--iot-ink-primary)]">
+                    Notificaciones de actividad
+                  </span>
+                  <Switch
+                    checked={device.pushNoticeEnabled !== false}
+                    onChange={() =>
+                      handlePatchSettingFlags({
+                        pushNoticeEnabled: !(device.pushNoticeEnabled !== false)
+                      })
+                    }
+                    disabled={savingSettings}
+                  />
                 </div>
-              )}
 
-              <Button type="submit" variant="primary" icon={Save} loading={savingSettings}>
-                Guardar cambios
-              </Button>
-            </form>
-          </Panel>
+                {/* Alerta de desconexión */}
+                <div className="flex items-center justify-between px-5 py-3.5">
+                  <span className="text-[14px] font-normal text-[#22252A] dark:text-[var(--iot-ink-primary)]">
+                    Alerta de desconexión
+                  </span>
+                  <Switch
+                    checked={device.offlineAlertEnabled !== false}
+                    onChange={() =>
+                      handlePatchSettingFlags({
+                        offlineAlertEnabled: !(device.offlineAlertEnabled !== false)
+                      })
+                    }
+                    disabled={savingSettings}
+                  />
+                </div>
+
+                {/* Registros */}
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('events')}
+                  className="flex w-full items-center justify-between px-5 py-4 text-left transition-colors hover:bg-black/[0.015] dark:hover:bg-white/[0.02]"
+                >
+                  <span className="text-[14px] font-normal text-[#22252A] dark:text-[var(--iot-ink-primary)]">
+                    Registros
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 text-[13px] text-[#8C9198] dark:text-[var(--iot-ink-secondary)]">
+                    <span>Bitácora de actividad</span>
+                    <ChevronRight className="h-4 w-4 opacity-70" />
+                  </span>
+                </button>
+
+                {isSwitch && (
+                  <>
+                    {/* Indicador de red */}
+                    <div className="flex items-center justify-between px-5 py-3.5">
+                      <span className="text-[14px] font-normal text-[#22252A] dark:text-[var(--iot-ink-primary)]">
+                        Indicador de red
+                      </span>
+                      <Switch checked={networkLedOn} onChange={handleToggleNetworkLed} />
+                    </div>
+
+                    {/* Estado de encendido */}
+                    <button
+                      type="button"
+                      onClick={() => setShowStartupModal(true)}
+                      className="flex w-full items-center justify-between px-5 py-4 text-left transition-colors hover:bg-black/[0.015] dark:hover:bg-white/[0.02]"
+                    >
+                      <span className="text-[14px] font-normal text-[#22252A] dark:text-[var(--iot-ink-primary)]">
+                        Estado de encendido
+                      </span>
+                      <span className="inline-flex items-center gap-1.5 text-[13px] text-[#8C9198] dark:text-[var(--iot-ink-secondary)]">
+                        <span>{startupLabel}</span>
+                        <ChevronRight className="h-4 w-4 opacity-70" />
+                      </span>
+                    </button>
+                  </>
+                )}
+
+                {/* Intervalo de telemetría */}
+                <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5">
+                  <span className="text-[14px] font-normal text-[#22252A] dark:text-[var(--iot-ink-primary)]">
+                    Intervalo de reporte (segundos)
+                  </span>
+                  <div className="flex items-center gap-2">
+                    <TextInput
+                      type="number"
+                      min={5}
+                      max={3600}
+                      value={editHeartbeat}
+                      onChange={(e) => setEditHeartbeat(Number(e.target.value))}
+                      className="w-24 text-right"
+                    />
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      size="sm"
+                      icon={Save}
+                      loading={savingSettings}
+                      onClick={handleSaveSettings}
+                    >
+                      Aplicar
+                    </Button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
 
           <Panel
             title="Red Wi-Fi del dispositivo"
@@ -1447,8 +1834,247 @@ export const DeviceDetailPage: React.FC = () => {
           deviceId={device.id}
           chipId={device.chipId}
           model={device.model}
-          currentFirmwareVersion={device.firmwareVersion || 'v1.0.0'}
+          currentFirmwareVersion={resolvedFirmwareVersion}
+          onVersionUpdated={load}
         />
+      )}
+
+      {/* Modal: Mostrar como (Display As) */}
+      {showDisplayAsModal && (
+        <DisplayAsModal
+          currentValue={currentDisplayOption.id}
+          saving={savingSettings}
+          onSave={(nextDisplay) => handlePatchSettingFlags({ displayAs: nextDisplay })}
+          onClose={() => setShowDisplayAsModal(false)}
+        />
+      )}
+
+      {/* Modal: Renombrar dispositivo */}
+      {showNameModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-xs">
+          <form
+            onSubmit={handleSaveSettings}
+            className="w-full max-w-md rounded-2xl border border-[var(--iot-surface-border)] bg-white dark:bg-[var(--iot-surface-1)] p-5 shadow-2xl"
+          >
+            <div className="flex items-center justify-between pb-3 border-b border-black/5 dark:border-[var(--iot-surface-border)]">
+              <h3 className="text-sm font-semibold text-[#1A1D21] dark:text-[var(--iot-ink-primary)]">
+                Nombre del dispositivo
+              </h3>
+              <button
+                type="button"
+                onClick={() => setShowNameModal(false)}
+                className="rounded-lg p-1 text-[var(--iot-ink-tertiary)] hover:bg-black/5 dark:hover:bg-white/5"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="mt-4">
+              <TextInput
+                value={editName}
+                onChange={(e) => setEditName(e.target.value)}
+                maxLength={120}
+                placeholder="Ej. Aire acondicionado Sala"
+                required
+              />
+            </div>
+            <div className="mt-5 flex justify-end gap-2">
+              <Button type="button" variant="ghost" size="sm" onClick={() => setShowNameModal(false)}>
+                Cancelar
+              </Button>
+              <Button type="submit" variant="primary" size="sm" loading={savingSettings}>
+                Guardar
+              </Button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {/* Modal: Asignar ubicación */}
+      {showLocationModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-xs">
+          <form
+            onSubmit={handleSaveSettings}
+            className="w-full max-w-md rounded-2xl border border-[var(--iot-surface-border)] bg-white dark:bg-[var(--iot-surface-1)] p-5 shadow-2xl"
+          >
+            <div className="flex items-center justify-between pb-3 border-b border-black/5 dark:border-[var(--iot-surface-border)]">
+              <h3 className="text-sm font-semibold text-[#1A1D21] dark:text-[var(--iot-ink-primary)]">
+                Asignar ubicación
+              </h3>
+              <button
+                type="button"
+                onClick={() => setShowLocationModal(false)}
+                className="rounded-lg p-1 text-[var(--iot-ink-tertiary)] hover:bg-black/5 dark:hover:bg-white/5"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="mt-4 space-y-3">
+              <div className="flex flex-wrap gap-2">
+                {['Mi hogar', 'Sala', 'Dormitorio', 'Cocina', 'Oficina', 'Comedor', 'Exterior', 'Garaje'].map(
+                  (preset) => (
+                    <button
+                      key={preset}
+                      type="button"
+                      onClick={() => setEditGroup(preset)}
+                      className={cn(
+                        'rounded-full px-3 py-1.5 text-xs font-medium transition-colors',
+                        editGroup === preset
+                          ? 'bg-[#3598FF] text-white'
+                          : 'bg-[#F4F5F7] dark:bg-[var(--iot-surface-2)] text-[#4A4F57] dark:text-[var(--iot-ink-secondary)] hover:bg-[#E7ECF2]'
+                      )}
+                    >
+                      {preset}
+                    </button>
+                  )
+                )}
+              </div>
+              <TextInput
+                value={editGroup}
+                onChange={(e) => setEditGroup(e.target.value)}
+                maxLength={80}
+                placeholder="Escribe una habitación o ubicación personalizada"
+              />
+            </div>
+            <div className="mt-5 flex justify-end gap-2">
+              <Button type="button" variant="ghost" size="sm" onClick={() => setShowLocationModal(false)}>
+                Cancelar
+              </Button>
+              <Button type="submit" variant="primary" size="sm" loading={savingSettings}>
+                Guardar
+              </Button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {/* Modal: Estado de encendido (Power-on State) */}
+      {showStartupModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-xs">
+          <div className="w-full max-w-sm rounded-2xl border border-[var(--iot-surface-border)] bg-[#F4F5F7] dark:bg-[var(--iot-surface)] overflow-hidden shadow-2xl">
+            <div className="flex items-center justify-between bg-white dark:bg-[var(--iot-surface-1)] px-5 py-3.5 border-b border-black/5 dark:border-[var(--iot-surface-border)]">
+              <h3 className="text-sm font-semibold text-[#1A1D21] dark:text-[var(--iot-ink-primary)]">
+                Estado de encendido
+              </h3>
+              <button
+                type="button"
+                onClick={() => setShowStartupModal(false)}
+                className="rounded-lg p-1 text-[var(--iot-ink-tertiary)] hover:bg-black/5 dark:hover:bg-white/5"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="p-4 space-y-2">
+              {(
+                [
+                  { id: 'on', label: 'Encendido', desc: 'Enciende el relé al restablecer la energía' },
+                  { id: 'off', label: 'Apagado', desc: 'Mantiene el relé apagado tras un corte eléctrico' },
+                  { id: 'stay', label: 'Último estado', desc: 'Restaura el estado previo al corte eléctrico' }
+                ] as const
+              ).map((opt) => {
+                const selected = currentStartupMode === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    disabled={savingSettings}
+                    onClick={() => handleSaveStartupMode(opt.id)}
+                    className="flex w-full items-center justify-between rounded-2xl bg-white dark:bg-[var(--iot-surface-1)] px-4 py-3.5 text-left transition-all shadow-[0_1px_3px_rgba(0,0,0,0.03)] hover:shadow-xs"
+                  >
+                    <div>
+                      <span className="block text-sm font-medium text-[#22252A] dark:text-[var(--iot-ink-primary)]">
+                        {opt.label}
+                      </span>
+                      <span className="text-[11px] text-[#8C9198] dark:text-[var(--iot-ink-tertiary)]">
+                        {opt.desc}
+                      </span>
+                    </div>
+                    {selected && <Check className="h-5 w-5 text-[#3598FF]" strokeWidth={2.2} />}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal: Información básica del dispositivo (botón 𝑖) */}
+      {showInfoModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-xs">
+          <div className="w-full max-w-md rounded-2xl border border-[var(--iot-surface-border)] bg-white dark:bg-[var(--iot-surface-1)] p-5 shadow-2xl">
+            <div className="flex items-center justify-between pb-3 border-b border-black/5 dark:border-[var(--iot-surface-border)]">
+              <div className="flex items-center gap-2.5">
+                <DisplayAsIconBadge displayAs={currentDisplayOption.id} size="sm" />
+                <h3 className="text-sm font-semibold text-[#1A1D21] dark:text-[var(--iot-ink-primary)]">
+                  Información del dispositivo
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowInfoModal(false)}
+                className="rounded-lg p-1 text-[var(--iot-ink-tertiary)] hover:bg-black/5 dark:hover:bg-white/5"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <dl className="mt-4 divide-y divide-[#EEEEEE] dark:divide-[var(--iot-surface-border)] text-xs">
+              <div className="flex justify-between py-2.5">
+                <dt className="text-[#8C9198]">Nombre</dt>
+                <dd className="font-medium text-[#22252A] dark:text-[var(--iot-ink-primary)]">{device.name}</dd>
+              </div>
+              <div className="flex justify-between py-2.5">
+                <dt className="text-[#8C9198]">Mostrar como</dt>
+                <dd className="font-medium text-[#22252A] dark:text-[var(--iot-ink-primary)]">
+                  {currentDisplayOption.labelEs}
+                </dd>
+              </div>
+              <div className="flex justify-between py-2.5">
+                <dt className="text-[#8C9198]">Ubicación</dt>
+                <dd className="font-medium text-[#22252A] dark:text-[var(--iot-ink-primary)]">
+                  {device.room || 'Sin asignar'}
+                </dd>
+              </div>
+              <div className="flex justify-between py-2.5">
+                <dt className="text-[#8C9198]">Versión actual</dt>
+                <dd className="iot-mono font-medium text-[#22252A] dark:text-[var(--iot-ink-primary)]">
+                  {resolvedFirmwareVersion}
+                </dd>
+              </div>
+              <div className="flex justify-between py-2.5">
+                <dt className="text-[#8C9198]">Número de serie</dt>
+                <dd className="iot-mono font-medium text-[#22252A] dark:text-[var(--iot-ink-primary)]">
+                  {device.chipId}
+                </dd>
+              </div>
+              {device.macAddress && (
+                <div className="flex justify-between py-2.5">
+                  <dt className="text-[#8C9198]">Dirección MAC</dt>
+                  <dd className="iot-mono text-[#22252A] dark:text-[var(--iot-ink-primary)]">
+                    {device.macAddress}
+                  </dd>
+                </div>
+              )}
+              <div className="flex justify-between py-2.5">
+                <dt className="text-[#8C9198]">Red Wi-Fi</dt>
+                <dd className="font-medium text-[#22252A] dark:text-[var(--iot-ink-primary)]">
+                  {currentWifiSsid || 'Sin reportar'}
+                </dd>
+              </div>
+              <div className="flex justify-between py-2.5">
+                <dt className="text-[#8C9198]">IP en red local</dt>
+                <dd className="iot-mono text-[#22252A] dark:text-[var(--iot-ink-primary)]">
+                  {lanProbe.localIp || device.localIp || 'No disponible'}
+                </dd>
+              </div>
+            </dl>
+
+            <div className="mt-4 flex justify-end">
+              <Button type="button" variant="secondary" size="sm" onClick={() => setShowInfoModal(false)}>
+                Cerrar
+              </Button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );
