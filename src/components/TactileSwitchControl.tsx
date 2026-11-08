@@ -219,7 +219,7 @@ export const TactileSwitchControl: React.FC<TactileSwitchControlProps> = ({
         })}
       </div>
 
-      {commandPhase !== 'idle' && (
+      {(commandPhase === 'error' || commandPhase === 'timeout') && (
         <div
           data-testid="switch-command-phase-badge"
           className={cn(
