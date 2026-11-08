@@ -1,6 +1,7 @@
 import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import {
+  ArrowLeft,
   Cpu,
   ChevronLeft,
   Activity,
@@ -2226,59 +2227,71 @@ export const DeviceDetailPage: React.FC = () => {
         </div>
       )}
 
-      {/* Modal: Asignar ubicación */}
+      {/* Modal: Asignar ubicación (Assign Location) */}
       {showLocationModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-xs">
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-xs"
+          onClick={() => setShowLocationModal(false)}
+        >
           <form
             onSubmit={handleSaveSettings}
-            className="w-full max-w-md rounded-2xl border border-[var(--iot-surface-border)] bg-white dark:bg-[var(--iot-surface-1)] p-5 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-md overflow-hidden rounded-2xl border border-[#E5E7EB] dark:border-[var(--iot-surface-border)] bg-[#F4F5F7] dark:bg-[#111318] shadow-2xl"
           >
-            <div className="flex items-center justify-between pb-3 border-b border-black/5 dark:border-[var(--iot-surface-border)]">
-              <h3 className="text-sm font-semibold text-[#1A1D21] dark:text-[var(--iot-ink-primary)]">
-                Asignar ubicación
-              </h3>
+            {/* Header Bar */}
+            <div className="flex items-center justify-between bg-white dark:bg-[#1A1D24] px-4 py-3.5 border-b border-[#ECEEF2] dark:border-[var(--iot-surface-border)]">
               <button
                 type="button"
                 onClick={() => setShowLocationModal(false)}
-                className="rounded-lg p-1 text-[var(--iot-ink-tertiary)] hover:bg-black/5 dark:hover:bg-white/5"
+                className="flex h-8 w-8 items-center justify-center rounded-full text-[#111827] dark:text-[var(--iot-ink-primary)] hover:bg-black/5 dark:hover:bg-white/5"
+                aria-label="Cerrar"
               >
-                <X className="h-4 w-4" />
+                <ArrowLeft className="h-5 w-5" />
+              </button>
+              <h3 className="text-[17px] font-semibold text-[#111827] dark:text-[var(--iot-ink-primary)]">
+                Asignar ubicación
+              </h3>
+              <button
+                type="submit"
+                disabled={savingSettings}
+                className="px-2 py-1 text-[15px] font-semibold text-[#111827] dark:text-[var(--iot-ink-primary)] hover:opacity-75 disabled:opacity-40"
+              >
+                {savingSettings ? 'Guardando...' : 'Guardar'}
               </button>
             </div>
-            <div className="mt-4 space-y-3">
-              <div className="flex flex-wrap gap-2">
-                {['Mi hogar', 'Sala', 'Dormitorio', 'Cocina', 'Oficina', 'Comedor', 'Exterior', 'Garaje'].map(
-                  (preset) => (
+
+            <div className="pt-3 pb-6 space-y-2.5">
+              {/* Top Home Selector Row ("Mi hogar >") */}
+              <button
+                type="button"
+                onClick={() => setEditGroup('Mi hogar')}
+                className="flex w-full items-center justify-between bg-white dark:bg-[#1A1D24] px-5 py-4 text-left transition-colors hover:bg-black/[0.015] dark:hover:bg-white/[0.02]"
+              >
+                <span className="text-[15px] font-normal text-[#1F2937] dark:text-[var(--iot-ink-primary)]">
+                  Mi hogar
+                </span>
+                <ChevronRight className="h-4 w-4 text-[#C0C4CC]" />
+              </button>
+
+              {/* Grouped Room List ("Sala", "Dormitorio", "Otro", ...) */}
+              <div className="divide-y divide-[#F1F3F5] dark:divide-[var(--iot-surface-border)] bg-white dark:bg-[#1A1D24]">
+                {['Sala', 'Dormitorio', 'Otro', 'Cocina', 'Oficina', 'Exterior'].map((roomName) => {
+                  const isSelected = editGroup.trim().toLowerCase() === roomName.toLowerCase();
+                  return (
                     <button
-                      key={preset}
+                      key={roomName}
                       type="button"
-                      onClick={() => setEditGroup(preset)}
-                      className={cn(
-                        'rounded-full px-3 py-1.5 text-xs font-medium transition-colors',
-                        editGroup === preset
-                          ? 'bg-[#3598FF] text-white'
-                          : 'bg-[#F4F5F7] dark:bg-[var(--iot-surface-2)] text-[#4A4F57] dark:text-[var(--iot-ink-secondary)] hover:bg-[#E7ECF2]'
-                      )}
+                      onClick={() => setEditGroup(roomName)}
+                      className="flex w-full items-center justify-between px-5 py-4 text-left transition-colors hover:bg-black/[0.015] dark:hover:bg-white/[0.02]"
                     >
-                      {preset}
+                      <span className="text-[15px] font-normal text-[#1F2937] dark:text-[var(--iot-ink-primary)]">
+                        {roomName}
+                      </span>
+                      {isSelected && <Check className="h-4 w-4 text-[#3598FF]" />}
                     </button>
-                  )
-                )}
+                  );
+                })}
               </div>
-              <TextInput
-                value={editGroup}
-                onChange={(e) => setEditGroup(e.target.value)}
-                maxLength={80}
-                placeholder="Escribe una habitación o ubicación personalizada"
-              />
-            </div>
-            <div className="mt-5 flex justify-end gap-2">
-              <Button type="button" variant="ghost" size="sm" onClick={() => setShowLocationModal(false)}>
-                Cancelar
-              </Button>
-              <Button type="submit" variant="primary" size="sm" loading={savingSettings}>
-                Guardar
-              </Button>
             </div>
           </form>
         </div>
