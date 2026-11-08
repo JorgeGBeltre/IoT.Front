@@ -400,7 +400,9 @@ export const DeviceDetailPage: React.FC = () => {
     Array<{ id: string; title: string; detail: string; timeStr: string }>
   >([]);
   const [showCreateSceneForm, setShowCreateSceneForm] = useState(false);
-  const [newSceneName, setNewSceneName] = useState('Escena rápida');
+  const [smartSceneStep, setSmartSceneStep] = useState<'list' | 'add' | 'trigger' | 'action'>('list');
+  const [newSceneTriggerLabel, setNewSceneTriggerLabel] = useState<string | null>(null);
+  const [newSceneActionConfigured, setNewSceneActionConfigured] = useState(false);
   const [newSceneTurnOn, setNewSceneTurnOn] = useState(true);
   const [showPulseSettingsModal, setShowPulseSettingsModal] = useState(false);
   const [pulseEnabledModalDraft, setPulseEnabledModalDraft] = useState(false);
@@ -1673,6 +1675,9 @@ export const DeviceDetailPage: React.FC = () => {
                   onClick={() => {
                     setSmartSceneTab('scenes');
                     setShowCreateSceneForm(false);
+                    setSmartSceneStep('list');
+                    setNewSceneTriggerLabel(null);
+                    setNewSceneActionConfigured(false);
                     setShowSmartSceneModal(true);
                   }}
                   className="flex w-full items-center justify-between px-5 py-4 text-left transition-colors hover:bg-black/[0.015] dark:hover:bg-white/[0.02]"
@@ -2441,256 +2446,438 @@ export const DeviceDetailPage: React.FC = () => {
         </div>
       )}
 
-      {/* Modal: Escena inteligente (Smart Scene - Screenshot 2) */}
+      {/* Modal: Escena inteligente (Smart Scene - Screenshot 2 / 4 / 5) */}
       {showSmartSceneModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-xs">
-          <div className="w-full max-w-md overflow-hidden rounded-2xl border border-[var(--iot-surface-border)] bg-white dark:bg-[var(--iot-surface-1)] shadow-2xl">
-            <div className="flex items-center justify-between px-5 py-3.5 border-b border-black/5 dark:border-[var(--iot-surface-border)]">
-              <button
-                type="button"
-                onClick={() => setShowSmartSceneModal(false)}
-                className="rounded-lg p-1 text-[#22252A] dark:text-[var(--iot-ink-primary)] hover:bg-black/5 dark:hover:bg-white/5"
-              >
-                <ChevronLeft className="h-5 w-5" />
-              </button>
-              <h3 className="text-[15px] font-semibold text-[#1A1D21] dark:text-[var(--iot-ink-primary)]">
-                Escena inteligente
-              </h3>
-              <button
-                type="button"
-                onClick={() => setShowCreateSceneForm((v) => !v)}
-                className="rounded-lg p-1 text-[#22252A] dark:text-[var(--iot-ink-primary)] hover:bg-black/5 dark:hover:bg-white/5"
-                title="Crear escena"
-              >
-                <Plus className="h-5 w-5" />
-              </button>
-            </div>
-
-            {/* Pestañas Scenes / Log con barra corta azul #3598FF */}
-            <div className="flex items-center gap-6 px-6 pt-3 pb-1">
-              <button
-                type="button"
-                onClick={() => setSmartSceneTab('scenes')}
-                className="flex flex-col items-center gap-1"
-              >
-                <span
-                  className={cn(
-                    'text-[15px] transition-colors',
-                    smartSceneTab === 'scenes'
-                      ? 'font-bold text-[#1A1D21] dark:text-[var(--iot-ink-primary)]'
-                      : 'font-normal text-[#8C9198] dark:text-[var(--iot-ink-tertiary)]'
-                  )}
+          {smartSceneStep === 'trigger' ? (
+            /* Vista: Set Trigger (Configurar disparador - Screenshot 5) */
+            <div className="w-full max-w-md overflow-hidden rounded-2xl border border-[var(--iot-surface-border)] bg-[#F4F5F7] dark:bg-[var(--iot-surface)] shadow-2xl">
+              <div className="flex items-center justify-between bg-white dark:bg-[var(--iot-surface-1)] px-5 py-3.5 border-b border-black/5 dark:border-[var(--iot-surface-border)]">
+                <button
+                  type="button"
+                  onClick={() => setSmartSceneStep('add')}
+                  className="rounded-lg p-1 text-[#22252A] dark:text-[var(--iot-ink-primary)] hover:bg-black/5 dark:hover:bg-white/5"
                 >
-                  Escenas
-                </span>
-                <span
-                  className={cn(
-                    'h-[3px] w-4 rounded-full transition-colors',
-                    smartSceneTab === 'scenes' ? 'bg-[#3598FF]' : 'bg-transparent'
-                  )}
-                />
-              </button>
-              <button
-                type="button"
-                onClick={() => setSmartSceneTab('log')}
-                className="flex flex-col items-center gap-1"
-              >
-                <span
-                  className={cn(
-                    'text-[15px] transition-colors',
-                    smartSceneTab === 'log'
-                      ? 'font-bold text-[#1A1D21] dark:text-[var(--iot-ink-primary)]'
-                      : 'font-normal text-[#8C9198] dark:text-[var(--iot-ink-tertiary)]'
-                  )}
-                >
-                  Registro
-                </span>
-                <span
-                  className={cn(
-                    'h-[3px] w-4 rounded-full transition-colors',
-                    smartSceneTab === 'log' ? 'bg-[#3598FF]' : 'bg-transparent'
-                  )}
-                />
-              </button>
-            </div>
+                  <ArrowLeft className="h-5 w-5" />
+                </button>
+                <h3 className="text-[16px] font-semibold text-[#1A1D21] dark:text-[var(--iot-ink-primary)]">
+                  Configurar disparador
+                </h3>
+                <span className="w-7" />
+              </div>
 
-            {showCreateSceneForm && (
-              <div className="mx-5 mt-3 rounded-xl border border-[#E5E8EE] dark:border-[var(--iot-surface-border)] bg-[#F7F8FA] dark:bg-[var(--iot-surface-2)] p-3.5 space-y-3 text-xs">
-                <div className="font-semibold text-[#22252A] dark:text-[var(--iot-ink-primary)]">
-                  Nueva escena para {device.name}
-                </div>
-                <TextInput
-                  value={newSceneName}
-                  onChange={(e) => setNewSceneName(e.target.value)}
-                  placeholder="Nombre de la escena"
-                  maxLength={60}
-                />
-                <div className="flex items-center justify-between">
-                  <span className="text-[#5A6068] dark:text-[var(--iot-ink-secondary)]">Acción del dispositivo</span>
-                  <div className="inline-flex rounded-lg bg-white dark:bg-[var(--iot-surface-1)] p-0.5 border border-[#E5E8EE] dark:border-[var(--iot-surface-border)]">
-                    <button
-                      type="button"
-                      onClick={() => setNewSceneTurnOn(true)}
-                      className={cn(
-                        'rounded-md px-3 py-1 text-xs font-medium',
-                        newSceneTurnOn ? 'bg-[#3598FF] text-white' : 'text-[#5A6068]'
-                      )}
-                    >
-                      ON
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setNewSceneTurnOn(false)}
-                      className={cn(
-                        'rounded-md px-3 py-1 text-xs font-medium',
-                        !newSceneTurnOn ? 'bg-[#3598FF] text-white' : 'text-[#5A6068]'
-                      )}
-                    >
-                      OFF
-                    </button>
-                  </div>
-                </div>
-                <div className="flex justify-end gap-2">
-                  <Button type="button" variant="ghost" size="sm" onClick={() => setShowCreateSceneForm(false)}>
-                    Cancelar
-                  </Button>
-                  <Button
+              <div className="p-4 space-y-3 min-h-[360px]">
+                {[
+                  {
+                    id: 'tap',
+                    label: 'Tocar para ejecutar',
+                    badgeBg: '#EDE9FE',
+                    iconColor: '#8B5CF6',
+                    icon: (
+                      <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2">
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M12 11V5a2 2 0 114 0v6m-4 0a2 2 0 10-4 0v4m4-4h4a2 2 0 012 2v3a5 5 0 01-5 5h-2a5 5 0 01-5-5v-2" />
+                      </svg>
+                    )
+                  },
+                  {
+                    id: 'time',
+                    label: 'Hora del día',
+                    badgeBg: '#DBEAFE',
+                    iconColor: '#2563EB',
+                    icon: (
+                      <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2">
+                        <circle cx="12" cy="13" r="7" />
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M12 10v3l2 1.5M5 4L3 6m16-2l2 2" />
+                      </svg>
+                    )
+                  },
+                  {
+                    id: 'sun',
+                    label: 'Amanecer/Atardecer',
+                    badgeBg: '#FEF3C7',
+                    iconColor: '#F59E0B',
+                    icon: (
+                      <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2">
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M12 3v3m-6.36 1.64l2.12 2.12M18.36 7.64l-2.12 2.12M4 15h16M7 15a5 5 0 0110 0M6 19h12" />
+                      </svg>
+                    )
+                  },
+                  {
+                    id: 'device',
+                    label: 'Dispositivo inteligente',
+                    badgeBg: '#D1FAE5',
+                    iconColor: '#10B981',
+                    icon: (
+                      <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2">
+                        <rect x="6" y="4" width="12" height="16" rx="2.5" />
+                        <circle cx="12" cy="15" r="1.5" />
+                        <path strokeLinecap="round" d="M9.5 8.5a3.5 3.5 0 015 0" />
+                      </svg>
+                    )
+                  }
+                ].map((opt) => (
+                  <button
+                    key={opt.id}
                     type="button"
-                    variant="primary"
-                    size="sm"
                     onClick={() => {
-                      const clean = newSceneName.trim() || 'Escena rápida';
-                      const now = new Date();
-                      const tStr = now.toTimeString().slice(0, 8);
-                      setSmartScenes((prev) => [
-                        {
-                          id: `sc-${Date.now()}`,
-                          name: clean,
-                          trigger: 'Toque manual',
-                          turnOn: newSceneTurnOn,
-                          enabled: true
-                        },
-                        ...prev
-                      ]);
-                      setSmartSceneLogs((prev) => [
-                        {
-                          id: `log-${Date.now()}`,
-                          title: clean,
-                          detail: `${device.name} -> ${newSceneTurnOn ? 'ON' : 'OFF'}`,
-                          timeStr: tStr
-                        },
-                        ...prev
-                      ]);
-                      setShowCreateSceneForm(false);
+                      setNewSceneTriggerLabel(opt.label);
+                      setSmartSceneStep('add');
                     }}
+                    className="flex w-full items-center justify-between rounded-[14px] bg-white dark:bg-[var(--iot-surface-1)] px-4 py-4 text-left shadow-[0_1px_2px_rgba(0,0,0,0.03)] transition-colors hover:bg-black/[0.015]"
                   >
-                    Guardar
-                  </Button>
+                    <div className="flex items-center gap-3.5">
+                      <span
+                        className="flex h-10 w-10 items-center justify-center rounded-full"
+                        style={{ backgroundColor: opt.badgeBg, color: opt.iconColor }}
+                      >
+                        {opt.icon}
+                      </span>
+                      <span className="text-[15px] font-normal text-[#1F2329] dark:text-[var(--iot-ink-primary)]">
+                        {opt.label}
+                      </span>
+                    </div>
+                    <ChevronRight className="h-4 w-4 text-[#B8BEC6]" />
+                  </button>
+                ))}
+              </div>
+            </div>
+          ) : smartSceneStep === 'action' ? (
+            /* Vista: Action (Acción de escena - Screenshot 2) */
+            <div className="w-full max-w-md overflow-hidden rounded-2xl border border-[var(--iot-surface-border)] bg-[#F4F5F7] dark:bg-[var(--iot-surface)] shadow-2xl">
+              <div className="flex items-center justify-between bg-white dark:bg-[var(--iot-surface-1)] px-5 py-3.5 border-b border-black/5 dark:border-[var(--iot-surface-border)]">
+                <button
+                  type="button"
+                  onClick={() => setSmartSceneStep('add')}
+                  className="rounded-lg p-1 text-[#22252A] dark:text-[var(--iot-ink-primary)] hover:bg-black/5 dark:hover:bg-white/5"
+                >
+                  <ArrowLeft className="h-5 w-5" />
+                </button>
+                <h3 className="text-[16px] font-semibold text-[#1A1D21] dark:text-[var(--iot-ink-primary)]">
+                  Acción
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setNewSceneActionConfigured(true);
+                    setSmartSceneStep('add');
+                  }}
+                  className="text-[15px] font-medium text-[#1A1D21] dark:text-[var(--iot-ink-primary)] hover:text-[#3598FF]"
+                >
+                  Guardar
+                </button>
+              </div>
+              <div className="mt-2.5 bg-white dark:bg-[var(--iot-surface-1)] px-5 pt-4 pb-6">
+                <div className="text-[15px] font-normal text-[#333333] dark:text-[var(--iot-ink-primary)]">
+                  Interruptor
+                </div>
+                <div className="mt-4 grid grid-cols-2 gap-3.5">
+                  {([true, false] as const).map((turnOnOpt) => {
+                    const selected = newSceneTurnOn === turnOnOpt;
+                    return (
+                      <button
+                        key={turnOnOpt ? 'ON' : 'OFF'}
+                        type="button"
+                        onClick={() => setNewSceneTurnOn(turnOnOpt)}
+                        className="flex h-[74px] items-center justify-center gap-2 rounded-[10px] bg-[#F8F9FB] dark:bg-[var(--iot-surface-2)] transition-colors hover:bg-[#F0F3F8]"
+                      >
+                        {selected && (
+                          <span className="flex h-[21px] w-[21px] items-center justify-center rounded-full bg-[#3598FF] text-white">
+                            <Check className="h-3.5 w-3.5" strokeWidth={2.8} />
+                          </span>
+                        )}
+                        <span
+                          className={cn(
+                            'text-[15px]',
+                            selected
+                              ? 'font-medium text-[#3598FF]'
+                              : 'font-normal text-[#333333] dark:text-[var(--iot-ink-primary)]'
+                          )}
+                        >
+                          {turnOnOpt ? 'ON' : 'OFF'}
+                        </span>
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
-            )}
+              <div className="h-44" />
+            </div>
+          ) : smartSceneStep === 'add' ? (
+            /* Vista: Add (Añadir escena - If / Then - Screenshot 4) */
+            <div className="w-full max-w-md overflow-hidden rounded-2xl border border-[var(--iot-surface-border)] bg-[#F4F5F7] dark:bg-[var(--iot-surface)] shadow-2xl">
+              <div className="flex items-center justify-between bg-white dark:bg-[var(--iot-surface-1)] px-5 py-3.5 border-b border-black/5 dark:border-[var(--iot-surface-border)]">
+                <button
+                  type="button"
+                  onClick={() => setSmartSceneStep('list')}
+                  className="rounded-lg p-1 text-[#22252A] dark:text-[var(--iot-ink-primary)] hover:bg-black/5 dark:hover:bg-white/5"
+                >
+                  <ArrowLeft className="h-5 w-5" />
+                </button>
+                <h3 className="text-[16px] font-semibold text-[#1A1D21] dark:text-[var(--iot-ink-primary)]">
+                  Añadir
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const resolvedTrigger = newSceneTriggerLabel || 'Tocar para ejecutar';
+                    const sceneTitle = `${resolvedTrigger} → ${device.name} ${newSceneTurnOn ? 'ON' : 'OFF'}`;
+                    const now = new Date();
+                    const tStr = now.toTimeString().slice(0, 8);
+                    setSmartScenes((prev) => [
+                      {
+                        id: `sc-${Date.now()}`,
+                        name: sceneTitle,
+                        trigger: resolvedTrigger,
+                        turnOn: newSceneTurnOn,
+                        enabled: true
+                      },
+                      ...prev
+                    ]);
+                    setSmartSceneLogs((prev) => [
+                      {
+                        id: `log-${Date.now()}`,
+                        title: sceneTitle,
+                        detail: `${device.name} -> ${newSceneTurnOn ? 'ON' : 'OFF'}`,
+                        timeStr: tStr
+                      },
+                      ...prev
+                    ]);
+                    setSmartSceneStep('list');
+                  }}
+                  className="text-[15px] font-medium text-[#1A1D21] dark:text-[var(--iot-ink-primary)] hover:text-[#3598FF]"
+                >
+                  Guardar
+                </button>
+              </div>
 
-            <div className="min-h-[300px] p-6 flex flex-col justify-center">
-              {smartSceneTab === 'scenes' ? (
-                smartScenes.length === 0 ? (
-                  <div className="flex flex-col items-center justify-center text-center py-6">
-                    {/* Ilustración vectorial portapapeles + personaje estilo Screenshot 2 */}
-                    <svg viewBox="0 0 220 155" className="h-36 w-52">
-                      <ellipse cx="112" cy="138" rx="68" ry="8" fill="#EEF4FF" />
-                      <path
-                        d="M58 42c0-5 4-9 9-9h14c3 0 6 2 7 5h6c4 0 7 3 7 7v2H58v-5z"
-                        fill="#DCE9FF"
-                      />
-                      <rect x="92" y="34" width="48" height="82" rx="8" fill="#8AB8FF" />
-                      <rect x="98" y="42" width="36" height="66" rx="5" fill="#FFFFFF" />
-                      <circle cx="116" cy="36" r="3" fill="#4B8DFF" />
-                      <line x1="104" y1="53" x2="128" y2="53" stroke="#B6D3FF" strokeWidth="2.5" strokeLinecap="round" />
-                      <line x1="104" y1="62" x2="124" y2="62" stroke="#B6D3FF" strokeWidth="2.5" strokeLinecap="round" />
-                      <line x1="104" y1="71" x2="126" y2="71" stroke="#B6D3FF" strokeWidth="2.5" strokeLinecap="round" />
-                      <line x1="104" y1="80" x2="120" y2="80" stroke="#B6D3FF" strokeWidth="2.5" strokeLinecap="round" />
-                      <circle cx="79" cy="70" r="7" fill="#22252A" />
-                      <rect x="73" y="80" width="12" height="22" rx="4" fill="#FFC83D" />
-                      <rect x="74" y="101" width="4.5" height="25" rx="2" fill="#4B82E8" />
-                      <rect x="80" y="101" width="4.5" height="25" rx="2" fill="#4B82E8" />
-                    </svg>
-                    <p className="mt-3 text-[13px] text-[#9AA0A6] dark:text-[var(--iot-ink-tertiary)]">
-                      No hay escenas. Pulsa &ldquo;+&rdquo; para crear una.
-                    </p>
+              <div className="p-5 space-y-7 min-h-[360px]">
+                {/* Sección If (Si esto activa) */}
+                <div>
+                  <div className="mb-3 flex items-baseline gap-1.5">
+                    <span className="text-[22px] font-bold text-[#1A1D21] dark:text-[var(--iot-ink-primary)]">
+                      Si
+                    </span>
+                    <span className="text-[13px] text-[#8C9198]">esto activa</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setSmartSceneStep('trigger')}
+                    className="flex h-[76px] w-full items-center justify-center gap-2.5 rounded-[12px] bg-[#DCEAFE] text-[#4285F4] transition-colors hover:bg-[#D0E3FD]"
+                  >
+                    <span className="flex h-[22px] w-[22px] items-center justify-center rounded-full bg-[#4285F4] text-white">
+                      <Plus className="h-4 w-4" strokeWidth={2.6} />
+                    </span>
+                    <span className="text-[16px] font-medium text-[#4285F4]">
+                      {newSceneTriggerLabel ?? 'Añadir'}
+                    </span>
+                  </button>
+                </div>
+
+                {/* Sección Then (Entonces esas acciones) */}
+                <div>
+                  <div className="mb-3 flex items-baseline gap-1.5">
+                    <span className="text-[22px] font-bold text-[#1A1D21] dark:text-[var(--iot-ink-primary)]">
+                      Entonces
+                    </span>
+                    <span className="text-[13px] text-[#8C9198]">esas acciones</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setSmartSceneStep('action')}
+                    className="flex h-[76px] w-full items-center justify-center gap-2.5 rounded-[12px] bg-[#DCEAFE] text-[#4285F4] transition-colors hover:bg-[#D0E3FD]"
+                  >
+                    <span className="flex h-[22px] w-[22px] items-center justify-center rounded-full bg-[#4285F4] text-white">
+                      <Plus className="h-4 w-4" strokeWidth={2.6} />
+                    </span>
+                    <span className="text-[16px] font-medium text-[#4285F4]">
+                      {newSceneActionConfigured
+                        ? `${device.name}: ${newSceneTurnOn ? 'ON' : 'OFF'}`
+                        : 'Añadir'}
+                    </span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          ) : (
+            <div className="w-full max-w-md overflow-hidden rounded-2xl border border-[var(--iot-surface-border)] bg-white dark:bg-[var(--iot-surface-1)] shadow-2xl">
+              <div className="flex items-center justify-between px-5 py-3.5 border-b border-black/5 dark:border-[var(--iot-surface-border)]">
+                <button
+                  type="button"
+                  onClick={() => setShowSmartSceneModal(false)}
+                  className="rounded-lg p-1 text-[#22252A] dark:text-[var(--iot-ink-primary)] hover:bg-black/5 dark:hover:bg-white/5"
+                >
+                  <ChevronLeft className="h-5 w-5" />
+                </button>
+                <h3 className="text-[15px] font-semibold text-[#1A1D21] dark:text-[var(--iot-ink-primary)]">
+                  Escena inteligente
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setNewSceneTriggerLabel(null);
+                    setNewSceneActionConfigured(false);
+                    setNewSceneTurnOn(true);
+                    setSmartSceneStep('add');
+                  }}
+                  className="rounded-lg p-1 text-[#22252A] dark:text-[var(--iot-ink-primary)] hover:bg-black/5 dark:hover:bg-white/5"
+                  title="Crear escena"
+                >
+                  <Plus className="h-5 w-5" />
+                </button>
+              </div>
+
+              {/* Pestañas Scenes / Log con barra corta azul #3598FF */}
+              <div className="flex items-center gap-6 px-6 pt-3 pb-1">
+                <button
+                  type="button"
+                  onClick={() => setSmartSceneTab('scenes')}
+                  className="flex flex-col items-center gap-1"
+                >
+                  <span
+                    className={cn(
+                      'text-[15px] transition-colors',
+                      smartSceneTab === 'scenes'
+                        ? 'font-bold text-[#1A1D21] dark:text-[var(--iot-ink-primary)]'
+                        : 'font-normal text-[#8C9198] dark:text-[var(--iot-ink-tertiary)]'
+                    )}
+                  >
+                    Escenas
+                  </span>
+                  <span
+                    className={cn(
+                      'h-[3px] w-4 rounded-full transition-colors',
+                      smartSceneTab === 'scenes' ? 'bg-[#3598FF]' : 'bg-transparent'
+                    )}
+                  />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSmartSceneTab('log')}
+                  className="flex flex-col items-center gap-1"
+                >
+                  <span
+                    className={cn(
+                      'text-[15px] transition-colors',
+                      smartSceneTab === 'log'
+                        ? 'font-bold text-[#1A1D21] dark:text-[var(--iot-ink-primary)]'
+                        : 'font-normal text-[#8C9198] dark:text-[var(--iot-ink-tertiary)]'
+                    )}
+                  >
+                    Registro
+                  </span>
+                  <span
+                    className={cn(
+                      'h-[3px] w-4 rounded-full transition-colors',
+                      smartSceneTab === 'log' ? 'bg-[#3598FF]' : 'bg-transparent'
+                    )}
+                  />
+                </button>
+              </div>
+
+              {showCreateSceneForm && null}
+
+              <div className="min-h-[300px] p-6 flex flex-col justify-center">
+                {smartSceneTab === 'scenes' ? (
+                  smartScenes.length === 0 ? (
+                    <div className="flex flex-col items-center justify-center text-center py-6">
+                      {/* Ilustración vectorial portapapeles + personaje estilo Screenshot 2 */}
+                      <svg viewBox="0 0 220 155" className="h-36 w-52">
+                        <ellipse cx="112" cy="138" rx="68" ry="8" fill="#EEF4FF" />
+                        <path
+                          d="M58 42c0-5 4-9 9-9h14c3 0 6 2 7 5h6c4 0 7 3 7 7v2H58v-5z"
+                          fill="#DCE9FF"
+                        />
+                        <rect x="92" y="34" width="48" height="82" rx="8" fill="#8AB8FF" />
+                        <rect x="98" y="42" width="36" height="66" rx="5" fill="#FFFFFF" />
+                        <circle cx="116" cy="36" r="3" fill="#4B8DFF" />
+                        <line x1="104" y1="53" x2="128" y2="53" stroke="#B6D3FF" strokeWidth="2.5" strokeLinecap="round" />
+                        <line x1="104" y1="62" x2="124" y2="62" stroke="#B6D3FF" strokeWidth="2.5" strokeLinecap="round" />
+                        <line x1="104" y1="71" x2="126" y2="71" stroke="#B6D3FF" strokeWidth="2.5" strokeLinecap="round" />
+                        <line x1="104" y1="80" x2="120" y2="80" stroke="#B6D3FF" strokeWidth="2.5" strokeLinecap="round" />
+                        <circle cx="79" cy="70" r="7" fill="#22252A" />
+                        <rect x="73" y="80" width="12" height="22" rx="4" fill="#FFC83D" />
+                        <rect x="74" y="101" width="4.5" height="25" rx="2" fill="#4B82E8" />
+                        <rect x="80" y="101" width="4.5" height="25" rx="2" fill="#4B82E8" />
+                      </svg>
+                      <p className="mt-3 text-[13px] text-[#9AA0A6] dark:text-[var(--iot-ink-tertiary)]">
+                        No hay escenas. Pulsa &ldquo;+&rdquo; para crear una.
+                      </p>
+                    </div>
+                  ) : (
+                    <div className="space-y-2.5">
+                      {smartScenes.map((sc) => (
+                        <div
+                          key={sc.id}
+                          className="flex items-center justify-between rounded-xl border border-[#EEEEEE] dark:border-[var(--iot-surface-border)] bg-[#F9FAFC] dark:bg-[var(--iot-surface-2)] px-4 py-3"
+                        >
+                          <div>
+                            <div className="text-sm font-medium text-[#22252A] dark:text-[var(--iot-ink-primary)]">
+                              {sc.name}
+                            </div>
+                            <div className="text-[11px] text-[#8C9198]">
+                              {sc.trigger} • {sc.turnOn ? 'ON' : 'OFF'}
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <Button
+                              type="button"
+                              variant="secondary"
+                              size="sm"
+                              onClick={() => {
+                                handleTurnAllSwitch(sc.turnOn);
+                                setSmartSceneLogs((prev) => [
+                                  {
+                                    id: `log-${Date.now()}`,
+                                    title: sc.name,
+                                    detail: `${device.name}: ${sc.turnOn ? 'ON' : 'OFF'} (Ejecutada)`,
+                                    timeStr: new Date().toTimeString().slice(0, 8)
+                                  },
+                                  ...prev
+                                ]);
+                              }}
+                            >
+                              Ejecutar
+                            </Button>
+                            <Switch
+                              checked={sc.enabled}
+                              onChange={() =>
+                                setSmartScenes((prev) =>
+                                  prev.map((item) =>
+                                    item.id === sc.id ? { ...item, enabled: !item.enabled } : item
+                                  )
+                                )
+                              }
+                            />
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )
+                ) : smartSceneLogs.length === 0 ? (
+                  <div className="py-12 text-center text-[13px] text-[#9AA0A6]">
+                    Sin registros de ejecución de escenas.
                   </div>
                 ) : (
-                  <div className="space-y-2.5">
-                    {smartScenes.map((sc) => (
+                  <div className="space-y-2">
+                    {smartSceneLogs.map((lg) => (
                       <div
-                        key={sc.id}
-                        className="flex items-center justify-between rounded-xl border border-[#EEEEEE] dark:border-[var(--iot-surface-border)] bg-[#F9FAFC] dark:bg-[var(--iot-surface-2)] px-4 py-3"
+                        key={lg.id}
+                        className="flex items-center justify-between rounded-xl border border-[#EEEEEE] dark:border-[var(--iot-surface-border)] px-4 py-2.5 text-xs"
                       >
                         <div>
-                          <div className="text-sm font-medium text-[#22252A] dark:text-[var(--iot-ink-primary)]">
-                            {sc.name}
+                          <div className="font-medium text-[#22252A] dark:text-[var(--iot-ink-primary)]">
+                            {lg.title}
                           </div>
-                          <div className="text-[11px] text-[#8C9198]">
-                            {sc.trigger} • {sc.turnOn ? 'ON' : 'OFF'}
-                          </div>
+                          <div className="text-[11px] text-[#8C9198]">{lg.detail}</div>
                         </div>
-                        <div className="flex items-center gap-2">
-                          <Button
-                            type="button"
-                            variant="secondary"
-                            size="sm"
-                            onClick={() => {
-                              handleTurnAllSwitch(sc.turnOn);
-                              setSmartSceneLogs((prev) => [
-                                {
-                                  id: `log-${Date.now()}`,
-                                  title: sc.name,
-                                  detail: `${device.name}: ${sc.turnOn ? 'ON' : 'OFF'} (Ejecutada)`,
-                                  timeStr: new Date().toTimeString().slice(0, 8)
-                                },
-                                ...prev
-                              ]);
-                            }}
-                          >
-                            Ejecutar
-                          </Button>
-                          <Switch
-                            checked={sc.enabled}
-                            onChange={() =>
-                              setSmartScenes((prev) =>
-                                prev.map((item) =>
-                                  item.id === sc.id ? { ...item, enabled: !item.enabled } : item
-                                )
-                              )
-                            }
-                          />
-                        </div>
+                        <span className="iot-mono text-[11px] text-[#8C9198]">{lg.timeStr}</span>
                       </div>
                     ))}
                   </div>
-                )
-              ) : smartSceneLogs.length === 0 ? (
-                <div className="py-12 text-center text-[13px] text-[#9AA0A6]">
-                  Sin registros de ejecución de escenas.
-                </div>
-              ) : (
-                <div className="space-y-2">
-                  {smartSceneLogs.map((lg) => (
-                    <div
-                      key={lg.id}
-                      className="flex items-center justify-between rounded-xl border border-[#EEEEEE] dark:border-[var(--iot-surface-border)] px-4 py-2.5 text-xs"
-                    >
-                      <div>
-                        <div className="font-medium text-[#22252A] dark:text-[var(--iot-ink-primary)]">
-                          {lg.title}
-                        </div>
-                        <div className="text-[11px] text-[#8C9198]">{lg.detail}</div>
-                      </div>
-                      <span className="iot-mono text-[11px] text-[#8C9198]">{lg.timeStr}</span>
-                    </div>
-                  ))}
-                </div>
-              )}
+                )}
+              </div>
             </div>
-          </div>
+          )}
         </div>
       )}
 

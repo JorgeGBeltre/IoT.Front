@@ -197,6 +197,7 @@ export const SwitchAutomationModal: React.FC<SwitchAutomationModalProps> = ({
     initialExisting?.type === 'duration' ? Math.max(60, initialExisting.onDurationSec ?? 1800) : 1800;
 
   const [editingId, setEditingId] = useState<string | null>(initialExisting?.id ?? null);
+  const [isEditingForm, setIsEditingForm] = useState<boolean>(mode !== 'schedule' || modeTimers.length === 0);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [statusMsg, setStatusMsg] = useState('');
@@ -263,6 +264,7 @@ export const SwitchAutomationModal: React.FC<SwitchAutomationModalProps> = ({
       : 'Temporizador cíclico';
 
   const loadItemIntoForm = (item: DeviceTimerItem) => {
+    setIsEditingForm(true);
     setEditingId(item.id);
     setError('');
     setStatusMsg('');
@@ -290,6 +292,7 @@ export const SwitchAutomationModal: React.FC<SwitchAutomationModalProps> = ({
   };
 
   const resetForNew = () => {
+    setIsEditingForm(true);
     setEditingId(null);
     setError('');
     setStatusMsg('');
@@ -392,6 +395,7 @@ export const SwitchAutomationModal: React.FC<SwitchAutomationModalProps> = ({
     try {
       await handlePersistList(nextTimers, 'Guardado y sincronizado.');
       setEditingId(built.id);
+      if (mode === 'schedule') setIsEditingForm(false);
     } catch {
       // Error ya mostrado en pantalla
     }
@@ -406,6 +410,7 @@ export const SwitchAutomationModal: React.FC<SwitchAutomationModalProps> = ({
     const nextTimers = timers.filter((t) => t.id !== idToDelete);
     await handlePersistList(nextTimers, 'Eliminado correctamente.').catch(() => undefined);
     resetForNew();
+    if (mode === 'schedule') setIsEditingForm(false);
   };
 
   const handleToggleItemEnabled = async (item: DeviceTimerItem, nextEnabled: boolean) => {
@@ -429,11 +434,184 @@ export const SwitchAutomationModal: React.FC<SwitchAutomationModalProps> = ({
       }}
     >
       <div className="flex max-h-[92vh] w-full max-w-md flex-col overflow-hidden rounded-2xl border border-[var(--iot-surface-border)] bg-[#F4F5F7] dark:bg-[var(--iot-surface)] text-[#1A1D21] dark:text-[var(--iot-ink-primary)] shadow-2xl">
+        {/* Sub-vista dedicada: Acción (Switch: ON | OFF) */}
+        {showActionPicker ? (
+          <>
+            <header className="flex items-center justify-between bg-white dark:bg-[var(--iot-surface-1)] px-4 py-3.5 border-b border-black/5 dark:border-[var(--iot-surface-border)]">
+              <button
+                type="button"
+                onClick={() => setShowActionPicker(false)}
+                className="rounded-lg p-1 text-[#1A1D21] dark:text-[var(--iot-ink-primary)] hover:bg-black/5 dark:hover:bg-white/5"
+                aria-label="Volver"
+              >
+                <ChevronLeft className="h-5 w-5" />
+              </button>
+              <h2 className="text-[16.5px] font-semibold text-[#1A1D21] dark:text-[var(--iot-ink-primary)]">
+                Acción
+              </h2>
+              <button
+                type="button"
+                onClick={() => setShowActionPicker(false)}
+                className="px-1.5 py-0.5 text-[15px] font-semibold text-[#1A1D21] dark:text-[var(--iot-ink-primary)] hover:text-[#3598FF]"
+              >
+                Guardar
+              </button>
+            </header>
+            <div className="py-3 pb-10">
+              <div className="bg-white dark:bg-[var(--iot-surface-1)] px-5 pt-4 pb-6">
+                <div className="text-[15px] font-normal text-[#333333] dark:text-[var(--iot-ink-primary)]">
+                  Interruptor
+                </div>
+                <div className="mt-4 grid grid-cols-2 gap-3.5">
+                  {(['on', 'off'] as const).map((st) => {
+                    const active = actionSwitch === st;
+                    return (
+                      <button
+                        key={st}
+                        type="button"
+                        onClick={() => setActionSwitch(st)}
+                        className="flex h-[74px] items-center justify-center gap-2 rounded-[10px] bg-[#F8F9FB] dark:bg-[var(--iot-surface-2)] text-[15px] transition-colors"
+                      >
+                        {active && (
+                          <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#3598FF] text-white">
+                            <Check className="h-3.5 w-3.5" strokeWidth={2.5} />
+                          </span>
+                        )}
+                        <span
+                          className={cn(
+                            active
+                              ? 'font-medium text-[#3598FF]'
+                              : 'font-normal text-[#333333] dark:text-[var(--iot-ink-primary)]'
+                          )}
+                        >
+                          {st.toUpperCase()}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          </>
+        ) : showRepeatPicker ? (
+          /* Sub-vista dedicada: Repetir (Sun..Sat / Dom..Sáb checklist) */
+          <>
+            <header className="flex items-center justify-between bg-white dark:bg-[var(--iot-surface-1)] px-4 py-3.5 border-b border-black/5 dark:border-[var(--iot-surface-border)]">
+              <button
+                type="button"
+                onClick={() => setShowRepeatPicker(false)}
+                className="rounded-lg p-1 text-[#1A1D21] dark:text-[var(--iot-ink-primary)] hover:bg-black/5 dark:hover:bg-white/5"
+                aria-label="Volver"
+              >
+                <ChevronLeft className="h-5 w-5" />
+              </button>
+              <h2 className="text-[16.5px] font-semibold text-[#1A1D21] dark:text-[var(--iot-ink-primary)]">
+                Repetir
+              </h2>
+              <button
+                type="button"
+                onClick={() => setShowRepeatPicker(false)}
+                className="px-1.5 py-0.5 text-[15px] font-semibold text-[#1A1D21] dark:text-[var(--iot-ink-primary)] hover:text-[#3598FF]"
+              >
+                Guardar
+              </button>
+            </header>
+            <div className="py-3 pb-8">
+              <div className="divide-y divide-[#F1F3F5] dark:divide-[var(--iot-surface-border)] bg-white dark:bg-[var(--iot-surface-1)]">
+                {WEEKDAY_ITEMS.map((day) => {
+                  const active = (weekdaysMask & (1 << day.bit)) !== 0;
+                  return (
+                    <button
+                      key={day.bit}
+                      type="button"
+                      onClick={() => setWeekdaysMask((prev) => prev ^ (1 << day.bit))}
+                      className="flex w-full items-center justify-between px-5 py-3.5 text-left transition-colors hover:bg-black/[0.015] dark:hover:bg-white/[0.02]"
+                    >
+                      <span className="text-[15px] font-normal text-[#1F2937] dark:text-[var(--iot-ink-primary)]">
+                        {day.full.slice(0, 3)}
+                      </span>
+                      {active && <Check className="h-4 w-4 text-[#3598FF]" strokeWidth={2.3} />}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </>
+        ) : mode === 'schedule' && modeTimers.length > 0 && !isEditingForm ? (
+          /* Vista de lista de Programación (Schedule) cuando hay >= 1 horarios configurados */
+          <>
+            <header className="flex items-center justify-between bg-white dark:bg-[var(--iot-surface-1)] px-4 py-3.5 border-b border-black/5 dark:border-[var(--iot-surface-border)]">
+              <button
+                type="button"
+                onClick={onClose}
+                disabled={saving}
+                className="rounded-lg p-1 text-[#1A1D21] dark:text-[var(--iot-ink-primary)] hover:bg-black/5 dark:hover:bg-white/5"
+                aria-label="Volver"
+              >
+                <ChevronLeft className="h-5 w-5" />
+              </button>
+              <h2 className="text-[16.5px] font-semibold text-[#1A1D21] dark:text-[var(--iot-ink-primary)]">
+                Programación
+              </h2>
+              <button
+                type="button"
+                disabled={saving || timers.length >= 8}
+                onClick={resetForNew}
+                title="Nuevo horario"
+                className="rounded-lg p-1 text-[#1A1D21] dark:text-[var(--iot-ink-primary)] hover:bg-black/5 dark:hover:bg-white/5 disabled:opacity-40"
+              >
+                <Plus className="h-5 w-5" />
+              </button>
+            </header>
+            <div className="flex-1 overflow-y-auto space-y-2.5 py-3 pb-8">
+              {modeTimers.map((item) => {
+                const local = utcScheduleToLocal(
+                  item.hour ?? 7,
+                  item.minute ?? 0,
+                  item.weekdays ?? 0x7f
+                );
+                const timeStr = `${pad2(local.hourLocal)}:${pad2(local.minuteLocal)}`;
+                const actStr = (item.do?.switch ?? 'off').toUpperCase();
+                const repStr = formatWeekdaysLabel(local.weekdaysLocal);
+                return (
+                  <div
+                    key={item.id}
+                    onClick={() => loadItemIntoForm(item)}
+                    className="flex cursor-pointer items-center justify-between bg-white dark:bg-[var(--iot-surface-1)] px-5 py-4 transition-colors hover:bg-black/[0.015]"
+                  >
+                    <div>
+                      <div className="text-[30px] font-normal leading-tight tracking-tight text-[#333333] dark:text-[var(--iot-ink-primary)]">
+                        {timeStr}
+                      </div>
+                      <div className="mt-1 text-[13px] text-[#8C9198]">
+                        {actStr}  {repStr}
+                      </div>
+                    </div>
+                    <div onClick={(ev) => ev.stopPropagation()}>
+                      <Switch
+                        checked={item.enabled}
+                        disabled={saving}
+                        onChange={(next) => handleToggleItemEnabled(item, next)}
+                      />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </>
+        ) : (
+          <>
         {/* Header blanco limpio: `<-`, título centrado, `Guardar` a la derecha */}
         <header className="flex items-center justify-between bg-white dark:bg-[var(--iot-surface-1)] px-4 py-3.5 border-b border-black/5 dark:border-[var(--iot-surface-border)]">
           <button
             type="button"
-            onClick={onClose}
+            onClick={() => {
+              if (mode === 'schedule' && modeTimers.length > 0 && isEditingForm) {
+                setIsEditingForm(false);
+              } else {
+                onClose();
+              }
+            }}
             disabled={saving}
             className="rounded-lg p-1 text-[#1A1D21] dark:text-[var(--iot-ink-primary)] hover:bg-black/5 dark:hover:bg-white/5"
             aria-label="Volver"
@@ -890,18 +1068,20 @@ export const SwitchAutomationModal: React.FC<SwitchAutomationModalProps> = ({
             </div>
           )}
 
-          {/* Botón inferior de ancho completo con texto rojo centrado: Delete / Eliminar */}
-          <div className="pt-4">
-            <button
-              type="button"
-              disabled={saving}
-              onClick={handleDeleteCurrent}
-              className="flex w-full items-center justify-center bg-white dark:bg-[var(--iot-surface-1)] py-4 text-[15px] font-normal text-[#E53935] transition-colors hover:bg-[#FFF5F5] dark:hover:bg-red-500/10"
-            >
-              Eliminar
-            </button>
-          </div>
-        </div>
+              {/* Botón inferior de ancho completo con texto rojo centrado: Delete / Eliminar */}
+              <div className="pt-4">
+                <button
+                  type="button"
+                  disabled={saving}
+                  onClick={handleDeleteCurrent}
+                  className="flex w-full items-center justify-center bg-white dark:bg-[var(--iot-surface-1)] py-4 text-[15px] font-normal text-[#E53935] transition-colors hover:bg-[#FFF5F5] dark:hover:bg-red-500/10"
+                >
+                  Eliminar
+                </button>
+              </div>
+            </div>
+          </>
+        )}
       </div>
     </div>
   );
