@@ -218,7 +218,7 @@ export const SwitchAutomationModal: React.FC<SwitchAutomationModalProps> = ({
   const [showActionPicker, setShowActionPicker] = useState(false);
 
   // Schedule ('repeat') fields
-  const [schHour, setSchHour] = useState<number>(initialLocalSchedule?.hourLocal ?? 7);
+  const [schHour, setSchHour] = useState<number>(initialLocalSchedule?.hourLocal ?? 6);
   const [schMinute, setSchMinute] = useState<number>(initialLocalSchedule?.minuteLocal ?? 0);
   const [weekdaysMask, setWeekdaysMask] = useState<number>(
     initialLocalSchedule?.weekdaysLocal ?? 0x7f
@@ -297,7 +297,7 @@ export const SwitchAutomationModal: React.FC<SwitchAutomationModalProps> = ({
     setError('');
     setStatusMsg('');
     if (mode === 'schedule') {
-      setSchHour(7);
+      setSchHour(6);
       setSchMinute(0);
       setWeekdaysMask(0x7f);
       setActionSwitch('off');
@@ -627,16 +627,6 @@ export const SwitchAutomationModal: React.FC<SwitchAutomationModalProps> = ({
           </h2>
 
           <div className="flex items-center gap-1.5">
-            {modeTimers.length > 0 && timers.length < 8 && (
-              <button
-                type="button"
-                onClick={resetForNew}
-                title="Nuevo"
-                className="rounded-lg p-1 text-[#5A6068] hover:bg-black/5 dark:hover:bg-white/5"
-              >
-                <Plus className="h-4 w-4" />
-              </button>
-            )}
             <button
               type="button"
               disabled={saving}
@@ -1004,72 +994,8 @@ export const SwitchAutomationModal: React.FC<SwitchAutomationModalProps> = ({
             </div>
           )}
 
-          {/* Lista compacta de elementos guardados en este modo */}
-          {modeTimers.length > 0 && (
-            <div className="pt-2">
-              <div className="px-5 pb-1.5 text-[11.5px] font-medium text-[#8C9198]">
-                Guardados ({modeTimers.length})
-              </div>
-              <div className="divide-y divide-[#EEEEEE] dark:divide-[var(--iot-surface-border)] bg-white dark:bg-[var(--iot-surface-1)]">
-                {modeTimers.map((item) => {
-                  const isSelected = editingId === item.id;
-                  const local =
-                    item.type === 'repeat'
-                      ? utcScheduleToLocal(item.hour ?? 7, item.minute ?? 0, item.weekdays ?? 0x7f)
-                      : null;
-                  const titleText =
-                    item.type === 'repeat' && local
-                      ? `${pad2(local.hourLocal)}:${pad2(local.minuteLocal)}`
-                      : item.type === 'once'
-                      ? `${Math.max(1, Math.round(((item.at ?? nowSecInit) - nowSecInit) / 60))} min`
-                      : `${Math.floor((item.onDurationSec ?? 1800) / 3600)}h${Math.floor(((item.onDurationSec ?? 1800) % 3600) / 60)}Minute`;
-                  const subText =
-                    item.type === 'repeat' && local
-                      ? formatWeekdaysLabel(local.weekdaysLocal)
-                      : item.type === 'once'
-                      ? 'Cuenta regresiva'
-                      : 'Ciclo continuo';
-                  const actText = (
-                    item.do?.switch ??
-                    item.startDo?.switch ??
-                    'on'
-                  ).toUpperCase();
-
-                  return (
-                    <div
-                      key={item.id}
-                      onClick={() => loadItemIntoForm(item)}
-                      className={cn(
-                        'flex cursor-pointer items-center justify-between px-5 py-3 transition-colors hover:bg-black/[0.015]',
-                        isSelected && 'bg-[#3598FF]/[0.04]'
-                      )}
-                    >
-                      <div>
-                        <div className="flex items-center gap-2">
-                          <span className="iot-tabnum text-sm font-semibold text-[#1A1D21] dark:text-[var(--iot-ink-primary)]">
-                            {titleText}
-                          </span>
-                          <span className="text-xs font-semibold text-[#3598FF]">{actText}</span>
-                        </div>
-                        <span className="text-[11.5px] text-[#8C9198]">{subText}</span>
-                      </div>
-                      <div onClick={(ev) => ev.stopPropagation()}>
-                        <Switch
-                          size="sm"
-                          checked={item.enabled}
-                          disabled={saving}
-                          onChange={(next) => handleToggleItemEnabled(item, next)}
-                        />
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-
               {/* Botón inferior de ancho completo con texto rojo centrado: Delete / Eliminar */}
-              <div className="pt-4">
+              <div className="pt-12">
                 <button
                   type="button"
                   disabled={saving}
