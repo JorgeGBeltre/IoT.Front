@@ -28,6 +28,7 @@ html.light {
   --iot-surface-secondary: #f0f3f9;
   --iot-surface-hover: #e6ecf5;
   --iot-border: #e6e8f0;
+  --iot-border-hover: #cdd2e3;
 
   --iot-surface-0: var(--iot-background);
   --iot-surface-1: var(--iot-surface);
@@ -87,6 +88,7 @@ html.dark {
   --iot-surface-secondary: #26282b;
   --iot-surface-hover: #303338;
   --iot-border: #2c2c2c;
+  --iot-border-hover: #3a3a3a;
 
   --iot-surface-0: var(--iot-background);
   --iot-surface-1: var(--iot-surface);
