@@ -349,6 +349,9 @@ export class BleProvisioningStrategy implements IProvisioningStrategy {
       params.room = input.roomName.trim();
     }
 
+    const localWifiSsid = input.wifiSsid?.trim() ?? '';
+    const localWifiPassword = input.wifiPassword ?? '';
+
     const { data: prov } = await apiClient.post<ProvisioningBackendResponse>('/devices/provision', {
       chipId,
       macAddress: identity.mac || null,
@@ -358,24 +361,41 @@ export class BleProvisioningStrategy implements IProvisioningStrategy {
       capabilities,
       pairingMode: 'ble',
       deviceKey: identity.deviceKey || null,
-      wifiSsid: input.wifiSsid?.trim() ?? '',
-      wifiPassword: input.wifiPassword ?? '',
+      wifiSsid: localWifiSsid,
+      wifiPassword: '',
       deviceParameters: params
     });
 
     input.onStageChange('configuringWifi');
     const effectiveBrokerHost = resolveEffectiveBrokerHost(prov.credentials.brokerHost);
+    const injectLocalWifiJson = (rawJson: string | undefined, includePassAlias: boolean): string | null => {
+      if (!rawJson) return null;
+      try {
+        const parsed = JSON.parse(rawJson) as Record<string, unknown>;
+        if (localWifiSsid) {
+          parsed.ssid = localWifiSsid;
+          parsed.password = localWifiPassword;
+          if (includePassAlias) parsed.pass = localWifiPassword;
+        }
+        return JSON.stringify(parsed);
+      } catch {
+        return rawJson;
+      }
+    };
     const frameJson =
       schema === 'B'
-        ? rewriteBundleBrokerHost(
-            prov.bundles?.bleSchemaBJson,
-            prov.credentials.brokerHost,
-            effectiveBrokerHost
+        ? injectLocalWifiJson(
+            rewriteBundleBrokerHost(
+              prov.bundles?.bleSchemaBJson,
+              prov.credentials.brokerHost,
+              effectiveBrokerHost
+            ),
+            true
           ) ??
           JSON.stringify({
             action: 'provision',
-            ssid: input.wifiSsid?.trim() ?? '',
-            password: input.wifiPassword ?? '',
+            ssid: localWifiSsid,
+            password: localWifiPassword,
             server: effectiveBrokerHost,
             port: prov.credentials.brokerPort,
             account: prov.credentials.mqttUsername ?? '',
@@ -383,15 +403,18 @@ export class BleProvisioningStrategy implements IProvisioningStrategy {
             bind_token: prov.bindToken ?? '',
             ...params
           })
-        : rewriteBundleBrokerHost(
-            prov.bundles?.bleSchemaAJson,
-            prov.credentials.brokerHost,
-            effectiveBrokerHost
+        : injectLocalWifiJson(
+            rewriteBundleBrokerHost(
+              prov.bundles?.bleSchemaAJson,
+              prov.credentials.brokerHost,
+              effectiveBrokerHost
+            ),
+            true
           ) ??
           JSON.stringify({
-            ssid: input.wifiSsid?.trim() ?? '',
-            pass: input.wifiPassword ?? '',
-            password: input.wifiPassword ?? '',
+            ssid: localWifiSsid,
+            pass: localWifiPassword,
+            password: localWifiPassword,
             server: effectiveBrokerHost,
             port: prov.credentials.brokerPort,
             account: prov.credentials.mqttUsername ?? '',
@@ -402,13 +425,18 @@ export class BleProvisioningStrategy implements IProvisioningStrategy {
             ...params
           });
 
-    const fallbackKv =
+    const sanitizeKv = (val: string) => val.replace(/[;\r\n]/g, '');
+    const rawKv =
       prov.bundles?.bleSchemaAKeyValue && prov.credentials.brokerHost !== effectiveBrokerHost
         ? prov.bundles.bleSchemaAKeyValue.replace(
             `server=${prov.credentials.brokerHost}`,
             `server=${effectiveBrokerHost}`
           )
         : prov.bundles?.bleSchemaAKeyValue;
+    const fallbackKv =
+      rawKv && localWifiSsid
+        ? rawKv.replace(/(^|;)pass=[^;]*/, `$1pass=${sanitizeKv(localWifiPassword)}`)
+        : rawKv;
 
     input.onStageChange('sendingCredentials');
     await this.writeFrame(service, schema, frameJson, fallbackKv);
@@ -657,6 +685,9 @@ export class SoftApProvisioningStrategy implements IProvisioningStrategy {
     const params: Record<string, string> = { ...(input.deviceParameters ?? {}) };
     if (input.roomName?.trim()) params.room = input.roomName.trim();
 
+    const localSoftApSsid = input.wifiSsid.trim();
+    const localSoftApPassword = input.wifiPassword ?? '';
+
     const { data: prov } = await apiClient.post<ProvisioningBackendResponse>('/devices/provision', {
       chipId,
       name: input.deviceName.trim() || null,
@@ -664,18 +695,29 @@ export class SoftApProvisioningStrategy implements IProvisioningStrategy {
       capabilities,
       pairingMode: 'softap',
       deviceKey: input.candidate?.deviceKey || null,
-      wifiSsid: input.wifiSsid.trim(),
-      wifiPassword: input.wifiPassword ?? '',
+      wifiSsid: localSoftApSsid,
+      wifiPassword: '',
       deviceParameters: params
     });
 
     const effectiveBrokerHost = resolveEffectiveBrokerHost(prov.credentials.brokerHost);
-    const payloadJson =
+    const rewrittenSoftAp =
       rewriteBundleBrokerHost(
         prov.bundles?.softApPayloadJson,
         prov.credentials.brokerHost,
         effectiveBrokerHost
       ) ?? '';
+    let payloadJson = rewrittenSoftAp;
+    if (rewrittenSoftAp) {
+      try {
+        const parsed = JSON.parse(rewrittenSoftAp) as Record<string, unknown>;
+        parsed.ssid = localSoftApSsid;
+        parsed.password = localSoftApPassword;
+        payloadJson = JSON.stringify(parsed);
+      } catch {
+        payloadJson = rewrittenSoftAp;
+      }
+    }
     input.onStageChange('sendingCredentials');
 
     let delivered = false;
@@ -949,22 +991,41 @@ export class UsbSerialProvisioningStrategy implements IProvisioningStrategy {
     const params: Record<string, string> = { ...(input.deviceParameters ?? {}) };
     if (input.roomName?.trim()) params.room = input.roomName.trim();
 
+    const localUsbSsid = input.wifiSsid?.trim() ?? '';
+    const localUsbPassword = input.wifiPassword ?? '';
+
     const { data: prov } = await apiClient.post<ProvisioningBackendResponse>('/devices/provision', {
       chipId,
       name: input.deviceName.trim() || null,
       capabilities,
       pairingMode: 'usb_serial',
-      wifiSsid: input.wifiSsid?.trim() ?? '',
-      wifiPassword: input.wifiPassword ?? '',
+      wifiSsid: localUsbSsid,
+      wifiPassword: '',
       deviceParameters: params
     });
 
+    const patchJsonWifi = (raw: string, includePassAlias: boolean): string => {
+      if (!localUsbSsid) return raw;
+      try {
+        const parsed = JSON.parse(raw) as Record<string, unknown>;
+        parsed.ssid = localUsbSsid;
+        parsed.password = localUsbPassword;
+        if (includePassAlias) parsed.pass = localUsbPassword;
+        return JSON.stringify(parsed);
+      } catch {
+        return raw;
+      }
+    };
+
     input.onStageChange('sendingCredentials');
     for (const cmd of prov.bundles?.serialAtCommands ?? []) {
-      await exchange(cmd, 180);
+      const patchedCmd = cmd.startsWith('AT+PROV=')
+        ? `AT+PROV=${patchJsonWifi(cmd.slice('AT+PROV='.length), false)}`
+        : cmd;
+      await exchange(patchedCmd, 180);
     }
     if (prov.bundles?.bleSchemaAJson) {
-      await exchange(prov.bundles.bleSchemaAJson, 250);
+      await exchange(patchJsonWifi(prov.bundles.bleSchemaAJson, true), 250);
     }
 
     await this.cleanup();

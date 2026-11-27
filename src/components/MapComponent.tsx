@@ -208,15 +208,37 @@ export const MapComponent: React.FC<MapComponentProps> = ({
         item.device.operationalStatus === 'Moving';
       const fill = isSelected ? '#498fff' : isOnline ? '#61b334' : '#64748b';
 
+      const escapeHtml = (raw: string): string =>
+        String(raw ?? '').replace(/[&<>"']/g, (ch) => {
+          switch (ch) {
+            case '&':
+              return '&amp;';
+            case '<':
+              return '&lt;';
+            case '>':
+              return '&gt;';
+            case '"':
+              return '&quot;';
+            case "'":
+              return '&#39;';
+            default:
+              return ch;
+          }
+        });
+
+      const safeDeviceName = escapeHtml(item.device.name);
+      const safeHeading = Number.isFinite(item.heading) ? item.heading : 0;
+      const safeSpeed = Number.isFinite(item.speedKph) ? item.speedKph : 0;
+
       const markerHtml = `
         <div class="custom-marker-wrapper ${isSelected ? 'selected' : ''}">
           ${item.liveFix ? '<div class="marker-pulse"></div>' : ''}
-          <div class="marker-arrow" style="transform: rotate(${item.heading}deg);">
+          <div class="marker-arrow" style="transform: rotate(${safeHeading}deg);">
             <svg width="28" height="28" viewBox="0 0 24 24" fill="none">
               <polygon points="12 2 19 21 12 17 5 21" fill="${fill}" stroke="#ffffff" stroke-width="2"/>
             </svg>
           </div>
-          <div class="marker-badge">${item.speedKph > 0 ? `${item.speedKph} km/h` : item.device.name}</div>
+          <div class="marker-badge">${safeSpeed > 0 ? `${safeSpeed} km/h` : safeDeviceName}</div>
         </div>
       `;
 
@@ -234,8 +256,8 @@ export const MapComponent: React.FC<MapComponentProps> = ({
           onSelectDevice(item.device.id);
         });
 
-      const statusText = formatOperationalStatusLabel(item.device.operationalStatus);
-      marker.bindTooltip(`<strong>${item.device.name}</strong><br/>${statusText}`, {
+      const statusText = escapeHtml(formatOperationalStatusLabel(item.device.operationalStatus));
+      marker.bindTooltip(`<strong>${safeDeviceName}</strong><br/>${statusText}`, {
         direction: 'top',
         className: 'marker-dark-tooltip'
       });
@@ -382,7 +404,10 @@ export const MapComponent: React.FC<MapComponentProps> = ({
       }
 
       if (layer) {
-        layer.bindTooltip(`<strong>Zona:</strong> ${geo.name}`, {
+        const safeGeoName = String(geo.name ?? '').replace(/[&<>"']/g, (ch) =>
+          ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch] ?? ch)
+        );
+        layer.bindTooltip(`<strong>Zona:</strong> ${safeGeoName}`, {
           direction: 'center',
           className: 'marker-dark-tooltip'
         });

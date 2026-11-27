@@ -181,6 +181,22 @@ export class SignalRService {
     }
   }
 
+  public async disconnect(): Promise<void> {
+    const active = this.connection;
+    this.connection = null;
+    this.connectedTenantId = null;
+    this.isConnected = false;
+    useRealtimeStore.getState().setConnected(false);
+    this.notifyStatus(false);
+    if (active) {
+      try {
+        await active.stop();
+      } catch {
+        // Ignorar errores al cerrar transporte en logout
+      }
+    }
+  }
+
   public onPositionUpdated(callback: (position: LivePosition) => void) {
     this.onPositionCallbacks.push(callback);
     return () => {

@@ -25,6 +25,7 @@ interface RealtimeState {
   markAlertAsRead: (id: string) => void;
   markAllAlertsAsRead: () => void;
   clearAlerts: () => void;
+  resetRealtime: () => void;
 }
 
 export const useRealtimeStore = create<RealtimeState>((set) => ({
@@ -70,5 +71,13 @@ export const useRealtimeStore = create<RealtimeState>((set) => ({
     alerts: state.alerts.map((a) => ({ ...a, read: true }))
   })),
 
-  clearAlerts: () => set({ alerts: [] })
+  clearAlerts: () => set({ alerts: [] }),
+
+  resetRealtime: () =>
+    set({
+      isConnected: false,
+      positions: {},
+      latestTelemetry: {},
+      alerts: []
+    })
 }));

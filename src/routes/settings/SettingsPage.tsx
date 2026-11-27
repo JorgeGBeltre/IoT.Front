@@ -77,6 +77,8 @@ export const SettingsPage: React.FC = () => {
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
+  const [passwordSaving, setPasswordSaving] = useState(false);
+  const [passwordFeedback, setPasswordFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
   const [mfaEnabled, setMfaEnabled] = useState(false);
 
   // Organization & Limits State
@@ -152,6 +154,45 @@ export const SettingsPage: React.FC = () => {
       alert(msg);
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleChangePassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setPasswordFeedback(null);
+
+    if (!currentPassword || !newPassword || !confirmPassword) {
+      setPasswordFeedback({ type: 'error', message: 'Complete la contraseña actual, la nueva y su confirmación.' });
+      return;
+    }
+    if (newPassword.length < 10) {
+      setPasswordFeedback({ type: 'error', message: 'La nueva contraseña debe tener al menos 10 caracteres.' });
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      setPasswordFeedback({ type: 'error', message: 'La confirmación no coincide con la nueva contraseña.' });
+      return;
+    }
+
+    setPasswordSaving(true);
+    try {
+      await apiClient.post('/auth/change-password', {
+        currentPassword,
+        newPassword
+      });
+      setCurrentPassword('');
+      setNewPassword('');
+      setConfirmPassword('');
+      setPasswordFeedback({ type: 'success', message: 'Contraseña actualizada correctamente.' });
+    } catch (err: any) {
+      const msg =
+        err?.response?.data?.detail ||
+        err?.response?.data?.error ||
+        err?.message ||
+        'No se pudo actualizar la contraseña.';
+      setPasswordFeedback({ type: 'error', message: msg });
+    } finally {
+      setPasswordSaving(false);
     }
   };
 
@@ -327,7 +368,24 @@ export const SettingsPage: React.FC = () => {
       {activeTab === 'security' && (
         <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
           <Panel title="Cambio de Contraseña">
-            <form onSubmit={handleSave} className="space-y-3.5">
+            <form onSubmit={handleChangePassword} className="space-y-3.5">
+              {passwordFeedback && (
+                <div
+                  className={cn(
+                    'flex items-center gap-2 rounded-lg p-2.5 text-xs font-medium',
+                    passwordFeedback.type === 'success'
+                      ? 'bg-[var(--iot-success-soft)] text-[var(--iot-success)]'
+                      : 'bg-[var(--iot-danger-soft)] text-[var(--iot-danger)]'
+                  )}
+                >
+                  {passwordFeedback.type === 'success' ? (
+                    <CheckCircle2 className="h-4 w-4 flex-shrink-0" />
+                  ) : (
+                    <AlertCircle className="h-4 w-4 flex-shrink-0" />
+                  )}
+                  <span>{passwordFeedback.message}</span>
+                </div>
+              )}
               <div>
                 <label className="text-xs font-medium text-[var(--iot-ink-secondary)]">Contraseña Actual</label>
                 <TextInput
@@ -335,6 +393,7 @@ export const SettingsPage: React.FC = () => {
                   value={currentPassword}
                   onChange={(e) => setCurrentPassword(e.target.value)}
                   placeholder="••••••••••••"
+                  autoComplete="current-password"
                 />
               </div>
               <div>
@@ -344,6 +403,7 @@ export const SettingsPage: React.FC = () => {
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
                   placeholder="Mínimo 10 caracteres"
+                  autoComplete="new-password"
                 />
               </div>
               <div>
@@ -353,9 +413,10 @@ export const SettingsPage: React.FC = () => {
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   placeholder="Repite la contraseña"
+                  autoComplete="new-password"
                 />
               </div>
-              <Button variant="secondary" size="sm">
+              <Button variant="secondary" size="sm" type="submit" loading={passwordSaving}>
                 Actualizar Contraseña
               </Button>
             </form>

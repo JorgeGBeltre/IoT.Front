@@ -46,66 +46,6 @@ export interface OtaCampaign {
   startedAt: string;
 }
 
-const INITIAL_BINARIES: FirmwareItem[] = [
-  {
-    id: 'fw-1',
-    name: 'ESP32 Relay Switch Pro Firmware',
-    version: 'v2.1.0',
-    model: 'ESP32_RELAY_WIFI',
-    sha256: '9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08',
-    size: '1.24 MB',
-    releasedAt: '2026-10-15',
-    compatibleChips: ['ESP32-D0WD-V3', 'ESP32-S3']
-  },
-  {
-    id: 'fw-2',
-    name: 'GLP Tank Pressure Telemetry Firmware',
-    version: 'v1.4.2',
-    model: 'ESP32_GLP_PRESSURE',
-    sha256: '5e884898da28047151d0e56f8dc6292773603d0d6aabbdd62a11ef721d1542d8',
-    size: '980 KB',
-    releasedAt: '2026-09-28',
-    compatibleChips: ['ESP32-C3', 'ESP32-WROOM-32E']
-  },
-  {
-    id: 'fw-3',
-    name: 'Seeworld R12L-F Gateway Companion Patch',
-    version: 'v3.0.1',
-    model: 'SEEWORLD_R12LF',
-    sha256: 'a1b2c3d4e5f60718293a4b5c6d7e8f90123456789abcdef0123456789abcdef0',
-    size: '512 KB',
-    releasedAt: '2026-10-02',
-    compatibleChips: ['ARM Cortex-M4']
-  }
-];
-
-const INITIAL_CAMPAIGNS: OtaCampaign[] = [
-  {
-    id: 'cmp_1',
-    name: 'Despliegue General V2.1.0 Relés Industriales',
-    targetFirmwareVersion: 'v2.1.0',
-    targetModel: 'ESP32_RELAY_WIFI',
-    status: 'In_Progress',
-    stage: 'Rollout (50%)',
-    totalDevices: 24,
-    updatedDevices: 18,
-    failedDevices: 1,
-    startedAt: 'Hace 3 horas'
-  },
-  {
-    id: 'cmp_2',
-    name: 'Parche de Seguridad GLP Presión',
-    targetFirmwareVersion: 'v1.4.2',
-    targetModel: 'ESP32_GLP_PRESSURE',
-    status: 'Completed',
-    stage: 'Full (100%)',
-    totalDevices: 12,
-    updatedDevices: 12,
-    failedDevices: 0,
-    startedAt: 'Hace 2 días'
-  }
-];
-
 export const FirmwarePage: React.FC = () => {
   const { devices } = useDeviceStore();
 
@@ -114,6 +54,9 @@ export const FirmwarePage: React.FC = () => {
   const [campaigns, setCampaigns] = useState<OtaCampaign[]>([]);
   const [loadingBinaries, setLoadingBinaries] = useState(true);
   const [binariesError, setBinariesError] = useState<string | null>(null);
+
+  const fmtBytes = (n: number) =>
+    n >= 1048576 ? `${(n / 1048576).toFixed(2)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`;
 
   // Inventario real de firmware desde el backend (GET /firmware/records). Las campañas OTA
   // aún no tienen endpoint de listado, así que esa pestaña queda en estado vacío.
@@ -125,8 +68,6 @@ export const FirmwarePage: React.FC = () => {
         setBinariesError(null);
         const { data } = await apiClient.get<any[]>('/firmware/records');
         if (!mounted) return;
-        const fmtBytes = (n: number) =>
-          n >= 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`;
         setBinaries(
           (data || []).map((r) => ({
             id: r.id,
@@ -155,6 +96,8 @@ export const FirmwarePage: React.FC = () => {
   const [fwName, setFwName] = useState('');
   const [fwVersion, setFwVersion] = useState('');
   const [fwModel, setFwModel] = useState('ESP32_RELAY_WIFI');
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [uploadError, setUploadError] = useState<string | null>(null);
   const [uploadProgress, setUploadProgress] = useState(false);
 
   // New Campaign modal state
@@ -162,28 +105,58 @@ export const FirmwarePage: React.FC = () => {
   const [campName, setCampName] = useState('');
   const [campFwVersion, setCampFwVersion] = useState('v2.1.0');
 
-  const handleUploadSubmit = (e: React.FormEvent) => {
+  const handleUploadSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!fwName.trim() || !fwVersion.trim()) return;
+    setUploadError(null);
+    if (!fwName.trim() || !fwVersion.trim()) {
+      setUploadError('Complete el nombre descriptivo y la versión del firmware.');
+      return;
+    }
+    if (!selectedFile) {
+      setUploadError('Seleccione un archivo binario (.bin, .hex o .dfu) para cargar.');
+      return;
+    }
 
-    setUploadProgress(true);
-    setTimeout(() => {
+    const normalizedVersion = fwVersion.trim().startsWith('v') ? fwVersion.trim() : `v${fwVersion.trim()}`;
+    const formData = new FormData();
+    formData.append('file', selectedFile);
+    formData.append('firmwareVersion', normalizedVersion);
+    formData.append('targetModel', fwModel);
+    formData.append('featureDescription', fwName.trim());
+
+    try {
+      setUploadProgress(true);
+      const { data: record } = await apiClient.post<any>('/firmware/upload', formData, {
+        headers: { 'Content-Type': 'multipart/form-data' }
+      });
+      const uploaded = record?.firmware ?? record;
       const newFw: FirmwareItem = {
-        id: `fw-${Date.now()}`,
-        name: fwName.trim(),
-        version: fwVersion.trim().startsWith('v') ? fwVersion.trim() : `v${fwVersion.trim()}`,
-        model: fwModel,
-        sha256: 'c3ab8ff13720e8ad9047dd39466b3c8974e592c2fa383d4a3960714caef0c4f2',
-        size: '1.18 MB',
-        releasedAt: new Date().toISOString().slice(0, 10),
-        compatibleChips: ['ESP32-D0WD-V3', 'ESP32-S3']
+        id: uploaded?.id || `fw-${Date.now()}`,
+        name: uploaded?.featureDescription || fwName.trim(),
+        version: uploaded?.firmwareVersion || normalizedVersion,
+        model: uploaded?.targetModel || fwModel,
+        sha256: uploaded?.sha256 || '',
+        size: fmtBytes(uploaded?.fileSizeBytes ?? selectedFile.size),
+        releasedAt: uploaded?.createdAt
+          ? new Date(uploaded.createdAt).toLocaleDateString()
+          : new Date().toLocaleDateString(),
+        compatibleChips: [uploaded?.targetModel || fwModel]
       };
-      setBinaries([newFw, ...binaries]);
-      setUploadProgress(false);
+      setBinaries((prev) => [newFw, ...prev]);
       setShowUploadModal(false);
       setFwName('');
       setFwVersion('');
-    }, 1000);
+      setSelectedFile(null);
+    } catch (err: any) {
+      setUploadError(
+        err?.response?.data?.error ||
+          err?.response?.data?.detail ||
+          err?.message ||
+          'Error al cargar y verificar el binario en el servidor.'
+      );
+    } finally {
+      setUploadProgress(false);
+    }
   };
 
   const handleCreateCampaign = () => {
@@ -456,23 +429,51 @@ export const FirmwarePage: React.FC = () => {
                 </SelectInput>
               </label>
 
-              <div className="rounded-xl border-2 border-dashed border-[var(--iot-border)] p-4 text-center">
+              <label className="flex flex-col gap-1 cursor-pointer rounded-xl border-2 border-dashed border-[var(--iot-border)] p-4 text-center hover:border-[var(--iot-primary)] transition-colors">
                 <Upload className="mx-auto h-6 w-6 text-[var(--iot-primary)]" />
                 <span className="block mt-1 text-xs font-medium text-[var(--iot-text-primary)]">
-                  firmware_v2.2.0_release.bin
+                  {selectedFile ? selectedFile.name : 'Seleccionar archivo .bin, .hex o .dfu'}
                 </span>
                 <span className="flex items-center justify-center gap-1.5 text-[10px] text-[var(--iot-text-secondary)]">
-                  <span className="iot-tabnum">1.24 MB</span>
-                  <span className="h-2.5 w-px bg-[var(--iot-surface-border)]" aria-hidden="true" />
-                  <span>Integridad verificada</span>
+                  {selectedFile ? (
+                    <>
+                      <span className="iot-tabnum">{fmtBytes(selectedFile.size)}</span>
+                      <span className="h-2.5 w-px bg-[var(--iot-surface-border)]" aria-hidden="true" />
+                      <span>SHA-256 calculado por el servidor al subir</span>
+                    </>
+                  ) : (
+                    <span>Máximo 16 MB · Firma verificada en backend</span>
+                  )}
                 </span>
-              </div>
+                <input
+                  type="file"
+                  accept=".bin,.hex,.dfu,application/octet-stream"
+                  className="sr-only"
+                  onChange={(e) => {
+                    setSelectedFile(e.target.files?.[0] ?? null);
+                    setUploadError(null);
+                  }}
+                />
+              </label>
+
+              {uploadError && (
+                <div className="rounded-lg bg-[var(--iot-danger-soft)] p-2.5 text-xs text-[var(--iot-danger)]">
+                  {uploadError}
+                </div>
+              )}
 
               <div className="flex items-center justify-end gap-2 pt-2">
-                <Button variant="ghost" onClick={() => setShowUploadModal(false)}>
+                <Button
+                  variant="ghost"
+                  type="button"
+                  onClick={() => {
+                    setShowUploadModal(false);
+                    setUploadError(null);
+                  }}
+                >
                   Cancelar
                 </Button>
-                <Button variant="primary" type="submit" loading={uploadProgress}>
+                <Button variant="primary" type="submit" loading={uploadProgress} disabled={!selectedFile}>
                   Validar y Almacenar
                 </Button>
               </div>

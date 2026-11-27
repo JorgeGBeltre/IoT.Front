@@ -34,6 +34,8 @@ html.light {
   --iot-surface-1: var(--iot-surface);
   --iot-surface-2: var(--iot-surface-secondary);
   --iot-surface-3: var(--iot-surface-hover);
+  --iot-surface-base: var(--iot-background);
+  --iot-surface-subtle: var(--iot-surface-secondary);
   --iot-surface-border: var(--iot-border);
 
   /* Tipografía y Jerarquía de Texto */
@@ -94,6 +96,8 @@ html.dark {
   --iot-surface-1: var(--iot-surface);
   --iot-surface-2: var(--iot-surface-secondary);
   --iot-surface-3: var(--iot-surface-hover);
+  --iot-surface-base: var(--iot-background);
+  --iot-surface-subtle: var(--iot-surface-secondary);
   --iot-surface-border: var(--iot-border);
 
   --iot-navy: #0a0b0d;

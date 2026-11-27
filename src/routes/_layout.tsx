@@ -37,6 +37,7 @@ import { useUiStore } from '../shared/store/uiStore';
 import { useRealtimeStore } from '../shared/store/realtimeStore';
 import { useDeviceStore } from '../shared/store/deviceStore';
 import { isAdminRole } from '../shared/auth/roles';
+import { apiClient } from '../shared/api/client';
 import { api } from '../services/api';
 import { signalRService } from '../services/signalr';
 import { TelemetryDrawer } from '../components/TelemetryDrawer';
@@ -136,6 +137,19 @@ export const RootLayout: React.FC = () => {
     setUserMenuOpen(false);
   }, [location.pathname]);
 
+  useEffect(() => {
+    const onForcedUnauthorized = () => {
+      void signalRService.disconnect();
+      useDeviceStore.getState().clearDevices();
+      useRealtimeStore.getState().resetRealtime();
+      navigate('/login');
+    };
+    window.addEventListener('iot:unauthorized', onForcedUnauthorized);
+    return () => {
+      window.removeEventListener('iot:unauthorized', onForcedUnauthorized);
+    };
+  }, [navigate]);
+
   const currentTenant = tenants.find((t) => t.id === currentTenantId);
   const userInitial =
     user?.fullName?.charAt(0).toUpperCase() ??
@@ -143,7 +157,15 @@ export const RootLayout: React.FC = () => {
     user?.username?.charAt(0).toUpperCase() ??
     'U';
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
+    try {
+      await apiClient.post('/auth/logout');
+    } catch {
+      // Continuar con limpieza local aunque falle la red
+    }
+    await signalRService.disconnect();
+    useDeviceStore.getState().clearDevices();
+    useRealtimeStore.getState().resetRealtime();
     logout();
     navigate('/login');
   };

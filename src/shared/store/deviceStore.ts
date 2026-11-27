@@ -23,6 +23,7 @@ interface DeviceState {
   setError: (error: string | null) => void;
   updateDeviceMetrics: (deviceId: string, metrics: Record<string, any>) => void;
   updateDeviceStatus: (deviceId: string, status: 'Online' | 'Offline' | 'Error' | 'Degraded') => void;
+  clearDevices: () => void;
 }
 
 export const useDeviceStore = create<DeviceState>((set) => ({
@@ -94,5 +95,13 @@ export const useDeviceStore = create<DeviceState>((set) => ({
           ? { ...dev, operationalStatus: status }
           : dev
       )
-    }))
+    })),
+
+  clearDevices: () =>
+    set({
+      devices: [],
+      selectedDeviceId: null,
+      isLoading: false,
+      error: null
+    })
 }));
