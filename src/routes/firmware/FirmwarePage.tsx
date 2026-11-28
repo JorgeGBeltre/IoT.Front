@@ -116,6 +116,10 @@ export const FirmwarePage: React.FC = () => {
       setUploadError('Seleccione un archivo binario (.bin, .hex o .dfu) para cargar.');
       return;
     }
+    if (selectedFile.size > 32 * 1024 * 1024) {
+      setUploadError('El archivo supera el límite máximo permitido de 32 MB.');
+      return;
+    }
 
     const normalizedVersion = fwVersion.trim().startsWith('v') ? fwVersion.trim() : `v${fwVersion.trim()}`;
     const formData = new FormData();
@@ -442,7 +446,7 @@ export const FirmwarePage: React.FC = () => {
                       <span>SHA-256 calculado por el servidor al subir</span>
                     </>
                   ) : (
-                    <span>Máximo 16 MB · Firma verificada en backend</span>
+                    <span>Máximo 32 MB · Firma verificada en backend</span>
                   )}
                 </span>
                 <input

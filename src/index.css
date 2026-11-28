@@ -12,9 +12,9 @@
    ---------------------------------------------------------------------------- */
 :root,
 html.light {
-  /* Paleta Principal */
-  --iot-primary: #498fff;
-  --iot-primary-hover: #2d79f2;
+  /* Paleta Principal (WCAG AA >= 4.5:1 sobre texto #ffffff) */
+  --iot-primary: #1d6fe8;
+  --iot-primary-hover: #1558c0;
   --iot-primary-accent: #2dadfe;
   --iot-primary-soft: #dbeefc;
 
@@ -38,10 +38,10 @@ html.light {
   --iot-surface-subtle: var(--iot-surface-secondary);
   --iot-surface-border: var(--iot-border);
 
-  /* Tipografía y Jerarquía de Texto */
+  /* Tipografía y Jerarquía de Texto (WCAG AA >= 4.5:1 sobre #f6f7fb y #ffffff) */
   --iot-text-primary: #222222;
-  --iot-text-secondary: #686d78;
-  --iot-text-tertiary: #86888e;
+  --iot-text-secondary: #565b66;
+  --iot-text-tertiary: #666a73;
   --iot-text-disabled: #c5c8d1;
 
   --iot-ink-primary: var(--iot-text-primary);
@@ -113,7 +113,7 @@ html.dark {
 
   --iot-text-primary: #ffffff;
   --iot-text-secondary: #a5a8b1;
-  --iot-text-tertiary: #86888e;
+  --iot-text-tertiary: #9296a0;
   --iot-text-disabled: #52565e;
 
   --iot-ink-primary: var(--iot-text-primary);

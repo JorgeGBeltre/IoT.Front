@@ -138,15 +138,28 @@ export const RootLayout: React.FC = () => {
   }, [location.pathname]);
 
   useEffect(() => {
-    const onForcedUnauthorized = () => {
+    const clearClientSession = () => {
       void signalRService.disconnect();
       useDeviceStore.getState().clearDevices();
       useRealtimeStore.getState().resetRealtime();
+      useAuthStore.getState().logout();
       navigate('/login');
     };
-    window.addEventListener('iot:unauthorized', onForcedUnauthorized);
+
+    const onStorageSync = (ev: StorageEvent) => {
+      if (
+        (ev.key === 'iot_token' || ev.key === 'iot-auth-storage') &&
+        (!ev.newValue || ev.newValue.includes('"token":null'))
+      ) {
+        clearClientSession();
+      }
+    };
+
+    window.addEventListener('iot:unauthorized', clearClientSession);
+    window.addEventListener('storage', onStorageSync);
     return () => {
-      window.removeEventListener('iot:unauthorized', onForcedUnauthorized);
+      window.removeEventListener('iot:unauthorized', clearClientSession);
+      window.removeEventListener('storage', onStorageSync);
     };
   }, [navigate]);
 

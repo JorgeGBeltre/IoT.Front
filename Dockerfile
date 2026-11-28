@@ -1,7 +1,6 @@
 # ==============================================================================
 # Multi-stage Dockerfile for IoT SaaS Frontend (React + Vite + TypeScript)
 # Standalone container build (context: .)
-# Reference pattern: C:\Users\Jorge\Desktop\Ecf\Ecf.Front\Dockerfile (pnpm)
 # ==============================================================================
 
 # ------------------------------------------------------------------------------
@@ -36,7 +35,7 @@ COPY . .
 # (provocan CORS y fallo de SignalR). Sobre-escribibles por build arg si hiciera falta.
 ARG VITE_API_URL=/api/v1
 ARG VITE_SIGNALR_URL=/hubs/fleet
-ARG VITE_MAPBOX_TOKEN="pk.eyJ1Ijoiam9yZ2VnYXNwYXIzMDIxIiwiYSI6ImNtdml5M204NTBhenMyeHB4NzFyMm1nc2kifQ.SzUTRfu0yhXFv5EiJAUBKQ"
+ARG VITE_MAPBOX_TOKEN=""
 
 ENV VITE_API_URL=$VITE_API_URL
 ENV VITE_SIGNALR_URL=$VITE_SIGNALR_URL

@@ -52,5 +52,5 @@ jobs:
         push: false
         tags: iot-frontend-app:test
         build-args: |
-          VITE_API_URL=http://localhost:5000/api/v1
-          VITE_SIGNALR_URL=http://localhost:5000/hubs/fleet
+          VITE_API_URL=/api/v1
+          VITE_SIGNALR_URL=/hubs/fleet
