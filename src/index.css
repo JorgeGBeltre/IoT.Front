@@ -50,21 +50,22 @@ html.light {
   --iot-ink-disabled: var(--iot-text-disabled);
 
   --iot-accent-500: var(--iot-primary);
+  --iot-accent-400: #1d6fe8;
   --iot-accent-300: var(--iot-primary-accent);
 
-  /* Estados Semánticos Unificados */
-  --iot-success: #45961d;
+  /* Estados Semánticos Unificados (WCAG 2.1 AA >= 4.5:1 sobre #ffffff y #f6f7fb) */
+  --iot-success: #1d7a27;
   --iot-success-soft: #eaf7e3;
-  --iot-warning: #d98212;
+  --iot-warning: #9a5200;
   --iot-warning-soft: #fff4e3;
-  --iot-danger: #f1524b;
+  --iot-danger: #c92a2a;
   --iot-danger-soft: #feeceb;
-  --iot-info: #2dadfe;
+  --iot-info: #0b6bcb;
   --iot-info-soft: #e6f5ff;
 
-  /* Señal en línea (#61B334) */
+  /* Señal en línea */
   --iot-live: #61b334;
-  --iot-live-strong: #45961d;
+  --iot-live-strong: #1d7a27;
   --iot-live-soft: #eaf7e3;
 
   --iot-surface-elevated: #ffffff;
@@ -109,6 +110,7 @@ html.dark {
   --iot-primary-accent: #2dadfe;
   --iot-primary-soft: #172a46;
   --iot-accent-500: var(--iot-primary);
+  --iot-accent-400: #5b9bff;
   --iot-accent-300: #6ba6ff;
 
   --iot-text-primary: #ffffff;
@@ -167,6 +169,7 @@ html.dark {
 
   /* Accent */
   --color-accent-500: var(--iot-accent-500);
+  --color-accent-400: var(--iot-accent-400);
   --color-accent-300: var(--iot-accent-300);
 
   /* Semantic */

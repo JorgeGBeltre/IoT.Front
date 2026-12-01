@@ -38,64 +38,7 @@ export interface AutomationRule {
   executionCount: number;
 }
 
-const INITIAL_RULES: AutomationRule[] = [
-  {
-    id: 'aut_1',
-    name: 'Alerta por desconexión prolongada',
-    triggerType: 'DEVICE_OFFLINE',
-    triggerText: 'Dispositivo queda Offline',
-    conditionOperator: 'during',
-    conditionValue: '5',
-    conditionText: 'Persiste por más de 5 minutos',
-    actionType: 'CREATE_ALERT',
-    actionText: 'Generar alerta CRÍTICA y notificar a operadores',
-    isActive: true,
-    lastExecutedAt: 'Hace 40 min',
-    executionCount: 16
-  },
-  {
-    id: 'aut_2',
-    name: 'Control de exceso de velocidad en flota',
-    triggerType: 'TELEMETRY_THRESHOLD',
-    triggerText: 'Telemetría GPS recibida (speed_kmh)',
-    conditionOperator: '>',
-    conditionValue: '90',
-    conditionText: 'Velocidad > 90 km/h durante 15 seg',
-    actionType: 'CREATE_ALERT',
-    actionText: 'Registrar evento de exceso y alertar supervisor',
-    isActive: true,
-    lastExecutedAt: 'Hace 2 horas',
-    executionCount: 7
-  },
-  {
-    id: 'aut_3',
-    name: 'Corte de seguridad por sobrepresión GLP',
-    triggerType: 'TELEMETRY_THRESHOLD',
-    triggerText: 'Sensor de Presión (pressure_bar)',
-    conditionOperator: '>',
-    conditionValue: '8.5',
-    conditionText: 'Presión > 8.5 bar',
-    actionType: 'DISPATCH_COMMAND',
-    actionText: 'Comando SET_POWER (OFF) para cerrar electroválvula',
-    isActive: true,
-    lastExecutedAt: 'Ayer',
-    executionCount: 2
-  },
-  {
-    id: 'aut_4',
-    name: 'Aviso de salida de Geocerca Puerto',
-    triggerType: 'GEOFENCE_EVENT',
-    triggerText: 'Evento en Geocerca Caucedo',
-    conditionOperator: '==',
-    conditionValue: 'exit',
-    conditionText: 'Vehículo sale de la zona asignada',
-    actionType: 'SEND_WEBHOOK',
-    actionText: 'Disparar Webhook al ERP de Logística',
-    isActive: false,
-    lastExecutedAt: 'Hace 3 días',
-    executionCount: 34
-  }
-];
+const INITIAL_RULES: AutomationRule[] = [];
 
 export const AutomationsPage: React.FC = () => {
   const { devices } = useDeviceStore();
@@ -298,17 +241,28 @@ export const AutomationsPage: React.FC = () => {
         </div>
       )}
 
+      <div className="flex items-center justify-between gap-2 rounded-xl border border-[color:var(--iot-warning)]/30 bg-[var(--iot-warning-soft)] p-3 text-xs text-[var(--iot-warning)]">
+        <span>
+          <strong>Modo de diseño en vista previa:</strong> Las reglas creadas en este constructor visual se conservan únicamente en la sesión del navegador y aún no ejecutan cortes ni webhooks automáticos en el servidor. Para programación real en hardware usa los temporizadores del dispositivo.
+        </span>
+        <Badge tone="warning">Vista previa UI</Badge>
+      </div>
+
       {/* Visual Rule Builder Cards Preview */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard
-          label="Reglas activas"
+          label="Borradores activos"
           value={`${rules.filter((r) => r.isActive).length} / ${rules.length}`}
         />
-        <StatCard label="Disparos hoy" value={59} tone="success" />
-        <StatCard label="Latencia de regla" value={8} unit="ms" />
+        <StatCard
+          label="Pruebas en sesión"
+          value={rules.reduce((acc, r) => acc + r.executionCount, 0)}
+          tone="default"
+        />
+        <StatCard label="Equipos en alcance" value={devices.length} />
         <div className="flex min-w-0 flex-col gap-2 rounded-lg border border-[var(--iot-surface-border)] bg-[var(--iot-surface-1)] px-4 py-3">
-          <span className="text-xs font-medium text-[var(--iot-ink-secondary)]">Integraciones</span>
-          <span className="text-sm font-semibold text-[var(--iot-ink-primary)]">Webhooks & Relé</span>
+          <span className="text-xs font-medium text-[var(--iot-ink-secondary)]">Estado del motor</span>
+          <span className="text-sm font-semibold text-[var(--iot-ink-primary)]">Vista previa local</span>
         </div>
       </div>
 

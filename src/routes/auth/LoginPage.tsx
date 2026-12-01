@@ -156,6 +156,7 @@ export const LoginPage: React.FC = () => {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [otpCode, setOtpCode] = useState('');
   const [resetToken, setResetToken] = useState('');
+  const [targetTenantId, setTargetTenantId] = useState('');
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -173,13 +174,18 @@ export const LoginPage: React.FC = () => {
     setNotice('');
   };
 
-  // Detección de enlace de invitación o reseteo en query string (?token=...&email=...) (Item 4)
+  // Detección de enlace de invitación o reseteo en query string (?token=...&email=...) y limpieza inmediata de URL
   React.useEffect(() => {
     try {
       const params = new URLSearchParams(window.location.search);
-      const tokenParam = params.get('token') || params.get('resetToken');
+      const tokenParam = params.get('token') || params.get('resetToken') || params.get('invite');
       const emailParam = params.get('email');
+      const tenantParam = params.get('tenantId') || params.get('tenant');
       const modeParam = params.get('mode');
+
+      if (tenantParam) {
+        setTargetTenantId(tenantParam.trim());
+      }
 
       if (tokenParam && emailParam) {
         setIdentifier(emailParam);
@@ -192,6 +198,10 @@ export const LoginPage: React.FC = () => {
         );
       } else if (modeParam === 'forgot') {
         setView('forgot');
+      }
+
+      if (tokenParam || emailParam || tenantParam) {
+        window.history.replaceState({}, document.title, window.location.pathname);
       }
     } catch {
       // no-op en caso de SSR o parsing issues
@@ -224,11 +234,15 @@ export const LoginPage: React.FC = () => {
     try {
       const res = await apiClient.post<LoginResponse>('/auth/login', {
         username: identifier.trim(),
-        password
+        password,
+        tenantId: targetTenantId || undefined
       });
       const data = res.data;
 
       if (data.mustChangePassword) {
+        if (data.tenantId) {
+          setTargetTenantId(data.tenantId);
+        }
         setNotice(t.forceChangeDesc);
         setView('force-change');
         setLoading(false);
@@ -315,13 +329,15 @@ export const LoginPage: React.FC = () => {
       await apiClient.post('/auth/change-temporary-password', {
         username: identifier.trim(),
         currentPassword: password,
-        newPassword
+        newPassword,
+        tenantId: targetTenantId || undefined
       });
       setNotice(lang === 'es' ? 'Contraseña actualizada. Iniciando sesión…' : 'Password updated. Signing in…');
       setPassword(newPassword);
       const res = await apiClient.post<LoginResponse>('/auth/login', {
         username: identifier.trim(),
-        password: newPassword
+        password: newPassword,
+        tenantId: targetTenantId || undefined
       });
       const data = res.data;
       const role = data.roleName || data.role || 'Viewer';
@@ -351,7 +367,10 @@ export const LoginPage: React.FC = () => {
     setError('');
     setNotice('');
     try {
-      await apiClient.post('/auth/forgot-password', { email: identifier.trim() });
+      await apiClient.post('/auth/forgot-password', {
+        email: identifier.trim(),
+        tenantId: targetTenantId || undefined
+      });
       setNotice(
         lang === 'es'
           ? 'Si el correo existe en el sistema, hemos enviado un código de verificación.'
@@ -375,7 +394,8 @@ export const LoginPage: React.FC = () => {
     try {
       const res = await apiClient.post<{ resetToken: string }>('/auth/verify-otp', {
         email: identifier.trim(),
-        otpCode: otpCode.trim()
+        otpCode: otpCode.trim(),
+        tenantId: targetTenantId || undefined
       });
       setResetToken(res.data.resetToken);
       setNotice(
@@ -410,7 +430,8 @@ export const LoginPage: React.FC = () => {
       await apiClient.post('/auth/reset-password', {
         email: identifier.trim(),
         resetToken,
-        newPassword
+        newPassword,
+        tenantId: targetTenantId || undefined
       });
       setView('reset-done');
       setNotice(t.resetDoneDesc);

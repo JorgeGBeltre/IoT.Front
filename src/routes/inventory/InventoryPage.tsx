@@ -29,6 +29,7 @@ import {
   sanitizeUserFacingError
 } from '../../shared/presentation/labels';
 import { api } from '../../services/api';
+import { downloadCsvFile } from '../../shared/utils/csv';
 import {
   Badge,
   Button,
@@ -175,23 +176,14 @@ export const InventoryPage: React.FC = () => {
     ];
     const rows = filtered.map((d) => [
       d.id,
-      `"${d.name.replace(/"/g, '""')}"`,
+      d.name,
       d.chipId,
       d.macAddress || '',
       d.model,
       d.manufacturer,
       formatOperationalStatusLabel(d.operationalStatus)
     ]);
-    const csvContent =
-      'data:text/csv;charset=utf-8,' +
-      [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
-    const encodedUri = encodeURI(csvContent);
-    const link = document.createElement('a');
-    link.setAttribute('href', encodedUri);
-    link.setAttribute('download', `dispositivos_${new Date().toISOString().slice(0, 10)}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+    downloadCsvFile(`dispositivos_${new Date().toISOString().slice(0, 10)}.csv`, headers, rows);
   };
 
   const columns: Column<Device>[] = [

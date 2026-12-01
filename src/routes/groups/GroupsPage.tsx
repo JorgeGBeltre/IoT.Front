@@ -39,32 +39,25 @@ export interface DeviceGroup {
 export const GroupsPage: React.FC = () => {
   const { devices } = useDeviceStore();
 
-  const [groups, setGroups] = useState<DeviceGroup[]>([
-    {
-      id: 'grp-1',
-      name: 'Flota Distribución Norte',
-      description: 'Vehículos de transporte y logística para zona norte',
-      site: 'Terminal Central Caucedo',
-      deviceCount: 6,
-      tags: ['GPS', 'Rastreo', 'Transporte']
-    },
-    {
-      id: 'grp-2',
-      name: 'Sensores de Gas GLP',
-      description: 'Monitoreo de presión y nivel en tanques estacionarios',
-      site: 'Planta Envasadora San Cristóbal',
-      deviceCount: 4,
-      tags: ['GLP', 'Telemetría', 'Seguridad']
-    },
-    {
-      id: 'grp-3',
-      name: 'Actuadores y Bombas Hidráulicas',
-      description: 'Conmutadores para sistemas de riego y bombeo',
-      site: 'Sucursal Este Santiago',
-      deviceCount: 2,
-      tags: ['Relay', 'ESP32', 'Control']
+  const [customGroups, setCustomGroups] = useState<DeviceGroup[]>([]);
+
+  const derivedGroups = React.useMemo<DeviceGroup[]>(() => {
+    const byModel = new Map<string, number>();
+    for (const d of devices) {
+      const key = d.model || 'General';
+      byModel.set(key, (byModel.get(key) ?? 0) + 1);
     }
-  ]);
+    return Array.from(byModel.entries()).map(([model, count], idx) => ({
+      id: `auto-grp-${idx}`,
+      name: `Flota ${model}`,
+      description: 'Agrupación automática derivada del inventario activo',
+      site: 'Organización actual',
+      deviceCount: count,
+      tags: [model, 'Inventario']
+    }));
+  }, [devices]);
+
+  const groups = [...customGroups, ...derivedGroups];
 
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [groupName, setGroupName] = useState('');
@@ -90,7 +83,7 @@ export const GroupsPage: React.FC = () => {
       tags: tagsArray.length > 0 ? tagsArray : ['General']
     };
 
-    setGroups([newGroup, ...groups]);
+    setCustomGroups([newGroup, ...customGroups]);
     setShowCreateModal(false);
     setGroupName('');
     setGroupDescription('');
@@ -160,7 +153,11 @@ export const GroupsPage: React.FC = () => {
         }
       />
 
-      <Panel title="Grupos Configurados" subtitle={`${groups.length} grupos creados`}>
+      <Panel
+        title="Grupos Configurados"
+        subtitle={`${groups.length} grupos (${derivedGroups.length} derivados del inventario · grupos manuales en vista previa local)`}
+        actions={<Badge tone="warning">Vista previa local</Badge>}
+      >
         <DataTable
           columns={columns}
           rows={groups}

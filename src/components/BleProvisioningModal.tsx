@@ -12,9 +12,7 @@ import {
   Cable,
   RefreshCw,
   Sliders,
-  Sparkles,
-  Copy,
-  Check
+  Sparkles
 } from 'lucide-react';
 import { Badge, Button, FloatingInput, FloatingSelect, cn } from '../shared/ui';
 import {
@@ -85,7 +83,6 @@ export const BleProvisioningModal: React.FC<BleProvisioningModalProps> = ({
   const [statusMessage, setStatusMessage] = useState('');
   const [candidate, setCandidate] = useState<DiscoveredProvisioningCandidate | null>(null);
   const [outcome, setOutcome] = useState<ProvisioningExecutionOutcome | null>(null);
-  const [copiedDeferred, setCopiedDeferred] = useState(false);
 
   // Campos de usuario (las contraseñas Wi-Fi nunca se persisten fuera de la sesión en memoria)
   const [deviceName, setDeviceName] = useState('');
@@ -142,7 +139,6 @@ export const BleProvisioningModal: React.FC<BleProvisioningModalProps> = ({
     setWifiSsid('');
     setWifiPassword('');
     setShowAdvanced(false);
-    setCopiedDeferred(false);
   };
 
   const handleClose = () => {
@@ -772,21 +768,6 @@ export const BleProvisioningModal: React.FC<BleProvisioningModalProps> = ({
                           }}
                         >
                           Enviar configuración al equipo
-                        </Button>
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="secondary"
-                          icon={copiedDeferred ? Check : Copy}
-                          onClick={async () => {
-                            await navigator.clipboard
-                              .writeText(outcome.softApDeferredPayload!)
-                              .catch(() => {});
-                            setCopiedDeferred(true);
-                            setTimeout(() => setCopiedDeferred(false), 1800);
-                          }}
-                        >
-                          {copiedDeferred ? 'Copiado' : 'Copiar respaldo'}
                         </Button>
                       </div>
                     </div>

@@ -11,11 +11,11 @@ RUN apk add --no-cache libc6-compat
 WORKDIR /app
 
 # Instalar pnpm (versión estándar unificada del entorno)
-RUN npm install -g pnpm@12.3.4
+RUN npm install -g pnpm@9.15.4
 
 # Copiar manifiestos de paquetes
-COPY package.json pnpm-lock.yaml* pnpm-workspace.yaml* .npmrc* ./
-RUN pnpm install
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml* .npmrc* ./
+RUN pnpm install --frozen-lockfile
 
 # ------------------------------------------------------------------------------
 # Stage 2: Build Application
@@ -24,7 +24,7 @@ FROM node:20-alpine AS builder
 WORKDIR /app
 
 # Instalar pnpm
-RUN npm install -g pnpm@12.3.4
+RUN npm install -g pnpm@9.15.4
 
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .

@@ -115,14 +115,18 @@ export const RootLayout: React.FC = () => {
     };
   }, []);
 
-  // Cargar dispositivos del tenant activo
+  // Cargar dispositivos del tenant activo y aislar estado en tiempo real entre organizaciones
   useEffect(() => {
     let isMounted = true;
     if (!currentTenantId) return;
+    useRealtimeStore.getState().resetRealtime();
     api.getDevices(currentTenantId).then((devs) => {
       if (!isMounted) return;
       setDevices(devs);
-      if (devs.length > 0 && !selectedDeviceId) selectDevice(devs[0].id);
+      const activeSelected = useDeviceStore.getState().selectedDeviceId;
+      if (devs.length > 0 && !devs.some((d) => d.id === activeSelected)) {
+        selectDevice(devs[0].id);
+      }
     });
     signalRService.connect(currentTenantId);
     return () => {
@@ -148,7 +152,7 @@ export const RootLayout: React.FC = () => {
 
     const onStorageSync = (ev: StorageEvent) => {
       if (
-        (ev.key === 'iot_token' || ev.key === 'iot-auth-storage') &&
+        (ev.key === 'iot_auth_token' || ev.key === 'iot_token' || ev.key === 'iot-auth-storage') &&
         (!ev.newValue || ev.newValue.includes('"token":null'))
       ) {
         clearClientSession();
@@ -396,7 +400,11 @@ export const RootLayout: React.FC = () => {
                     <button
                       key={t.id}
                       onClick={() => {
-                        setTenantId(t.id);
+                        if (t.id !== currentTenantId) {
+                          useRealtimeStore.getState().resetRealtime();
+                          useDeviceStore.getState().clearDevices();
+                          setTenantId(t.id);
+                        }
                         setTenantDropdownOpen(false);
                       }}
                       className={cn(

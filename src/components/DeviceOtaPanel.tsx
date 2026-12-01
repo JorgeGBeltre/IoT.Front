@@ -227,7 +227,9 @@ export const DeviceOtaPanel: React.FC<DeviceOtaPanelProps> = ({
       // (chunkSize/totalChunks) es propiedad del binario fijada al subirlo, no del arranque, así
       // que start-ota sólo recibe la versión y responde { message }.
       const res = await apiClient.post(`/firmware/devices/${deviceId}/start-ota`, {
-        firmwareVersion: ver
+        firmwareVersion: ver,
+        chunkSizeBytes,
+        chunkDelayMs
       });
       setShowTriggerModal(false);
       setSuccessNotice(res.data?.message ?? `Actualización OTA iniciada para v${ver}.`);

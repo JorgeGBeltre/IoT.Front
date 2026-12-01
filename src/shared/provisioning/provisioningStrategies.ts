@@ -733,32 +733,7 @@ export class SoftApProvisioningStrategy implements IProvisioningStrategy {
           break;
         }
       } catch {
-        /* intentar por pasarela local */
-      }
-    }
-
-    if (!delivered) {
-      for (const host of SOFTAP_CANDIDATE_HOSTS) {
-        try {
-          const { data } = await apiClient.post<{ lanPush?: { success: boolean } }>(
-            '/devices/lan-provision',
-            {
-              host,
-              port: 80,
-              mode: 'softap',
-              chipId,
-              wifiSsid: input.wifiSsid.trim(),
-              wifiPassword: input.wifiPassword ?? '',
-              deviceParameters: params
-            }
-          );
-          if (data.lanPush?.success) {
-            delivered = true;
-            break;
-          }
-        } catch {
-          /* continúa */
-        }
+        /* si el navegador aún no está en la red SoftAP, el usuario puede enviar softApDeferredPayload localmente */
       }
     }
 
@@ -880,8 +855,8 @@ export class LocalNetworkProvisioningStrategy implements IProvisioningStrategy {
       firmwareVersion: input.candidate?.firmwareVersion ?? null,
       capabilities,
       deviceKey: input.candidate?.deviceKey ?? null,
-      wifiSsid: input.wifiSsid?.trim() ?? '',
-      wifiPassword: input.wifiPassword ?? '',
+      wifiSsid: '',
+      wifiPassword: '',
       deviceParameters: params
     });
 

@@ -58,7 +58,7 @@ const readValidStoredToken = (): string | null => {
   const token = localStorage.getItem('iot_auth_token');
   if (!token) return null;
   const exp = getJwtExp(token);
-  if (exp !== null && exp * 1000 <= Date.now() - 14 * 24 * 60 * 60 * 1000) {
+  if (exp !== null && exp * 1000 <= Date.now() + 30_000) {
     localStorage.removeItem('iot_auth_token');
     localStorage.removeItem('iot_auth_user');
     return null;

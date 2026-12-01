@@ -8,7 +8,6 @@ interface UiState {
   isBleModalOpen: boolean;
   isCredentialsModalOpen: boolean;
   isRegisterDeviceModalOpen: boolean;
-  isAuthModalOpen: boolean;
   isTelemetryDrawerOpen: boolean;
   selectedDeviceIdForDrawer: string | null;
 
@@ -20,7 +19,6 @@ interface UiState {
   setBleModalOpen: (open: boolean) => void;
   setCredentialsModalOpen: (open: boolean) => void;
   setRegisterDeviceModalOpen: (open: boolean) => void;
-  setAuthModalOpen: (open: boolean) => void;
   openTelemetryDrawer: (deviceId: string) => void;
   closeTelemetryDrawer: () => void;
 }
@@ -33,7 +31,6 @@ export const useUiStore = create<UiState>((set) => ({
   isBleModalOpen: false,
   isCredentialsModalOpen: false,
   isRegisterDeviceModalOpen: false,
-  isAuthModalOpen: false,
   isTelemetryDrawerOpen: false,
   selectedDeviceIdForDrawer: null,
 
@@ -45,7 +42,6 @@ export const useUiStore = create<UiState>((set) => ({
   setBleModalOpen: (isBleModalOpen) => set({ isBleModalOpen }),
   setCredentialsModalOpen: (isCredentialsModalOpen) => set({ isCredentialsModalOpen }),
   setRegisterDeviceModalOpen: (isRegisterDeviceModalOpen) => set({ isRegisterDeviceModalOpen }),
-  setAuthModalOpen: (isAuthModalOpen) => set({ isAuthModalOpen }),
   openTelemetryDrawer: (deviceId) => set({ isTelemetryDrawerOpen: true, selectedDeviceIdForDrawer: deviceId }),
   closeTelemetryDrawer: () => set({ isTelemetryDrawerOpen: false, selectedDeviceIdForDrawer: null })
 }));

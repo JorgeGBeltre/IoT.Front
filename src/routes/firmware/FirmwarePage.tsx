@@ -165,17 +165,20 @@ export const FirmwarePage: React.FC = () => {
 
   const handleCreateCampaign = () => {
     if (!campName.trim()) return;
+    const selectedBin = binaries.find((b) => b.version === campFwVersion);
+    const targetModel = selectedBin?.model || 'ESP32_RELAY_WIFI';
+    const matchingDevices = devices.filter((d) => !targetModel || targetModel === 'Universal' || d.model === targetModel).length;
     const newCamp: OtaCampaign = {
       id: `cmp_${Date.now()}`,
       name: campName.trim(),
       targetFirmwareVersion: campFwVersion,
-      targetModel: 'ESP32_RELAY_WIFI',
-      status: 'In_Progress',
+      targetModel,
+      status: 'Paused',
       stage: 'Canary (10%)',
-      totalDevices: 10,
-      updatedDevices: 1,
+      totalDevices: Math.max(1, matchingDevices),
+      updatedDevices: 0,
       failedDevices: 0,
-      startedAt: 'Justo ahora'
+      startedAt: 'Borrador local (vista previa)'
     };
     setCampaigns([newCamp, ...campaigns]);
     setShowCampaignModal(false);
@@ -301,17 +304,20 @@ export const FirmwarePage: React.FC = () => {
       ) : (
         /* Campaigns Tab */
         <div className="space-y-4">
-          <div className="flex justify-between items-center">
-            <span className="text-xs text-[var(--iot-text-secondary)]">
-              Despliegues progresivos automáticos
-            </span>
+          <div className="flex flex-wrap justify-between items-center gap-2">
+            <div className="flex items-center gap-2">
+              <Badge tone="warning">Vista previa UI</Badge>
+              <span className="text-xs text-[var(--iot-text-secondary)]">
+                Borradores locales de despliegue canario (para enviar OTA real a un equipo usa el panel OTA en el detalle del dispositivo).
+              </span>
+            </div>
             <Button
-              variant="primary"
+              variant="secondary"
               size="sm"
               icon={Plus}
               onClick={() => setShowCampaignModal(true)}
             >
-              Nueva Campaña OTA
+              Simular Campaña OTA
             </Button>
           </div>
 

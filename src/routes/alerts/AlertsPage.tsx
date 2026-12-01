@@ -1,5 +1,8 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { useRealtimeStore } from '../../shared/store/realtimeStore';
+import { useAuthStore } from '../../shared/store/authStore';
+import { api } from '../../services/api';
+import { downloadCsvFile } from '../../shared/utils/csv';
 import {
   Bell,
   CheckCircle2,
@@ -35,70 +38,52 @@ export interface AlertItem {
   resolutionNote?: string;
 }
 
-const INITIAL_ALERTS: AlertItem[] = [
-  {
-    id: 'alt-1',
-    deviceId: 'dev-glp-01',
-    deviceName: 'Sensor Presión Tanque 1',
-    severity: 'warning',
-    category: 'TELEMETRY',
-    message: 'Presión por debajo del umbral mínimo de seguridad (1.8 bar)',
-    status: 'new',
-    timestamp: 'Hace 8 minutos'
-  },
-  {
-    id: 'alt-2',
-    deviceId: 'dev-gps-104',
-    deviceName: 'Camión Cisterna #14',
-    severity: 'critical',
-    category: 'GEOFENCE',
-    message: 'Salida no autorizada de Geocerca: Zona Industrial Caucedo',
-    status: 'new',
-    timestamp: 'Hace 24 minutos'
-  },
-  {
-    id: 'alt-3',
-    deviceId: 'dev-relay-02',
-    deviceName: 'Interruptor Cuarto de Bombas',
-    severity: 'info',
-    category: 'HARDWARE',
-    message: 'Reinicio de microcontrolador por perro guardián (Watchdog)',
-    status: 'acknowledged',
-    acknowledgedBy: 'Ing. Carlos Ortiz',
-    timestamp: 'Hace 1 hora'
-  },
-  {
-    id: 'alt-4',
-    deviceId: 'dev-weather-09',
-    deviceName: 'Estación Meteorológica Norte',
-    severity: 'warning',
-    category: 'CONNECTIVITY',
-    message: 'Pérdida de señal celular GSM por más de 15 minutos',
-    status: 'in_progress',
-    acknowledgedBy: 'Soporte Nivel 2',
-    timestamp: 'Hace 2 horas'
-  },
-  {
-    id: 'alt-5',
-    deviceId: 'dev-cold-03',
-    deviceName: 'Sensor Cadena de Frío Frigorífico',
-    severity: 'critical',
-    category: 'TELEMETRY',
-    message: 'Temperatura superior al límite (-12°C reportado vs -18°C requerido)',
-    status: 'resolved',
-    acknowledgedBy: 'Operador Logístico',
-    resolvedBy: 'Ing. María Santos',
-    resolutionNote: 'Se restableció el compresor secundario de refrigeración.',
-    timestamp: 'Hace 5 horas'
-  }
-];
-
 export const AlertsPage: React.FC = () => {
   const realtimeAlerts = useRealtimeStore((s) => s.alerts);
-  const [alerts, setAlerts] = useState<AlertItem[]>(INITIAL_ALERTS);
+  const currentTenantId = useAuthStore((s) => s.currentTenantId);
+  const [alerts, setAlerts] = useState<AlertItem[]>([]);
   const [severityFilter, setSeverityFilter] = useState<'ALL' | 'critical' | 'warning' | 'info'>('ALL');
   const [statusFilter, setStatusFilter] = useState<'ALL' | 'new' | 'acknowledged' | 'in_progress' | 'resolved'>('ALL');
   const [searchQuery, setSearchQuery] = useState('');
+
+  useEffect(() => {
+    let mounted = true;
+    setAlerts([]);
+    api.getEvents({ limit: 100 }).then((events) => {
+      if (!mounted) return;
+      const mapped: AlertItem[] = events.map((ev) => {
+        const sevRaw = String(ev.severity ?? '').toLowerCase();
+        const severity: AlertItem['severity'] =
+          sevRaw === 'critical' || sevRaw === 'error'
+            ? 'critical'
+            : sevRaw === 'warning' || sevRaw === 'warn'
+            ? 'warning'
+            : 'info';
+        const typeUpper = String(ev.eventType ?? '').toUpperCase();
+        const category: AlertItem['category'] = typeUpper.includes('GEO')
+          ? 'GEOFENCE'
+          : typeUpper.includes('CONN') || typeUpper.includes('OFFLINE') || typeUpper.includes('MQTT')
+          ? 'CONNECTIVITY'
+          : typeUpper.includes('WDT') || typeUpper.includes('BOOT') || typeUpper.includes('OTA')
+          ? 'HARDWARE'
+          : 'TELEMETRY';
+        return {
+          id: ev.id,
+          deviceId: ev.deviceId || ev.chipId || 'sistema',
+          deviceName: ev.deviceName || ev.chipId || 'Plataforma',
+          severity,
+          category,
+          message: ev.message || ev.eventType || 'Evento operativo registrado',
+          status: 'new',
+          timestamp: ev.timestampUtc ? new Date(ev.timestampUtc).toLocaleString() : 'Reciente'
+        };
+      });
+      setAlerts(mapped);
+    });
+    return () => {
+      mounted = false;
+    };
+  }, [currentTenantId]);
 
   // Sincronizar alertas en tiempo real provenientes de SignalR
   React.useEffect(() => {
@@ -169,23 +154,20 @@ export const AlertsPage: React.FC = () => {
   const handleExportCsv = () => {
     const headers = ['ID', 'Dispositivo', 'Severidad', 'Categoría', 'Mensaje', 'Estado', 'Timestamp', 'Resolución'];
     const rows = filteredAlerts.map((a) => [
-      `"${a.id}"`,
-      `"${a.deviceName} (${a.deviceId})"`,
-      `"${a.severity}"`,
-      `"${a.category}"`,
-      `"${a.message.replace(/"/g, '""')}"`,
-      `"${a.status}"`,
-      `"${a.timestamp}"`,
-      `"${(a.resolutionNote || '').replace(/"/g, '""')}"`
+      a.id,
+      `${a.deviceName} (${a.deviceId})`,
+      a.severity,
+      a.category,
+      a.message,
+      a.status,
+      a.timestamp,
+      a.resolutionNote || ''
     ]);
-    const csvContent = 'data:text/csv;charset=utf-8,' + [headers.join(','), ...rows.map((e) => e.join(','))].join('\n');
-    const encodedUri = encodeURI(csvContent);
-    const link = document.createElement('a');
-    link.setAttribute('href', encodedUri);
-    link.setAttribute('download', `incidentes_alertas_${new Date().toISOString().slice(0, 10)}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+    downloadCsvFile(
+      `incidentes_alertas_${new Date().toISOString().slice(0, 10)}.csv`,
+      headers,
+      rows
+    );
   };
 
   // Statistics KPIs

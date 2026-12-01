@@ -27,6 +27,9 @@ import {
   cn
 } from '../../shared/ui';
 import { useDeviceStore } from '../../shared/store/deviceStore';
+import { useRealtimeStore } from '../../shared/store/realtimeStore';
+import { api } from '../../services/api';
+import { downloadCsvFile } from '../../shared/utils/csv';
 
 interface ReportTemplate {
   id: string;
@@ -40,43 +43,24 @@ interface ReportTemplate {
 
 export const ReportsPage: React.FC = () => {
   const { devices } = useDeviceStore();
+  const positions = useRealtimeStore((s) => s.positions);
 
-  const [activeTab, setActiveTab] = useState<'templates' | 'generate'>('templates');
   const [reports, setReports] = useState<ReportTemplate[]>([
     {
-      id: 'rep-1',
-      name: 'Resumen de Trayectos y Kilometraje Flota',
+      id: 'rep-fleet',
+      name: 'Inventario, Posición y Velocidad de Flota',
       category: 'fleet',
       format: 'CSV',
-      schedule: 'Semanal (Lunes)',
-      recipients: 'operaciones@empresa.com',
-      lastGenerated: 'Hoy, 08:30'
+      schedule: 'Manual',
+      lastGenerated: 'Bajo demanda'
     },
     {
-      id: 'rep-2',
-      name: 'Histórico de Presión y Niveles de GLP',
-      category: 'telemetry',
-      format: 'CSV',
-      schedule: 'Diario (06:00 UTC)',
-      recipients: 'seguridad@empresa.com',
-      lastGenerated: 'Ayer, 18:00'
-    },
-    {
-      id: 'rep-3',
-      name: 'Disponibilidad y Conectividad SLA',
-      category: 'availability',
-      format: 'PDF',
-      schedule: 'Mensual',
-      recipients: 'gerencia@empresa.com',
-      lastGenerated: '2026-10-01'
-    },
-    {
-      id: 'rep-4',
-      name: 'Bitácora de Auditoría y Comandos Físicos',
+      id: 'rep-audit',
+      name: 'Bitácora de Eventos y Comandos Operativos',
       category: 'audit',
       format: 'CSV',
       schedule: 'Manual',
-      lastGenerated: 'Hoy, 14:15'
+      lastGenerated: 'Bajo demanda'
     }
   ]);
 
@@ -93,34 +77,93 @@ export const ReportsPage: React.FC = () => {
   const [newScheduleFreq, setNewScheduleFreq] = useState<'Diario (06:00 UTC)' | 'Semanal (Lunes)' | 'Mensual'>('Semanal (Lunes)');
   const [newScheduleEmail, setNewScheduleEmail] = useState('');
 
-  const handleInstantDownload = () => {
+  const handleInstantDownload = async () => {
     setIsGenerating(true);
     setDownloadSuccess(false);
 
-    setTimeout(() => {
-      // Generate clean client-side CSV download
-      const headers = ['Timestamp_UTC', 'Dispositivo', 'ChipId', 'Metrica_Valor', 'Estado_Operativo'];
-      const rows = devices.map((d, idx) => [
-        new Date(Date.now() - idx * 3600 * 1000).toISOString(),
-        `"${d.name}"`,
-        d.chipId,
-        (22.5 + idx * 1.2).toFixed(1),
-        d.operationalStatus
-      ]);
-
-      const csvContent = 'data:text/csv;charset=utf-8,' + [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
-      const encodedUri = encodeURI(csvContent);
-      const link = document.createElement('a');
-      link.setAttribute('href', encodedUri);
-      link.setAttribute('download', `reporte_${selectedReportType}_${Date.now()}.csv`);
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-
-      setIsGenerating(false);
+    try {
+      const baseName = `reporte_${selectedReportType}_${new Date().toISOString().slice(0, 10)}`;
+      if (selectedReportType === 'commands' || selectedReportType === 'audit') {
+        const events = await api.getEvents({ limit: 500 });
+        if (selectedFormat === 'JSON') {
+          const blob = new Blob([JSON.stringify(events, null, 2)], {
+            type: 'application/json;charset=utf-8;'
+          });
+          const url = URL.createObjectURL(blob);
+          const link = document.createElement('a');
+          link.href = url;
+          link.download = `${baseName}.json`;
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+          window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+        } else {
+          const headers = ['Timestamp_UTC', 'Dispositivo', 'ChipId', 'Severidad', 'Tipo', 'Mensaje'];
+          const rows = events.map((ev) => [
+            ev.timestampUtc || '',
+            ev.deviceName || '',
+            ev.chipId || '',
+            ev.severity || '',
+            ev.eventType || '',
+            ev.message || ''
+          ]);
+          downloadCsvFile(`${baseName}.csv`, headers, rows);
+        }
+      } else {
+        const records = devices.map((d) => {
+          const pos = positions[d.id] ?? d.latestPosition;
+          return {
+            timestampUtc: d.lastCommunication || new Date().toISOString(),
+            name: d.name,
+            chipId: d.chipId,
+            model: d.model,
+            operationalStatus: d.operationalStatus,
+            latitude: pos?.latitude ?? null,
+            longitude: pos?.longitude ?? null,
+            speedKph: pos?.speedKph ?? pos?.speed ?? null
+          };
+        });
+        if (selectedFormat === 'JSON') {
+          const blob = new Blob([JSON.stringify(records, null, 2)], {
+            type: 'application/json;charset=utf-8;'
+          });
+          const url = URL.createObjectURL(blob);
+          const link = document.createElement('a');
+          link.href = url;
+          link.download = `${baseName}.json`;
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+          window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+        } else {
+          const headers = [
+            'Timestamp_UTC',
+            'Dispositivo',
+            'ChipId',
+            'Modelo',
+            'Estado_Operativo',
+            'Latitud',
+            'Longitud',
+            'Velocidad_Kmh'
+          ];
+          const rows = records.map((r) => [
+            r.timestampUtc,
+            r.name,
+            r.chipId,
+            r.model,
+            r.operationalStatus,
+            r.latitude ?? '',
+            r.longitude ?? '',
+            r.speedKph ?? ''
+          ]);
+          downloadCsvFile(`${baseName}.csv`, headers, rows);
+        }
+      }
       setDownloadSuccess(true);
       setTimeout(() => setDownloadSuccess(false), 4000);
-    }, 1200);
+    } finally {
+      setIsGenerating(false);
+    }
   };
 
   const handleAddSchedule = () => {
@@ -280,7 +323,11 @@ export const ReportsPage: React.FC = () => {
       </Panel>
 
       {/* Reports List Panel */}
-      <Panel title="Informes y Programaciones Automáticas" subtitle={`${reports.length} plantillas configuradas`}>
+      <Panel
+        title="Plantillas de Informe (Programación en vista previa)"
+        subtitle={`${reports.length} plantillas disponibles · La programación automática por correo se almacena localmente`}
+        actions={<Badge tone="warning">Programación en vista previa</Badge>}
+      >
         <DataTable
           columns={columns}
           rows={reports}

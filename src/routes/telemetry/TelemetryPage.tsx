@@ -6,6 +6,7 @@ import {
   CheckCircle2
 } from 'lucide-react';
 import { apiClient } from '../../shared/api/client';
+import { downloadCsvFile } from '../../shared/utils/csv';
 import { useDeviceStore } from '../../shared/store/deviceStore';
 import { signalRService } from '../../services/signalr';
 import {
@@ -140,19 +141,16 @@ export const TelemetryPage: React.FC = () => {
   // Export to CSV
   const exportCsv = () => {
     if (samples.length === 0) return;
-    const headers = ['Timestamp', ...metricKeys].join(',');
-    const rows = samples.map((s) => {
-      const vals = metricKeys.map((k) => s.metrics?.[k] ?? '');
-      return [s.recordedAt, ...vals].join(',');
-    });
-    const csvContent = 'data:text/csv;charset=utf-8,' + [headers, ...rows].join('\n');
-    const encodedUri = encodeURI(csvContent);
-    const link = document.createElement('a');
-    link.setAttribute('href', encodedUri);
-    link.setAttribute('download', `telemetria_${device?.name || 'datos'}_${Date.now()}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+    const headers = ['Timestamp', ...metricKeys];
+    const rows = samples.map((s) => [
+      s.recordedAt,
+      ...metricKeys.map((k) => s.metrics?.[k] ?? '')
+    ]);
+    downloadCsvFile(
+      `telemetria_${device?.name || 'datos'}_${Date.now()}.csv`,
+      headers,
+      rows
+    );
   };
 
   return (

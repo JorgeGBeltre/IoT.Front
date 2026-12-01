@@ -14,6 +14,7 @@ import {
   getDisplayAsOption,
   normalizeDisplayAs
 } from '../src/shared/presentation/displayAsCatalog.ts';
+import { escapeCsvCell } from '../src/shared/utils/csv.ts';
 
 const FORBIDDEN_UI_TERMS = [
   'psc-b67',
@@ -207,6 +208,15 @@ describe('Web Presentation Translation & Provisioning Standardization', () => {
       assert.equal(combined.includes('coolkit'), false);
       assert.equal(combined.includes('itead'), false);
     }
+  });
+
+  it('neutralizes OWASP CSV formula injection triggers while preserving negative GPS coordinates', () => {
+    assert.equal(escapeCsvCell('=CMD|\' /C calc\'!A0'), '"\'=CMD|\' /C calc\'!A0"');
+    assert.equal(escapeCsvCell('+SUM(A1:A5)'), '"\'+SUM(A1:A5)"');
+    assert.equal(escapeCsvCell('@IMPORTXML()'), '"\'@IMPORTXML()"');
+    assert.equal(escapeCsvCell('-2+3+cmd'), '"\'-2+3+cmd"');
+    assert.equal(escapeCsvCell('-69.931212'), '"-69.931212"');
+    assert.equal(escapeCsvCell('Sensor #1 "Norte"'), '"Sensor #1 ""Norte"""');
   });
 });
 

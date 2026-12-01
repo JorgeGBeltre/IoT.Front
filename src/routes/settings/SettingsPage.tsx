@@ -24,6 +24,7 @@ import {
 import { apiClient } from '../../shared/api/client';
 import { useAuthStore } from '../../shared/store/authStore';
 import { useRealtimeStore } from '../../shared/store/realtimeStore';
+import { useDeviceStore } from '../../shared/store/deviceStore';
 import { isAdminRole } from '../../shared/auth/roles';
 import { useTheme } from '../../shared/theme/theme-provider';
 import { getPreferredMapProvider } from '../../components/FleetMap';
@@ -53,6 +54,7 @@ export const SettingsPage: React.FC = () => {
   const { theme, setTheme } = useTheme();
   const navigate = useNavigate();
   const { isConnected } = useRealtimeStore();
+  const devicesCount = useDeviceStore((s) => s.devices.length);
 
   const [activeTab, setActiveTab] = useState<SettingsTab>('profile');
   const [savedSuccess, setSavedSuccess] = useState(false);
@@ -79,7 +81,6 @@ export const SettingsPage: React.FC = () => {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [passwordSaving, setPasswordSaving] = useState(false);
   const [passwordFeedback, setPasswordFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
-  const [mfaEnabled, setMfaEnabled] = useState(false);
 
   // Organization & Limits State
   const [orgName, setOrgName] = useState(currentTenant?.name || 'Distribuidora IoT');
@@ -422,18 +423,19 @@ export const SettingsPage: React.FC = () => {
             </form>
           </Panel>
 
-          <Panel title="Autenticación Multifactor (MFA)">
+          <Panel title="Autenticación Multifactor (MFA)" actions={<Badge tone="neutral">Próximamente</Badge>}>
             <div className="space-y-4">
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between opacity-75">
                 <div>
                   <h4 className="text-sm font-semibold text-[var(--iot-ink-primary)]">MFA mediante TOTP / Authenticator</h4>
                   <p className="text-xs text-[var(--iot-ink-secondary)]">
-                    Exige un código de 6 dígitos al iniciar sesión en dispositivos no reconocidos.
+                    El segundo factor TOTP se encuentra en preparación y aún no está activo en el servidor.
                   </p>
                 </div>
                 <Switch
-                  checked={mfaEnabled}
-                  onChange={setMfaEnabled}
+                  checked={false}
+                  disabled
+                  onChange={() => {}}
                 />
               </div>
 
@@ -493,11 +495,16 @@ export const SettingsPage: React.FC = () => {
             <div className="space-y-4">
               <div>
                 <div className="flex justify-between text-xs">
-                  <span className="text-[var(--iot-ink-secondary)]">Dispositivos Permitidos:</span>
-                  <span className="iot-tabnum font-semibold text-[var(--iot-ink-primary)]">14 / {maxDevicesQuota}</span>
+                  <span className="text-[var(--iot-ink-secondary)]">Dispositivos Registrados:</span>
+                  <span className="iot-tabnum font-semibold text-[var(--iot-ink-primary)]">
+                    {devicesCount} / {maxDevicesQuota}
+                  </span>
                 </div>
                 <div className="mt-2 h-2 w-full rounded-full bg-[var(--iot-surface-2)] overflow-hidden">
-                  <div className="h-full bg-[var(--iot-primary)]" style={{ width: '14%' }} />
+                  <div
+                    className="h-full bg-[var(--iot-primary)]"
+                    style={{ width: `${Math.min(100, Math.round((devicesCount / maxDevicesQuota) * 100))}%` }}
+                  />
                 </div>
               </div>
 

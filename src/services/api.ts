@@ -13,7 +13,7 @@ import {
   TenantUser,
   Tenant
 } from '../types';
-import { apiClient } from '../shared/api/client';
+import { apiClient, tryRefreshAccessToken } from '../shared/api/client';
 import { generateUuid } from '../shared/utils/uuid';
 
 /**
@@ -56,12 +56,25 @@ export interface LocalLanProbeResult {
 
 export const api = {
   async request(url: string, init?: RequestInit): Promise<Response> {
-    const res = await fetch(url, init);
-    if (res.status === 401) {
-      localStorage.removeItem('iot_auth_token');
-      localStorage.removeItem('iot_auth_user');
-      if (typeof window !== 'undefined') {
-        window.dispatchEvent(new CustomEvent('iot:unauthorized'));
+    let res = await fetch(url, { credentials: 'include', ...init });
+    const isAuthEndpoint =
+      url.includes('/auth/login') ||
+      url.includes('/auth/register') ||
+      url.includes('/auth/refresh') ||
+      url.includes('/auth/logout');
+    if (res.status === 401 && !isAuthEndpoint) {
+      const refreshedToken = await tryRefreshAccessToken();
+      if (refreshedToken) {
+        const retryHeaders = new Headers(init?.headers);
+        retryHeaders.set('Authorization', `Bearer ${refreshedToken}`);
+        res = await fetch(url, { credentials: 'include', ...init, headers: retryHeaders });
+      }
+      if (res.status === 401) {
+        localStorage.removeItem('iot_auth_token');
+        localStorage.removeItem('iot_auth_user');
+        if (typeof window !== 'undefined') {
+          window.dispatchEvent(new CustomEvent('iot:unauthorized'));
+        }
       }
     }
     return res;
@@ -336,11 +349,11 @@ export const api = {
     return await res.json();
   },
 
-  async verifyOtp(email: string, otpCode: string) {
+  async verifyOtp(email: string, otpCode: string, tenantId?: string) {
     const res = await this.request(`${API_BASE}/auth/verify-otp`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email, otpCode })
+      body: JSON.stringify({ email, otpCode, tenantId })
     });
     if (!res.ok) {
       const err = await res.json().catch(() => ({ message: 'Código OTP inválido o expirado' }));
@@ -349,11 +362,11 @@ export const api = {
     return await res.json();
   },
 
-  async resetPassword(email: string, resetToken: string, newPassword: string) {
+  async resetPassword(email: string, resetToken: string, newPassword: string, tenantId?: string) {
     const res = await this.request(`${API_BASE}/auth/reset-password`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email, resetToken, newPassword })
+      body: JSON.stringify({ email, resetToken, newPassword, tenantId })
     });
     if (!res.ok) {
       const err = await res.json().catch(() => ({ message: 'Error al restablecer contraseña' }));
@@ -362,11 +375,16 @@ export const api = {
     return await res.json();
   },
 
-  async changeTemporaryPassword(username: string, currentPassword: string, newPassword: string) {
+  async changeTemporaryPassword(
+    username: string,
+    currentPassword: string,
+    newPassword: string,
+    tenantId?: string
+  ) {
     const res = await this.request(`${API_BASE}/auth/change-temporary-password`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ username, currentPassword, newPassword })
+      body: JSON.stringify({ username, currentPassword, newPassword, tenantId })
     });
     if (!res.ok) {
       const err = await res.json().catch(() => ({ message: 'Error al cambiar contraseña' }));
@@ -665,6 +683,48 @@ export const api = {
     if (!cleanIp) {
       return { reachable: false };
     }
+    try {
+      const { data } = await apiClient.post<{
+        reachable?: boolean;
+        ssid?: string | null;
+        localIp?: string | null;
+        lanProof?: string | null;
+        rawPayload?: Record<string, unknown> | null;
+      }>('/devices/lan-probe', {
+        host: cleanIp,
+        port,
+        mode: 'lan_zeroconf'
+      });
+      if (data?.reachable) {
+        const rawData = (data.rawPayload ?? {}) as Record<string, unknown>;
+        const ssid =
+          (typeof data.ssid === 'string' && data.ssid.trim()) ||
+          (typeof rawData.ssid === 'string' && rawData.ssid.trim()) ||
+          (typeof rawData.configured_ssid === 'string' && rawData.configured_ssid.trim()) ||
+          undefined;
+        const reportedIp =
+          (typeof data.localIp === 'string' && data.localIp.trim()) ||
+          (typeof rawData.local_ip === 'string' && rawData.local_ip.trim()) ||
+          cleanIp;
+        const lanProof =
+          (typeof data.lanProof === 'string' && data.lanProof.trim()) ||
+          (typeof rawData.lan_proof === 'string' && rawData.lan_proof.trim()) ||
+          undefined;
+        return {
+          reachable: true,
+          ssid,
+          localIp: reportedIp,
+          lanProof
+        };
+      }
+    } catch {
+      // Fallback solo en contexto HTTP local (evita bloqueo CSP / Mixed Content bajo HTTPS)
+    }
+
+    if (typeof window !== 'undefined' && window.location.protocol === 'https:') {
+      return { reachable: false };
+    }
+
     const controller = new AbortController();
     const timer = window.setTimeout(() => controller.abort(), 2400);
     try {
