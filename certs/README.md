@@ -1,9 +1,8 @@
-# Certificados TLS (producción)
+# Production TLS Certificates
 
-Coloca aquí los certificados que monta `docker-compose.tls.yml` en `/etc/nginx/certs`:
+Place the TLS certificate files mounted by `docker-compose.tls.yml` into `/etc/nginx/certs` here:
 
-- `fullchain.pem` — certificado del servidor **+ la cadena intermedia**.
-- `privkey.pem` — clave privada (sin passphrase).
+- `fullchain.pem` — Server certificate **plus intermediate CA chain**.
+- `privkey.pem` — Unencrypted private key (no passphrase).
 
-**NO** se commitean (ver `../.gitignore`). Ver `../TLS.md` para el aprovisionamiento
-(Let's Encrypt/ACME, CA comercial o autofirmado para staging).
+These files are intentionally excluded from version control (see `../.gitignore`). Refer to `../TLS.md` for certificate provisioning instructions (Let's Encrypt / ACME, commercial CA, or staging self-signed certificates).
