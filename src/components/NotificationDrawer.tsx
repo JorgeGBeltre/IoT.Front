@@ -76,9 +76,9 @@ export const NotificationDrawer: React.FC<NotificationDrawerProps> = ({ isOpen, 
       />
 
       <div className="fixed inset-y-0 right-0 flex max-w-full pl-10">
-        <div className="w-screen max-w-md border-l border-[var(--iot-surface-border)] bg-[var(--iot-surface-1)] shadow-2xl flex flex-col">
+        <div className="iot-crystal-chrome w-screen max-w-md border-l flex flex-col">
           {/* Header */}
-          <div className="flex items-center justify-between border-b border-[var(--iot-surface-border)] px-4 py-3.5 bg-[var(--iot-surface-1)]">
+          <div className="flex items-center justify-between border-b border-[var(--iot-crystal-border)] px-4 py-3.5">
             <div className="flex items-center gap-2.5">
               <div className="relative flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--iot-primary-soft)] text-[var(--iot-primary)]">
                 <Bell className="h-4 w-4" />
@@ -123,7 +123,7 @@ export const NotificationDrawer: React.FC<NotificationDrawerProps> = ({ isOpen, 
           </div>
 
           {/* Subheader Toolbar & Filters */}
-          <div className="border-b border-[var(--iot-surface-border)] bg-[var(--iot-surface-0)] px-4 py-2.5 flex items-center justify-between gap-2">
+          <div className="border-b border-[var(--iot-crystal-border)] bg-[var(--iot-crystal-input)] px-4 py-2.5 flex items-center justify-between gap-2">
             <div className="flex items-center gap-1 overflow-x-auto text-[11px]">
               <button
                 type="button"
@@ -255,7 +255,7 @@ export const NotificationDrawer: React.FC<NotificationDrawerProps> = ({ isOpen, 
           </div>
 
           {/* Footer Actions */}
-          <div className="border-t border-[var(--iot-surface-border)] bg-[var(--iot-surface-1)] p-3 flex items-center justify-between gap-2">
+          <div className="border-t border-[var(--iot-crystal-border)] p-3 flex items-center justify-between gap-2">
             <button
               type="button"
               onClick={clearAlerts}

@@ -287,10 +287,10 @@ export const BleProvisioningModal: React.FC<BleProvisioningModalProps> = ({
   const currentMethodInfo = PROVISIONING_METHOD_PRESENTATION[selectedMethod];
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-xs">
-      <div className="relative flex w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-[var(--iot-surface-border)] bg-[var(--iot-surface-1)] shadow-2xl">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-sm">
+      <div className="iot-crystal-chrome relative flex w-full max-w-xl flex-col overflow-hidden rounded-[22px] border">
         {/* Cabecera del asistente de vinculación */}
-        <div className="flex items-center justify-between border-b border-[var(--iot-surface-border)] bg-[var(--iot-surface-0)] px-6 py-4">
+        <div className="flex items-center justify-between border-b border-[var(--iot-crystal-border)] px-6 py-4">
           <div className="flex items-center gap-3">
             <div className="iot-brand-gradient flex h-9 w-9 items-center justify-center rounded-xl text-white shadow-xs">
               <Sparkles className="h-4 w-4" />

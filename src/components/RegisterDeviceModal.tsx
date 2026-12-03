@@ -131,9 +131,9 @@ export const RegisterDeviceModal: React.FC<RegisterDeviceModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      <div className="fixed inset-0 bg-black/55 backdrop-blur-xs" onClick={onClose} />
-      <div className="relative w-full max-w-xl overflow-hidden rounded-2xl border border-[var(--iot-surface-border)] bg-[var(--iot-surface-1)] text-xs shadow-2xl">
-        <div className="flex items-center justify-between border-b border-[var(--iot-surface-border)] bg-[var(--iot-surface-0)] px-6 py-4">
+      <div className="fixed inset-0 bg-black/55 backdrop-blur-sm" onClick={onClose} />
+      <div className="iot-crystal-chrome relative w-full max-w-xl overflow-hidden rounded-[22px] border text-xs">
+        <div className="flex items-center justify-between border-b border-[var(--iot-crystal-border)] px-6 py-4">
           <div className="flex items-center gap-3">
             <div className="iot-brand-gradient flex h-9 w-9 items-center justify-center rounded-xl text-white">
               <Navigation className="h-4 w-4" />

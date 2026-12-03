@@ -3,32 +3,33 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 /* ============================================================================
-   DESIGN TOKENS — SISTEMA VISUAL UNIFICADO
-   Compartido entre IoT.App (Móvil) e IoT.Front (Web)
+   DESIGN TOKENS — SISTEMA VISUAL UNIFICADO + LIQUID CRYSTAL
+   Fuente canónica de color: IoT.App/lib/presentation/theme/app_tokens.dart
    ============================================================================ */
 
 /* ----------------------------------------------------------------------------
-   MODO CLARO (Por defecto en :root y cuando html tiene la clase .light)
+   MODO CLARO (IotAppPalette.light — #F6F7FB / #FFFFFF / #1D6FE8 / #1558C0)
    ---------------------------------------------------------------------------- */
 :root,
 html.light {
-  /* Paleta Principal (WCAG AA >= 4.5:1 sobre texto #ffffff) */
+  /* Paleta Principal de Marca (IotAppPalette.light) */
   --iot-primary: #1d6fe8;
   --iot-primary-hover: #1558c0;
   --iot-primary-accent: #2dadfe;
   --iot-primary-soft: #dbeefc;
 
-  --iot-navy: #141c2c;
-  --iot-navy-hover: #0e1522;
-  --iot-navy-soft: #22304a;
+  --iot-navy: #0f2447;
+  --iot-navy-hover: #0a1933;
+  --iot-navy-soft: #172b4d;
 
-  /* Lienzo y Superficies */
+  /* Lienzo y Superficies (IotAppPalette.light) */
   --iot-background: #f6f7fb;
   --iot-surface: #ffffff;
-  --iot-surface-secondary: #f0f3f9;
-  --iot-surface-hover: #e6ecf5;
-  --iot-border: #e6e8f0;
-  --iot-border-hover: #cdd2e3;
+  --iot-surface-secondary: #f3f5f9;
+  --iot-surface-hover: #e8ecf4;
+  --iot-border: #e1e1e1;
+  --iot-border-hover: #cccccc;
+  --iot-surface-border-strong: #c8cdd8;
 
   --iot-surface-0: var(--iot-background);
   --iot-surface-1: var(--iot-surface);
@@ -38,11 +39,11 @@ html.light {
   --iot-surface-subtle: var(--iot-surface-secondary);
   --iot-surface-border: var(--iot-border);
 
-  /* Tipografía y Jerarquía de Texto (WCAG AA >= 4.5:1 sobre #f6f7fb y #ffffff) */
+  /* Tipografía y Jerarquía de Texto (WCAG AA >= 4.5:1) */
   --iot-text-primary: #222222;
   --iot-text-secondary: #565b66;
   --iot-text-tertiary: #666a73;
-  --iot-text-disabled: #c5c8d1;
+  --iot-text-disabled: #9fa3ac;
 
   --iot-ink-primary: var(--iot-text-primary);
   --iot-ink-secondary: var(--iot-text-secondary);
@@ -52,38 +53,61 @@ html.light {
   --iot-accent-500: var(--iot-primary);
   --iot-accent-400: #1d6fe8;
   --iot-accent-300: var(--iot-primary-accent);
+  --iot-accent-ink: #1d6fe8;
 
-  /* Estados Semánticos Unificados (WCAG 2.1 AA >= 4.5:1 sobre #ffffff y #f6f7fb) */
-  --iot-success: #1d7a27;
-  --iot-success-soft: #eaf7e3;
-  --iot-warning: #9a5200;
-  --iot-warning-soft: #fff4e3;
-  --iot-danger: #c92a2a;
-  --iot-danger-soft: #feeceb;
-  --iot-info: #0b6bcb;
-  --iot-info-soft: #e6f5ff;
+  /* Estados Semánticos Unificados (IotAppPalette.light — WCAG 2.1 AA >= 4.5:1) */
+  --iot-success: #2e7d32;
+  --iot-success-soft: rgba(46, 125, 50, 0.12);
+  --iot-warning: #b45309;
+  --iot-warning-soft: #fceecf;
+  --iot-danger: #c62828;
+  --iot-danger-soft: rgba(241, 82, 75, 0.15);
+  --iot-info: #1d6fe8;
+  --iot-info-soft: #dbeefc;
 
   /* Señal en línea */
   --iot-live: #61b334;
-  --iot-live-strong: #1d7a27;
-  --iot-live-soft: #eaf7e3;
+  --iot-live-strong: #2e7d32;
+  --iot-live-soft: rgba(46, 125, 50, 0.12);
 
   --iot-surface-elevated: #ffffff;
-  --iot-ring-brand: color-mix(in srgb, var(--iot-primary) 35%, transparent);
-  --iot-ink-faint: #9fa3ac;
+  --iot-ring-brand: color-mix(in srgb, var(--iot-primary) 32%, transparent);
+  --iot-ink-faint: #8e96a4;
+  --iot-card-shadow: rgba(0, 0, 0, 0.05);
 
-  /* Radios y Sombras Consistentes */
-  --radius-card: 16px;
-  --radius-input: 12px;
-  --radius-button: 12px;
-  --radius-pill: 24px;
-  --radius-badge: 8px;
+  /* Tokens Ópticos Liquid Crystal (Modo Claro) */
+  --iot-crystal-chrome: rgba(255, 255, 255, 0.76);
+  --iot-crystal-card: rgba(255, 255, 255, 0.86);
+  --iot-crystal-input: rgba(243, 245, 249, 0.84);
+  --iot-crystal-border: rgba(225, 225, 225, 0.82);
+  --iot-crystal-specular: rgba(255, 255, 255, 0.94);
+  --iot-crystal-sheen: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.62) 0%,
+    rgba(219, 238, 252, 0.22) 48%,
+    rgba(255, 255, 255, 0.04) 100%
+  );
+  --iot-crystal-glow-a: rgba(29, 111, 232, 0.065);
+  --iot-crystal-glow-b: rgba(45, 173, 254, 0.055);
+  --iot-crystal-shadow:
+    0 10px 28px rgba(29, 111, 232, 0.055),
+    0 2px 8px rgba(0, 0, 0, 0.04);
+  --iot-crystal-shadow-hover:
+    0 14px 32px rgba(29, 111, 232, 0.09),
+    0 4px 12px rgba(0, 0, 0, 0.05);
+
+  /* Radios Geométricos Sincronizados con AppTokens (10 / 14 / 18 / 999 px) */
+  --radius-card: 18px;
+  --radius-input: 14px;
+  --radius-button: 14px;
+  --radius-pill: 999px;
+  --radius-badge: 10px;
 
   color-scheme: light;
 }
 
 /* ----------------------------------------------------------------------------
-   MODO OSCURO (#0D0D0D / #1A1A1A / #26282B)
+   MODO OSCURO (IotAppPalette.dark — #0D0D0D / #1A1A1A / #26282B / #498FFF)
    ---------------------------------------------------------------------------- */
 html.dark {
   --iot-background: #0d0d0d;
@@ -91,7 +115,8 @@ html.dark {
   --iot-surface-secondary: #26282b;
   --iot-surface-hover: #303338;
   --iot-border: #2c2c2c;
-  --iot-border-hover: #3a3a3a;
+  --iot-border-hover: #3d4046;
+  --iot-surface-border-strong: #454952;
 
   --iot-surface-0: var(--iot-background);
   --iot-surface-1: var(--iot-surface);
@@ -101,21 +126,22 @@ html.dark {
   --iot-surface-subtle: var(--iot-surface-secondary);
   --iot-surface-border: var(--iot-border);
 
-  --iot-navy: #0a0b0d;
-  --iot-navy-hover: #141619;
-  --iot-navy-soft: #22262c;
+  --iot-navy: #0b1322;
+  --iot-navy-hover: #111d33;
+  --iot-navy-soft: #172b4d;
 
   --iot-primary: #498fff;
   --iot-primary-hover: #2dadfe;
   --iot-primary-accent: #2dadfe;
-  --iot-primary-soft: #172a46;
+  --iot-primary-soft: #172b4d;
   --iot-accent-500: var(--iot-primary);
   --iot-accent-400: #5b9bff;
   --iot-accent-300: #6ba6ff;
+  --iot-accent-ink: #6ba6ff;
 
-  --iot-text-primary: #ffffff;
-  --iot-text-secondary: #a5a8b1;
-  --iot-text-tertiary: #9296a0;
+  --iot-text-primary: #f5f7fa;
+  --iot-text-secondary: #a8b0bd;
+  --iot-text-tertiary: #8e96a4;
   --iot-text-disabled: #52565e;
 
   --iot-ink-primary: var(--iot-text-primary);
@@ -124,20 +150,42 @@ html.dark {
   --iot-ink-disabled: var(--iot-text-disabled);
 
   --iot-success: #61b334;
-  --iot-success-soft: #162b12;
+  --iot-success-soft: rgba(97, 179, 52, 0.16);
   --iot-warning: #ef961d;
-  --iot-warning-soft: #2e200d;
+  --iot-warning-soft: rgba(239, 150, 29, 0.16);
   --iot-danger: #f1524b;
-  --iot-danger-soft: #331616;
+  --iot-danger-soft: rgba(241, 82, 75, 0.20);
   --iot-info: #2dadfe;
-  --iot-info-soft: #102638;
+  --iot-info-soft: rgba(45, 173, 254, 0.16);
 
   --iot-live: #61b334;
   --iot-live-strong: #61b334;
-  --iot-live-soft: #162b12;
+  --iot-live-soft: rgba(97, 179, 52, 0.16);
   --iot-surface-elevated: #222428;
-  --iot-ring-brand: color-mix(in srgb, var(--iot-primary) 45%, transparent);
+  --iot-ring-brand: color-mix(in srgb, var(--iot-primary) 42%, transparent);
   --iot-ink-faint: #6c7078;
+  --iot-card-shadow: rgba(0, 0, 0, 0.20);
+
+  /* Tokens Ópticos Liquid Crystal (Modo Oscuro) */
+  --iot-crystal-chrome: rgba(26, 26, 26, 0.74);
+  --iot-crystal-card: rgba(26, 26, 26, 0.84);
+  --iot-crystal-input: rgba(38, 40, 43, 0.84);
+  --iot-crystal-border: rgba(255, 255, 255, 0.10);
+  --iot-crystal-specular: rgba(255, 255, 255, 0.16);
+  --iot-crystal-sheen: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.07) 0%,
+    rgba(73, 143, 255, 0.055) 48%,
+    rgba(26, 26, 26, 0.02) 100%
+  );
+  --iot-crystal-glow-a: rgba(73, 143, 255, 0.09);
+  --iot-crystal-glow-b: rgba(45, 173, 254, 0.065);
+  --iot-crystal-shadow:
+    0 12px 32px rgba(0, 0, 0, 0.36),
+    0 2px 8px rgba(0, 0, 0, 0.22);
+  --iot-crystal-shadow-hover:
+    0 16px 36px rgba(0, 0, 0, 0.46),
+    0 0 0 1px rgba(73, 143, 255, 0.18);
 
   color-scheme: dark;
 }
@@ -187,11 +235,12 @@ html.dark {
   --color-live-soft: var(--iot-live-soft);
   --color-surface-elevated: var(--iot-surface-elevated);
 
-  /* Radii */
-  --radius-sm: 8px;
-  --radius-md: 12px;
-  --radius-lg: 16px;
-  --radius-xl: 20px;
+  /* Radii Sincronizados con AppTokens */
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 18px;
+  --radius-xl: 22px;
+  --radius-pill: 999px;
 }
 
 /* Reset base */
@@ -230,7 +279,7 @@ body {
 
 *::-webkit-scrollbar-thumb {
   background: var(--iot-surface-border);
-  border-radius: 6px;
+  border-radius: 999px;
 }
 
 *::-webkit-scrollbar-thumb:hover {
@@ -249,14 +298,146 @@ body {
 }
 
 .iot-brand-gradient {
-  background: linear-gradient(135deg, #2dadfe 0%, #498fff 100%);
+  background: linear-gradient(
+    135deg,
+    var(--iot-primary) 0%,
+    var(--iot-primary-hover) 100%
+  );
+}
+
+/* ============================================================================
+   SISTEMA DE MATERIALES LIQUID CRYSTAL (3 NIVELES)
+   ============================================================================ */
+
+/* Nivel 1: Lienzo ambiental con halos radiales sutiles de la paleta */
+.iot-crystal-canvas {
+  background-color: var(--iot-surface-0);
+  background-image:
+    radial-gradient(
+      680px circle at 8% 0%,
+      var(--iot-crystal-glow-a),
+      transparent 72%
+    ),
+    radial-gradient(
+      620px circle at 94% 96%,
+      var(--iot-crystal-glow-b),
+      transparent 70%
+    );
+}
+
+/* Nivel 2: Cromo y capas flotantes con refracción óptica real */
+.iot-crystal-chrome {
+  background-color: var(--iot-crystal-chrome);
+  background-image: var(--iot-crystal-sheen);
+  backdrop-filter: blur(18px) saturate(165%);
+  -webkit-backdrop-filter: blur(18px) saturate(165%);
+  border-color: var(--iot-crystal-border);
+  box-shadow:
+    inset 0 1px 0 0 var(--iot-crystal-specular),
+    var(--iot-crystal-shadow);
+}
+
+/* Nivel 3: Tarjetas y paneles cristalinos 60fps (sin blur por fila) */
+.iot-crystal-card {
+  background-color: var(--iot-crystal-card);
+  background-image: var(--iot-crystal-sheen);
+  border: 1px solid var(--iot-crystal-border);
+  box-shadow:
+    inset 0 1px 0 0 var(--iot-crystal-specular),
+    var(--iot-crystal-shadow);
+}
+
+.iot-crystal-card-interactive {
+  transition:
+    transform 0.18s ease,
+    border-color 0.18s ease,
+    box-shadow 0.18s ease,
+    background-color 0.18s ease;
+}
+
+.iot-crystal-card-interactive:hover {
+  border-color: color-mix(in srgb, var(--iot-primary) 42%, var(--iot-crystal-border));
+  box-shadow:
+    inset 0 1px 0 0 var(--iot-crystal-specular),
+    var(--iot-crystal-shadow-hover);
+}
+
+/* Cápsulas, badges, selectores y controles secundarios */
+.iot-crystal-pill {
+  background-color: var(--iot-crystal-input);
+  background-image: var(--iot-crystal-sheen);
+  border: 1px solid var(--iot-crystal-border);
+  box-shadow: inset 0 1px 0 0 var(--iot-crystal-specular);
+}
+
+/* Campos de entrada cristalinos */
+.iot-crystal-input {
+  background-color: var(--iot-crystal-input);
+  border: 1px solid var(--iot-crystal-border);
+  box-shadow: inset 0 1px 0 0 var(--iot-crystal-specular);
+}
+
+/* Botón primario con relieve de cristal líquido */
+.iot-crystal-btn-primary {
+  background: linear-gradient(
+    135deg,
+    var(--iot-primary) 0%,
+    var(--iot-primary-hover) 100%
+  );
+  color: #ffffff;
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.34),
+    0 4px 14px color-mix(in srgb, var(--iot-primary) 28%, transparent);
+}
+
+.iot-crystal-btn-primary:hover:not(:disabled) {
+  filter: brightness(1.05);
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.42),
+    0 6px 18px color-mix(in srgb, var(--iot-primary) 36%, transparent);
+}
+
+.iot-crystal-btn-primary:active:not(:disabled) {
+  filter: brightness(0.96);
+}
+
+/* Interruptor físico squircle compartido con IoT.App (SwitchDetailScreen) */
+.tactile-rocker-bezel {
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.35),
+    0 12px 28px rgba(0, 0, 0, 0.16);
+}
+
+.tactile-rocker-bezel-on {
+  background: linear-gradient(145deg, #74b8ff 0%, #64aeff 100%);
+}
+
+.tactile-rocker-bezel-off {
+  background: linear-gradient(145deg, #525252 0%, #474747 100%);
+}
+
+.tactile-rocker-keycap-on {
+  background: #ffffff;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    0 4px 12px rgba(29, 111, 232, 0.18);
+}
+
+.tactile-rocker-keycap-off {
+  background: #eaeaea;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.8),
+    0 3px 8px rgba(0, 0, 0, 0.22);
 }
 
 .iot-card-elevated {
-  background: var(--iot-surface-1);
-  border: 1px solid var(--iot-surface-border);
+  background-color: var(--iot-crystal-card);
+  background-image: var(--iot-crystal-sheen);
+  border: 1px solid var(--iot-crystal-border);
   border-radius: var(--radius-card);
-  box-shadow: 0 4px 14px rgba(17, 24, 39, 0.045);
+  box-shadow:
+    inset 0 1px 0 0 var(--iot-crystal-specular),
+    var(--iot-crystal-shadow);
 }
 
 .map-view-wrapper {
@@ -270,6 +451,35 @@ body {
 .iot-tabnum {
   font-variant-numeric: tabular-nums lining-nums;
   font-feature-settings: "tnum" 1, "lnum" 1;
+}
+
+/* Degradación accesible cuando no hay soporte de backdrop-filter o se reduce transparencia */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .iot-crystal-chrome,
+  .iot-crystal-card {
+    background-color: var(--iot-surface-1);
+    background-image: none;
+  }
+  .iot-crystal-pill,
+  .iot-crystal-input {
+    background-color: var(--iot-surface-2);
+    background-image: none;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .iot-crystal-chrome,
+  .iot-crystal-card {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    background-color: var(--iot-surface-1);
+    background-image: none;
+  }
+  .iot-crystal-pill,
+  .iot-crystal-input {
+    background-color: var(--iot-surface-2);
+    background-image: none;
+  }
 }
 
 @keyframes iot-live-pulse {
@@ -312,5 +522,8 @@ body {
   .iot-signal-trace {
     animation: none;
     stroke-dasharray: none;
+  }
+  .iot-crystal-card-interactive {
+    transition: none;
   }
 }

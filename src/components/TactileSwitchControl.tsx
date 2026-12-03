@@ -28,23 +28,23 @@ const COMMAND_PHASE_META: Record<
 > = {
   sending: {
     label: 'Enviando comando',
-    className: 'border-blue-500/35 bg-blue-500/15 text-blue-500 dark:text-blue-400'
+    className: 'border-[color:var(--iot-primary)]/35 bg-[var(--iot-primary-soft)] text-[var(--iot-accent-ink)]'
   },
   executing: {
     label: 'Ejecutando',
-    className: 'border-blue-500/35 bg-blue-500/15 text-blue-500 dark:text-blue-400'
+    className: 'border-[color:var(--iot-primary)]/35 bg-[var(--iot-primary-soft)] text-[var(--iot-accent-ink)]'
   },
   confirmed: {
     label: 'Confirmado',
-    className: 'border-emerald-500/35 bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'
+    className: 'border-[color:var(--iot-success)]/35 bg-[var(--iot-success-soft)] text-[var(--iot-success)]'
   },
   error: {
     label: 'Error',
-    className: 'border-red-500/35 bg-red-500/15 text-red-500 dark:text-red-400'
+    className: 'border-[color:var(--iot-danger)]/35 bg-[var(--iot-danger-soft)] text-[var(--iot-danger)]'
   },
   timeout: {
     label: 'Tiempo de espera agotado',
-    className: 'border-amber-500/35 bg-amber-500/15 text-amber-600 dark:text-amber-400'
+    className: 'border-[color:var(--iot-warning)]/35 bg-[var(--iot-warning-soft)] text-[var(--iot-warning)]'
   }
 };
 
@@ -371,37 +371,37 @@ export const TactileSwitchControl: React.FC<TactileSwitchControlProps> = ({
       )}
 
       {showAutoModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-xs">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-sm">
           <form
             onSubmit={handleConfirmPulse}
-            className="w-full max-w-md overflow-hidden rounded-2xl border border-[var(--iot-surface-border)] bg-[#F4F5F7] dark:bg-[var(--iot-surface)] shadow-2xl text-left"
+            className="iot-crystal-chrome w-full max-w-md overflow-hidden rounded-[22px] border text-left"
           >
             {/* Header limpio: Ajustes de pulso + Guardar arriba a la derecha */}
-            <div className="flex items-center justify-between bg-white dark:bg-[var(--iot-surface-1)] px-5 py-3.5 border-b border-black/5 dark:border-[var(--iot-surface-border)]">
+            <div className="flex items-center justify-between border-b border-[var(--iot-crystal-border)] px-5 py-3.5">
               <button
                 type="button"
                 onClick={() => setShowAutoModal(false)}
-                className="rounded-lg p-1 text-[#22252A] dark:text-[var(--iot-ink-primary)] hover:bg-black/5 dark:hover:bg-white/5"
+                className="rounded-lg p-1 text-[var(--iot-ink-primary)] hover:bg-[var(--iot-surface-2)]"
                 aria-label="Cerrar"
               >
                 <X className="h-4 w-4" />
               </button>
-              <h3 className="text-[15px] font-semibold text-[#1A1D21] dark:text-[var(--iot-ink-primary)]">
+              <h3 className="text-[15px] font-semibold text-[var(--iot-ink-primary)]">
                 Ajustes de pulso
               </h3>
               <button
                 type="submit"
                 disabled={savingPulse}
-                className="text-[14px] font-semibold text-[#1A1D21] dark:text-[var(--iot-ink-primary)] hover:text-[#3598FF] disabled:opacity-50"
+                className="text-[14px] font-semibold text-[var(--iot-primary)] hover:text-[var(--iot-primary-hover)] disabled:opacity-50"
               >
                 {savingPulse ? 'Guardando…' : 'Guardar'}
               </button>
             </div>
 
-            {/* Bloque blanco agrupado con Ajustes de pulso + Pulso 0.5sec > */}
-            <div className="mt-2.5 divide-y divide-[#EEEEEE] dark:divide-[var(--iot-surface-border)] bg-white dark:bg-[var(--iot-surface-1)]">
+            {/* Bloque agrupado con Ajustes de pulso + Pulso 0.5sec > */}
+            <div className="iot-crystal-card m-3 divide-y divide-[var(--iot-crystal-border)] rounded-[var(--radius-card)]">
               <div className="flex items-center justify-between px-5 py-4">
-                <span className="text-[14px] font-normal text-[#22252A] dark:text-[var(--iot-ink-primary)]">
+                <span className="text-[14px] font-normal text-[var(--iot-ink-primary)]">
                   Ajustes de pulso
                 </span>
                 <Switch
@@ -416,17 +416,17 @@ export const TactileSwitchControl: React.FC<TactileSwitchControlProps> = ({
                   onClick={() => setEditingPulseDuration((v) => !v)}
                   className="flex w-full items-center justify-between text-left"
                 >
-                  <span className="text-[14px] font-normal text-[#22252A] dark:text-[var(--iot-ink-primary)]">
+                  <span className="text-[14px] font-normal text-[var(--iot-ink-primary)]">
                     Pulso
                   </span>
-                  <span className="inline-flex items-center gap-1 text-[13px] text-[#8C9198] dark:text-[var(--iot-ink-secondary)]">
+                  <span className="inline-flex items-center gap-1 text-[13px] text-[var(--iot-ink-secondary)]">
                     <span>{Number(pulseSecondsDraft || 0.5).toFixed(1)}s</span>
                     <ChevronRight className="h-4 w-4 opacity-70" />
                   </span>
                 </button>
 
                 {editingPulseDuration && (
-                  <div className="mt-3 space-y-2.5 pt-2.5 border-t border-[#EEEEEE] dark:border-[var(--iot-surface-border)]">
+                  <div className="mt-3 space-y-2.5 pt-2.5 border-t border-[var(--iot-crystal-border)]">
                     <div className="flex flex-wrap gap-1.5">
                       {['0.5', '1.0', '1.5', '2.0', '5.0', '10.0', '30.0', '60.0'].map((preset) => (
                         <button
@@ -436,8 +436,8 @@ export const TactileSwitchControl: React.FC<TactileSwitchControlProps> = ({
                           className={cn(
                             'rounded-full px-2.5 py-1 text-xs font-medium transition-colors',
                             Number(pulseSecondsDraft).toFixed(1) === preset
-                              ? 'bg-[#3598FF] text-white'
-                              : 'bg-[#F4F5F7] dark:bg-[var(--iot-surface-2)] text-[#5A6068] dark:text-[var(--iot-ink-secondary)]'
+                              ? 'iot-crystal-btn-primary text-white'
+                              : 'iot-crystal-pill text-[var(--iot-ink-secondary)] hover:text-[var(--iot-ink-primary)]'
                           )}
                         >
                           {preset}s
@@ -459,7 +459,7 @@ export const TactileSwitchControl: React.FC<TactileSwitchControlProps> = ({
             </div>
 
             {/* Nota informativa con icono ⓘ */}
-            <div className="flex items-start gap-2 px-5 pt-3 text-[12px] leading-relaxed text-[#8C9198] dark:text-[var(--iot-ink-tertiary)]">
+            <div className="flex items-start gap-2 px-5 pt-1 text-[12px] leading-relaxed text-[var(--iot-ink-tertiary)]">
               <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />
               <span>
                 Cuando el modo de pulso está activado, el dispositivo se apagará automáticamente después del tiempo configurado tras cada encendido.
@@ -467,17 +467,17 @@ export const TactileSwitchControl: React.FC<TactileSwitchControlProps> = ({
             </div>
 
             {/* Enlace inferior de escenarios */}
-            <div className="px-5 pb-5 pt-6 text-center">
+            <div className="px-5 pb-5 pt-5 text-center">
               <button
                 type="button"
                 onClick={() => setShowInchingScenarios((v) => !v)}
-                className="text-[12.5px] font-medium text-[#3598FF] hover:underline"
+                className="text-[12.5px] font-medium text-[var(--iot-primary)] hover:underline"
               >
                 ¿En qué escenarios se utiliza el modo de pulso?
               </button>
 
               {showInchingScenarios && (
-                <div className="mt-3 rounded-xl bg-white dark:bg-[var(--iot-surface-1)] p-3.5 text-left text-[12px] text-[#4A4F57] dark:text-[var(--iot-ink-secondary)] space-y-1.5 shadow-xs">
+                <div className="iot-crystal-card mt-3 rounded-[var(--radius-md)] p-3.5 text-left text-[12px] text-[var(--iot-ink-secondary)] space-y-1.5">
                   <p>• <strong>Portones y puertas de garaje</strong>: envía un pulso breve (0.5s – 1.0s) como pulsador momentáneo.</p>
                   <p>• <strong>Cerraduras eléctricas y controles de acceso</strong>: libera el pestillo durante unos segundos y vuelve a bloquear automáticamente.</p>
                   <p>• <strong>Temporización de ahorro energético</strong>: apaga luces de pasillo, bombas o extractores tras un tiempo fijo.</p>

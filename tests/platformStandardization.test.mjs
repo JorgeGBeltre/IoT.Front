@@ -1,5 +1,8 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import {
   ONBOARDING_STAGE_LABELS,
   PROVISIONING_METHOD_PRESENTATION,
@@ -218,5 +221,76 @@ describe('Web Presentation Translation & Provisioning Standardization', () => {
     assert.equal(escapeCsvCell('-69.931212'), '"-69.931212"');
     assert.equal(escapeCsvCell('Sensor #1 "Norte"'), '"Sensor #1 ""Norte"""');
   });
+
+  it('synchronizes the canonical IotAppPalette (Light & Dark) and Liquid Crystal CSS layers', () => {
+    const testDir = path.dirname(fileURLToPath(import.meta.url));
+    const cssPath = path.resolve(testDir, '../src/index.css');
+    const css = fs.readFileSync(cssPath, 'utf8').toLowerCase();
+
+    // Canonical IotAppPalette.light tokens from IoT.App/lib/presentation/theme/app_tokens.dart
+    for (const lightToken of [
+      '--iot-background: #f6f7fb',
+      '--iot-surface: #ffffff',
+      '--iot-surface-secondary: #f3f5f9',
+      '--iot-border: #e1e1e1',
+      '--iot-primary: #1d6fe8',
+      '--iot-primary-hover: #1558c0',
+      '--iot-primary-accent: #2dadfe',
+      '--iot-primary-soft: #dbeefc',
+      '--iot-text-primary: #222222',
+      '--iot-text-secondary: #565b66',
+      '--iot-text-tertiary: #666a73',
+      '--iot-success: #2e7d32',
+      '--iot-warning: #b45309',
+      '--iot-warning-soft: #fceecf',
+      '--iot-danger: #c62828'
+    ]) {
+      assert.equal(
+        css.includes(lightToken),
+        true,
+        `Missing canonical Light token in src/index.css: ${lightToken}`
+      );
+    }
+
+    // Canonical IotAppPalette.dark tokens from IoT.App/lib/presentation/theme/app_tokens.dart
+    for (const darkToken of [
+      '--iot-background: #0d0d0d',
+      '--iot-surface: #1a1a1a',
+      '--iot-surface-secondary: #26282b',
+      '--iot-border: #2c2c2c',
+      '--iot-primary: #498fff',
+      '--iot-primary-hover: #2dadfe',
+      '--iot-primary-soft: #172b4d',
+      '--iot-text-primary: #f5f7fa',
+      '--iot-text-secondary: #a8b0bd',
+      '--iot-text-tertiary: #8e96a4',
+      '--iot-success: #61b334',
+      '--iot-warning: #ef961d',
+      '--iot-danger: #f1524b'
+    ]) {
+      assert.equal(
+        css.includes(darkToken),
+        true,
+        `Missing canonical Dark token in src/index.css: ${darkToken}`
+      );
+    }
+
+    // Liquid Crystal 3-tier material classes and reduced-transparency fallback
+    for (const crystalRule of [
+      '.iot-crystal-canvas',
+      '.iot-crystal-chrome',
+      '.iot-crystal-card',
+      '.iot-crystal-pill',
+      '.iot-crystal-input',
+      'prefers-reduced-transparency: reduce'
+    ]) {
+      assert.equal(
+        css.includes(crystalRule),
+        true,
+        `Missing Liquid Crystal rule in src/index.css: ${crystalRule}`
+      );
+    }
+  });
 });
+
 

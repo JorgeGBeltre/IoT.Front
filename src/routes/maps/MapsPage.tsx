@@ -81,7 +81,7 @@ export const MapsPage: React.FC = () => {
       />
 
       {/* Filter Bar: Search + Category + Status */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--iot-border)] bg-[var(--iot-surface)] p-3">
+      <div className="iot-crystal-card flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-card)] p-3">
         <div className="flex flex-wrap items-center gap-2">
           <TextInput
             placeholder="Buscar por nombre o serie..."
@@ -175,7 +175,7 @@ export const MapsPage: React.FC = () => {
 
         {/* Top-Right Summary Card */}
         {selectedDevice && (
-          <div className="hidden md:block absolute top-4 right-14 z-20 w-76 rounded-2xl border border-[var(--iot-border)] bg-[var(--iot-surface)]/95 p-4 shadow-xl backdrop-blur-md text-xs">
+          <div className="iot-crystal-chrome hidden md:block absolute top-4 right-14 z-20 w-76 rounded-[var(--radius-card)] border p-4 text-xs">
             <div className="flex items-center justify-between gap-2 pb-2 border-b border-[var(--iot-border)]">
               <div className="min-w-0">
                 <h4 className="truncate font-semibold text-[var(--iot-text-primary)]">

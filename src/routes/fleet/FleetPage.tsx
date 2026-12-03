@@ -315,7 +315,7 @@ export const FleetPage: React.FC = () => {
       type: newGeoType,
       center,
       radius: newGeoRadius,
-      color: '#3157d5',
+      color: '#1d6fe8',
       active: true
     };
 
@@ -818,7 +818,7 @@ export const FleetPage: React.FC = () => {
                       <div className="flex items-center gap-2">
                         <div
                           className="h-3 w-3 rounded-full"
-                          style={{ backgroundColor: geo.color || '#3157d5' }}
+                          style={{ backgroundColor: geo.color || '#1d6fe8' }}
                         />
                         <h4 className="text-sm font-semibold text-[var(--iot-text-primary)]">
                           {geo.name}
@@ -890,8 +890,8 @@ export const FleetPage: React.FC = () => {
 
       {/* New Geofence Modal */}
       {showNewGeofenceModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs">
-          <div className="w-full max-w-md rounded-xl border border-[var(--iot-border)] bg-[var(--iot-surface)] p-6 shadow-2xl">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-sm">
+          <div className="iot-crystal-chrome w-full max-w-md rounded-[22px] border p-6">
             <h3 className="text-base font-semibold text-[var(--iot-text-primary)]">
               Crear Nueva Geocerca
             </h3>

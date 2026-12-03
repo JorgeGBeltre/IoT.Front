@@ -107,8 +107,8 @@ export const OnboardingPage: React.FC = () => {
   };
 
   return (
-    <div className="flex min-h-screen flex-col bg-[var(--iot-surface-0)] text-[var(--iot-ink-primary)]">
-      <header className="flex h-16 items-center justify-between border-b border-[var(--iot-surface-border)] bg-[var(--iot-surface-1)] px-6">
+    <div className="iot-crystal-canvas flex min-h-screen flex-col text-[var(--iot-ink-primary)]">
+      <header className="iot-crystal-chrome flex h-16 items-center justify-between border-b px-6">
         <div className="flex items-center gap-3">
           <div className="iot-brand-gradient flex h-9 w-9 items-center justify-center rounded-xl text-white">
             <Layers className="h-5 w-5" />
@@ -214,7 +214,7 @@ export const OnboardingPage: React.FC = () => {
               <select
                 value={data.timeZone}
                 onChange={(e) => setData({ ...data, timeZone: e.target.value })}
-                className="h-11 w-full rounded-xl border border-[var(--iot-surface-border)] bg-[var(--iot-surface-2)] px-3 text-xs text-[var(--iot-ink-primary)] focus:border-[var(--iot-primary)] focus:outline-none"
+                className="iot-crystal-input h-11 w-full rounded-[var(--radius-input)] px-3 text-xs text-[var(--iot-ink-primary)] focus:border-[var(--iot-primary)] focus:outline-none"
               >
                 <option value="America/Santo_Domingo">Santo Domingo (UTC-4)</option>
                 <option value="America/Bogota">Bogotá / Lima (UTC-5)</option>

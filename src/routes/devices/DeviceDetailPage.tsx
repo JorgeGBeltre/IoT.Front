@@ -309,13 +309,13 @@ const DeviceEventsTab: React.FC<{ deviceId: string }> = ({ deviceId }) => {
                       <span
                         className={cn(
                           'relative z-10 mt-1 flex h-4 w-4 shrink-0 items-center justify-center rounded-full',
-                          isGlobalNewest ? 'bg-[#3598FF]/20' : 'bg-[#D5D8DE]/45 dark:bg-white/10'
+                          isGlobalNewest ? 'bg-[var(--iot-primary)]/20' : 'bg-[#D5D8DE]/45 dark:bg-white/10'
                         )}
                       >
                         <span
                           className={cn(
                             'h-2 w-2 rounded-full',
-                            isGlobalNewest ? 'bg-[#3598FF]' : 'bg-[#B8BDC6] dark:bg-white/40'
+                            isGlobalNewest ? 'bg-[var(--iot-primary)]' : 'bg-[#B8BDC6] dark:bg-white/40'
                           )}
                         />
                       </span>
@@ -1286,7 +1286,7 @@ export const DeviceDetailPage: React.FC = () => {
               }
             >
               {switchError && (
-                <div className="mb-3 rounded-xl border border-red-500/30 bg-red-500/10 px-3.5 py-2 text-xs text-red-600 dark:text-red-400">
+                <div className="mb-3 rounded-xl border border-[color:var(--iot-danger)]/30 bg-[var(--iot-danger-soft)] px-3.5 py-2 text-xs text-[var(--iot-danger)]">
                   {switchError}
                 </div>
               )}
@@ -1578,7 +1578,7 @@ export const DeviceDetailPage: React.FC = () => {
           )}
 
           {/* Contenedor agrupado limpio estilo Device Settings */}
-          <div className="mx-auto max-w-3xl space-y-5 rounded-2xl bg-[#F4F5F7] dark:bg-[var(--iot-surface-subtle)] p-4 sm:p-6">
+          <div className="iot-crystal-card mx-auto max-w-3xl space-y-5 rounded-[22px] p-4 sm:p-6">
             {/* Sección 1: Información básica */}
             <div>
               <h4 className="mb-2 px-1 text-xs font-medium text-[#8C9198] dark:text-[var(--iot-ink-tertiary)]">
@@ -1614,7 +1614,7 @@ export const DeviceDetailPage: React.FC = () => {
                   </span>
                   <span className="inline-flex items-center gap-1.5 text-[13px]">
                     {firmwareAvailability?.updateAvailable && firmwareAvailability.availableVersion ? (
-                      <span className="inline-flex items-center gap-1.5 font-medium text-[#3598FF]">
+                      <span className="inline-flex items-center gap-1.5 font-medium text-[var(--iot-primary)]">
                         <span className="h-2 w-2 rounded-full bg-[#F1524B]" />
                         <span>Nueva versión: {firmwareAvailability.availableVersion}</span>
                       </span>
@@ -1839,7 +1839,7 @@ export const DeviceDetailPage: React.FC = () => {
                     Ajustes de Wi-Fi
                   </span>
                   <span className="inline-flex items-center gap-1.5 text-[13px] text-[#8C9198] dark:text-[var(--iot-ink-secondary)]">
-                    <Wifi className="h-3.5 w-3.5 text-[#3598FF]" />
+                    <Wifi className="h-3.5 w-3.5 text-[var(--iot-primary)]" />
                     <span>{currentWifiSsid || 'Sin reportar'}</span>
                   </span>
                 </div>
@@ -1928,7 +1928,7 @@ export const DeviceDetailPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setConfirmUnbind(true)}
-                  className="flex w-full items-center justify-center rounded-2xl bg-white dark:bg-[var(--iot-surface-1)] px-5 py-4 text-[14.5px] font-medium text-[#E53935] shadow-[0_1px_3px_rgba(0,0,0,0.03)] transition-colors hover:bg-[#FFF5F5] dark:hover:bg-red-500/10"
+                  className="flex w-full items-center justify-center rounded-2xl border border-[color:var(--iot-danger)]/30 bg-[var(--iot-danger-soft)] px-5 py-4 text-[14.5px] font-medium text-[var(--iot-danger)] transition-colors hover:brightness-105"
                 >
                   Desvincular equipo
                 </button>
@@ -2197,10 +2197,10 @@ export const DeviceDetailPage: React.FC = () => {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-xs">
           <form
             onSubmit={handleSaveSettings}
-            className="w-full max-w-md rounded-2xl border border-[var(--iot-surface-border)] bg-white dark:bg-[var(--iot-surface-1)] p-5 shadow-2xl"
+            className="iot-crystal-chrome w-full max-w-md rounded-[22px] border p-5"
           >
             <div className="flex items-center justify-between pb-3 border-b border-black/5 dark:border-[var(--iot-surface-border)]">
-              <h3 className="text-sm font-semibold text-[#1A1D21] dark:text-[var(--iot-ink-primary)]">
+              <h3 className="text-sm font-semibold text-[var(--iot-ink-primary)]">
                 Nombre del dispositivo
               </h3>
               <button
@@ -2241,7 +2241,7 @@ export const DeviceDetailPage: React.FC = () => {
           <form
             onSubmit={handleSaveSettings}
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md overflow-hidden rounded-2xl border border-[#E5E7EB] dark:border-[var(--iot-surface-border)] bg-[#F4F5F7] dark:bg-[#111318] shadow-2xl"
+            className="iot-crystal-chrome w-full max-w-md overflow-hidden rounded-[22px] border"
           >
             {/* Header Bar */}
             <div className="flex items-center justify-between bg-white dark:bg-[#1A1D24] px-4 py-3.5 border-b border-[#ECEEF2] dark:border-[var(--iot-surface-border)]">
@@ -2292,7 +2292,7 @@ export const DeviceDetailPage: React.FC = () => {
                       <span className="text-[15px] font-normal text-[#1F2937] dark:text-[var(--iot-ink-primary)]">
                         {roomName}
                       </span>
-                      {isSelected && <Check className="h-4 w-4 text-[#3598FF]" />}
+                      {isSelected && <Check className="h-4 w-4 text-[var(--iot-primary)]" />}
                     </button>
                   );
                 })}
@@ -2305,9 +2305,9 @@ export const DeviceDetailPage: React.FC = () => {
       {/* Modal: Estado de encendido (Power-on State) */}
       {showStartupModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-xs">
-          <div className="w-full max-w-sm rounded-2xl border border-[var(--iot-surface-border)] bg-[#F4F5F7] dark:bg-[var(--iot-surface)] overflow-hidden shadow-2xl">
+          <div className="iot-crystal-chrome w-full max-w-sm rounded-[22px] border overflow-hidden">
             <div className="flex items-center justify-between bg-white dark:bg-[var(--iot-surface-1)] px-5 py-3.5 border-b border-black/5 dark:border-[var(--iot-surface-border)]">
-              <h3 className="text-sm font-semibold text-[#1A1D21] dark:text-[var(--iot-ink-primary)]">
+              <h3 className="text-sm font-semibold text-[var(--iot-ink-primary)]">
                 Estado de encendido
               </h3>
               <button
@@ -2343,7 +2343,7 @@ export const DeviceDetailPage: React.FC = () => {
                         {opt.desc}
                       </span>
                     </div>
-                    {selected && <Check className="h-5 w-5 text-[#3598FF]" strokeWidth={2.2} />}
+                    {selected && <Check className="h-5 w-5 text-[var(--iot-primary)]" strokeWidth={2.2} />}
                   </button>
                 );
               })}
@@ -2355,11 +2355,11 @@ export const DeviceDetailPage: React.FC = () => {
       {/* Modal: Información básica del dispositivo (botón 𝑖) */}
       {showInfoModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-xs">
-          <div className="w-full max-w-md rounded-2xl border border-[var(--iot-surface-border)] bg-white dark:bg-[var(--iot-surface-1)] p-5 shadow-2xl">
+          <div className="iot-crystal-chrome w-full max-w-md rounded-[22px] border p-5">
             <div className="flex items-center justify-between pb-3 border-b border-black/5 dark:border-[var(--iot-surface-border)]">
               <div className="flex items-center gap-2.5">
                 <DisplayAsIconBadge displayAs={currentDisplayOption.id} size="sm" />
-                <h3 className="text-sm font-semibold text-[#1A1D21] dark:text-[var(--iot-ink-primary)]">
+                <h3 className="text-sm font-semibold text-[var(--iot-ink-primary)]">
                   Información del dispositivo
                 </h3>
               </div>
@@ -2451,7 +2451,7 @@ export const DeviceDetailPage: React.FC = () => {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-xs">
           {smartSceneStep === 'trigger' ? (
             /* Vista: Set Trigger (Configurar disparador - Screenshot 5) */
-            <div className="w-full max-w-md overflow-hidden rounded-2xl border border-[var(--iot-surface-border)] bg-[#F4F5F7] dark:bg-[var(--iot-surface)] shadow-2xl">
+            <div className="iot-crystal-chrome w-full max-w-md overflow-hidden rounded-[22px] border">
               <div className="flex items-center justify-between bg-white dark:bg-[var(--iot-surface-1)] px-5 py-3.5 border-b border-black/5 dark:border-[var(--iot-surface-border)]">
                 <button
                   type="button"
@@ -2460,7 +2460,7 @@ export const DeviceDetailPage: React.FC = () => {
                 >
                   <ArrowLeft className="h-5 w-5" />
                 </button>
-                <h3 className="text-[16px] font-semibold text-[#1A1D21] dark:text-[var(--iot-ink-primary)]">
+                <h3 className="text-[16px] font-semibold text-[var(--iot-ink-primary)]">
                   Configurar disparador
                 </h3>
                 <span className="w-7" />
@@ -2543,7 +2543,7 @@ export const DeviceDetailPage: React.FC = () => {
             </div>
           ) : smartSceneStep === 'action' ? (
             /* Vista: Action (Acción de escena - Screenshot 2) */
-            <div className="w-full max-w-md overflow-hidden rounded-2xl border border-[var(--iot-surface-border)] bg-[#F4F5F7] dark:bg-[var(--iot-surface)] shadow-2xl">
+            <div className="iot-crystal-chrome w-full max-w-md overflow-hidden rounded-[22px] border">
               <div className="flex items-center justify-between bg-white dark:bg-[var(--iot-surface-1)] px-5 py-3.5 border-b border-black/5 dark:border-[var(--iot-surface-border)]">
                 <button
                   type="button"
@@ -2552,7 +2552,7 @@ export const DeviceDetailPage: React.FC = () => {
                 >
                   <ArrowLeft className="h-5 w-5" />
                 </button>
-                <h3 className="text-[16px] font-semibold text-[#1A1D21] dark:text-[var(--iot-ink-primary)]">
+                <h3 className="text-[16px] font-semibold text-[var(--iot-ink-primary)]">
                   Acción
                 </h3>
                 <button
@@ -2561,7 +2561,7 @@ export const DeviceDetailPage: React.FC = () => {
                     setNewSceneActionConfigured(true);
                     setSmartSceneStep('add');
                   }}
-                  className="text-[15px] font-medium text-[#1A1D21] dark:text-[var(--iot-ink-primary)] hover:text-[#3598FF]"
+                  className="text-[15px] font-medium text-[var(--iot-ink-primary)] hover:text-[var(--iot-primary)]"
                 >
                   Guardar
                 </button>
@@ -2581,7 +2581,7 @@ export const DeviceDetailPage: React.FC = () => {
                         className="flex h-[74px] items-center justify-center gap-2 rounded-[10px] bg-[#F8F9FB] dark:bg-[var(--iot-surface-2)] transition-colors hover:bg-[#F0F3F8]"
                       >
                         {selected && (
-                          <span className="flex h-[21px] w-[21px] items-center justify-center rounded-full bg-[#3598FF] text-white">
+                          <span className="flex h-[21px] w-[21px] items-center justify-center rounded-full bg-[var(--iot-primary)] text-white">
                             <Check className="h-3.5 w-3.5" strokeWidth={2.8} />
                           </span>
                         )}
@@ -2589,7 +2589,7 @@ export const DeviceDetailPage: React.FC = () => {
                           className={cn(
                             'text-[15px]',
                             selected
-                              ? 'font-medium text-[#3598FF]'
+                              ? 'font-medium text-[var(--iot-primary)]'
                               : 'font-normal text-[#333333] dark:text-[var(--iot-ink-primary)]'
                           )}
                         >
@@ -2604,7 +2604,7 @@ export const DeviceDetailPage: React.FC = () => {
             </div>
           ) : smartSceneStep === 'add' ? (
             /* Vista: Add (Añadir escena - If / Then - Screenshot 4) */
-            <div className="w-full max-w-md overflow-hidden rounded-2xl border border-[var(--iot-surface-border)] bg-[#F4F5F7] dark:bg-[var(--iot-surface)] shadow-2xl">
+            <div className="iot-crystal-chrome w-full max-w-md overflow-hidden rounded-[22px] border">
               <div className="flex items-center justify-between bg-white dark:bg-[var(--iot-surface-1)] px-5 py-3.5 border-b border-black/5 dark:border-[var(--iot-surface-border)]">
                 <button
                   type="button"
@@ -2613,7 +2613,7 @@ export const DeviceDetailPage: React.FC = () => {
                 >
                   <ArrowLeft className="h-5 w-5" />
                 </button>
-                <h3 className="text-[16px] font-semibold text-[#1A1D21] dark:text-[var(--iot-ink-primary)]">
+                <h3 className="text-[16px] font-semibold text-[var(--iot-ink-primary)]">
                   Añadir
                 </h3>
                 <button
@@ -2644,7 +2644,7 @@ export const DeviceDetailPage: React.FC = () => {
                     ]);
                     setSmartSceneStep('list');
                   }}
-                  className="text-[15px] font-medium text-[#1A1D21] dark:text-[var(--iot-ink-primary)] hover:text-[#3598FF]"
+                  className="text-[15px] font-medium text-[var(--iot-ink-primary)] hover:text-[var(--iot-primary)]"
                 >
                   Guardar
                 </button>
@@ -2654,7 +2654,7 @@ export const DeviceDetailPage: React.FC = () => {
                 {/* Sección If (Si esto activa) */}
                 <div>
                   <div className="mb-3 flex items-baseline gap-1.5">
-                    <span className="text-[22px] font-bold text-[#1A1D21] dark:text-[var(--iot-ink-primary)]">
+                    <span className="text-[22px] font-bold text-[var(--iot-ink-primary)]">
                       Si
                     </span>
                     <span className="text-[13px] text-[#8C9198]">esto activa</span>
@@ -2676,7 +2676,7 @@ export const DeviceDetailPage: React.FC = () => {
                 {/* Sección Then (Entonces esas acciones) */}
                 <div>
                   <div className="mb-3 flex items-baseline gap-1.5">
-                    <span className="text-[22px] font-bold text-[#1A1D21] dark:text-[var(--iot-ink-primary)]">
+                    <span className="text-[22px] font-bold text-[var(--iot-ink-primary)]">
                       Entonces
                     </span>
                     <span className="text-[13px] text-[#8C9198]">esas acciones</span>
@@ -2708,7 +2708,7 @@ export const DeviceDetailPage: React.FC = () => {
                 >
                   <ChevronLeft className="h-5 w-5" />
                 </button>
-                <h3 className="text-[15px] font-semibold text-[#1A1D21] dark:text-[var(--iot-ink-primary)]">
+                <h3 className="text-[15px] font-semibold text-[var(--iot-ink-primary)]">
                   Escena inteligente
                 </h3>
                 <button
@@ -2737,7 +2737,7 @@ export const DeviceDetailPage: React.FC = () => {
                     className={cn(
                       'text-[15px] transition-colors',
                       smartSceneTab === 'scenes'
-                        ? 'font-bold text-[#1A1D21] dark:text-[var(--iot-ink-primary)]'
+                        ? 'font-bold text-[var(--iot-ink-primary)]'
                         : 'font-normal text-[#8C9198] dark:text-[var(--iot-ink-tertiary)]'
                     )}
                   >
@@ -2746,7 +2746,7 @@ export const DeviceDetailPage: React.FC = () => {
                   <span
                     className={cn(
                       'h-[3px] w-4 rounded-full transition-colors',
-                      smartSceneTab === 'scenes' ? 'bg-[#3598FF]' : 'bg-transparent'
+                      smartSceneTab === 'scenes' ? 'bg-[var(--iot-primary)]' : 'bg-transparent'
                     )}
                   />
                 </button>
@@ -2759,7 +2759,7 @@ export const DeviceDetailPage: React.FC = () => {
                     className={cn(
                       'text-[15px] transition-colors',
                       smartSceneTab === 'log'
-                        ? 'font-bold text-[#1A1D21] dark:text-[var(--iot-ink-primary)]'
+                        ? 'font-bold text-[var(--iot-ink-primary)]'
                         : 'font-normal text-[#8C9198] dark:text-[var(--iot-ink-tertiary)]'
                     )}
                   >
@@ -2768,7 +2768,7 @@ export const DeviceDetailPage: React.FC = () => {
                   <span
                     className={cn(
                       'h-[3px] w-4 rounded-full transition-colors',
-                      smartSceneTab === 'log' ? 'bg-[#3598FF]' : 'bg-transparent'
+                      smartSceneTab === 'log' ? 'bg-[var(--iot-primary)]' : 'bg-transparent'
                     )}
                   />
                 </button>
@@ -2884,7 +2884,7 @@ export const DeviceDetailPage: React.FC = () => {
       {/* Modal: Ajustes de pulso desde Settings (Inching Settings - Screenshot 4) */}
       {showPulseSettingsModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-xs">
-          <div className="w-full max-w-md overflow-hidden rounded-2xl border border-[var(--iot-surface-border)] bg-[#F4F5F7] dark:bg-[var(--iot-surface)] shadow-2xl">
+          <div className="iot-crystal-chrome w-full max-w-md overflow-hidden rounded-[22px] border">
             <div className="flex items-center justify-between bg-white dark:bg-[var(--iot-surface-1)] px-5 py-3.5 border-b border-black/5 dark:border-[var(--iot-surface-border)]">
               <button
                 type="button"
@@ -2893,7 +2893,7 @@ export const DeviceDetailPage: React.FC = () => {
               >
                 <ChevronLeft className="h-5 w-5" />
               </button>
-              <h3 className="text-[15px] font-semibold text-[#1A1D21] dark:text-[var(--iot-ink-primary)]">
+              <h3 className="text-[15px] font-semibold text-[var(--iot-ink-primary)]">
                 Ajustes de pulso
               </h3>
               <button
@@ -2920,7 +2920,7 @@ export const DeviceDetailPage: React.FC = () => {
                     setSavingSettings(false);
                   }
                 }}
-                className="text-[14px] font-semibold text-[#1A1D21] dark:text-[var(--iot-ink-primary)] hover:text-[#3598FF]"
+                className="text-[14px] font-semibold text-[var(--iot-ink-primary)] hover:text-[var(--iot-primary)]"
               >
                 Guardar
               </button>
@@ -2955,7 +2955,7 @@ export const DeviceDetailPage: React.FC = () => {
                       className={cn(
                         'rounded-full px-2.5 py-1 text-xs font-medium transition-colors',
                         Number(pulseSecModalDraft).toFixed(1) === preset
-                          ? 'bg-[#3598FF] text-white'
+                          ? 'bg-[var(--iot-primary)] text-white'
                           : 'bg-[#F4F5F7] dark:bg-[var(--iot-surface-2)] text-[#5A6068] dark:text-[var(--iot-ink-secondary)]'
                       )}
                     >
@@ -2977,7 +2977,7 @@ export const DeviceDetailPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setShowInchingScenariosInfo((v) => !v)}
-                className="text-[12.5px] font-medium text-[#3598FF] hover:underline"
+                className="text-[12.5px] font-medium text-[var(--iot-primary)] hover:underline"
               >
                 ¿En qué escenarios se utiliza el modo de pulso?
               </button>
@@ -2996,9 +2996,9 @@ export const DeviceDetailPage: React.FC = () => {
       {/* Modal: Unidades de temperatura (Temp. Units - °C / °F) */}
       {showTempUnitModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-xs">
-          <div className="w-full max-w-sm overflow-hidden rounded-2xl border border-[var(--iot-surface-border)] bg-[#F4F5F7] dark:bg-[var(--iot-surface)] shadow-2xl">
+          <div className="iot-crystal-chrome w-full max-w-sm overflow-hidden rounded-[22px] border">
             <div className="flex items-center justify-between bg-white dark:bg-[var(--iot-surface-1)] px-5 py-3.5 border-b border-black/5 dark:border-[var(--iot-surface-border)]">
-              <h3 className="text-sm font-semibold text-[#1A1D21] dark:text-[var(--iot-ink-primary)]">
+              <h3 className="text-sm font-semibold text-[var(--iot-ink-primary)]">
                 Unidades de temperatura
               </h3>
               <button
@@ -3028,7 +3028,7 @@ export const DeviceDetailPage: React.FC = () => {
                     <span className="text-sm font-medium text-[#22252A] dark:text-[var(--iot-ink-primary)]">
                       {u.label}
                     </span>
-                    {selected && <Check className="h-5 w-5 text-[#3598FF]" strokeWidth={2.2} />}
+                    {selected && <Check className="h-5 w-5 text-[var(--iot-primary)]" strokeWidth={2.2} />}
                   </button>
                 );
               })}

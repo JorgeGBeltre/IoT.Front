@@ -497,8 +497,8 @@ export const DeviceTypeSelect: React.FC<DeviceTypeSelectProps> = ({
 
       {/* Menú Desplegable con grupos indentados exactos a los screenshots 1 & 2 */}
       {isOpen && (
-        <div className="absolute left-0 top-[calc(100%+4px)] z-50 w-full rounded-lg border border-[var(--iot-surface-border)] bg-[var(--iot-surface-1)] shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-100">
-          <div className="border-b border-[var(--iot-surface-border)] p-2 bg-[var(--iot-surface-0)]">
+        <div className="iot-crystal-chrome absolute left-0 top-[calc(100%+4px)] z-50 w-full rounded-[var(--radius-md)] border overflow-hidden animate-in fade-in zoom-in-95 duration-100">
+          <div className="border-b border-[var(--iot-crystal-border)] p-2">
             <div className="relative">
               <Search className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--iot-ink-tertiary)]" />
               <input
@@ -506,7 +506,7 @@ export const DeviceTypeSelect: React.FC<DeviceTypeSelectProps> = ({
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Buscar rastreador (R11, R12L-F, GV55, VT100, TK103)..."
-                className="h-7 w-full rounded-md border border-[var(--iot-surface-border)] bg-[var(--iot-surface-1)] pl-8 pr-2.5 text-xs text-[var(--iot-ink-primary)] placeholder-[var(--iot-ink-tertiary)] focus:border-[#3157D5] focus:outline-none"
+                className="iot-crystal-input h-7 w-full rounded-[var(--radius-sm)] pl-8 pr-2.5 text-xs text-[var(--iot-ink-primary)] placeholder-[var(--iot-ink-tertiary)] focus:border-[var(--iot-primary)] focus:outline-none"
                 autoFocus
               />
             </div>
@@ -538,8 +538,8 @@ export const DeviceTypeSelect: React.FC<DeviceTypeSelectProps> = ({
                           className={cn(
                             'cursor-pointer pl-8 pr-4 py-1.5 text-xs transition-colors truncate',
                             isSelected
-                              ? 'bg-[#1976D2] text-white font-medium'
-                              : 'text-[var(--iot-ink-primary)] hover:bg-[#1976D2] hover:text-white'
+                              ? 'bg-[var(--iot-primary)] text-white font-medium'
+                              : 'text-[var(--iot-ink-primary)] hover:bg-[var(--iot-primary-soft)] hover:text-[var(--iot-primary)]'
                           )}
                         >
                           {item.model}

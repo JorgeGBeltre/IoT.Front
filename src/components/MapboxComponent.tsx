@@ -149,7 +149,7 @@ export const MapboxComponent: React.FC<MapboxComponentProps> = ({
             ? '#f1524b'
             : isOnline
               ? '#61b334'
-              : '#94a3b8';
+              : '#8e96a4';
 
         return {
           type: 'Feature',
@@ -360,7 +360,7 @@ export const MapboxComponent: React.FC<MapboxComponentProps> = ({
             'text-optional': true
           },
           paint: {
-            'text-color': resolvedTheme === 'dark' ? '#f8fafc' : '#1e293b',
+            'text-color': resolvedTheme === 'dark' ? '#f5f7fa' : '#222222',
             'text-halo-color': resolvedTheme === 'dark' ? '#0d0d0d' : '#ffffff',
             'text-halo-width': 1.5
           }
@@ -703,7 +703,7 @@ export const MapboxComponent: React.FC<MapboxComponentProps> = ({
             type="button"
             onClick={handleFitAll}
             title="Encuadrar todos los dispositivos visibles"
-            className="flex items-center gap-1.5 rounded-xl border border-[var(--iot-surface-border)] bg-[var(--iot-surface-1)]/95 px-2.5 py-1.5 text-xs font-medium text-[var(--iot-ink-secondary)] hover:text-[var(--iot-ink-primary)] backdrop-blur-md shadow-sm cursor-pointer"
+            className="iot-crystal-chrome flex items-center gap-1.5 rounded-[var(--radius-md)] border px-2.5 py-1.5 text-xs font-medium text-[var(--iot-ink-secondary)] hover:text-[var(--iot-ink-primary)] cursor-pointer"
           >
             <Maximize2 className="h-3.5 w-3.5" />
             <span className="hidden sm:inline">Encuadrar todos ({resolvedDevices.length})</span>
@@ -713,7 +713,7 @@ export const MapboxComponent: React.FC<MapboxComponentProps> = ({
 
       {/* Interactive Device Info Card (Bottom-Left) */}
       {showSelectedCard && selectedEntry && (
-        <div className="absolute bottom-4 left-4 z-10 w-80 max-w-[calc(100%-2rem)] rounded-2xl border border-[var(--iot-surface-border)] bg-[var(--iot-surface-1)]/95 p-4 shadow-xl backdrop-blur-md text-xs">
+        <div className="iot-crystal-chrome absolute bottom-4 left-4 z-10 w-80 max-w-[calc(100%-2rem)] rounded-[var(--radius-card)] border p-4 text-xs">
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
               <div className="flex items-center gap-1.5">

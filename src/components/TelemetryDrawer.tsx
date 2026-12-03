@@ -150,14 +150,14 @@ export const TelemetryDrawer: React.FC<TelemetryDrawerProps> = ({ device, onClos
 
   return (
     <div
-      className="fixed inset-0 z-40 flex justify-end bg-black/50"
+      className="fixed inset-0 z-40 flex justify-end bg-black/45 backdrop-blur-xs"
       onClick={onClose}
     >
       <aside
-        className="flex h-full w-full max-w-md flex-col border-l border-[var(--iot-surface-border)] bg-[var(--iot-surface-1)] shadow-lg"
+        className="iot-crystal-chrome flex h-full w-full max-w-md flex-col border-l"
         onClick={(e) => e.stopPropagation()}
       >
-        <header className="flex items-center justify-between border-b border-[var(--iot-surface-border)] px-5 py-3">
+        <header className="flex items-center justify-between border-b border-[var(--iot-crystal-border)] px-5 py-3.5">
           <div className="flex min-w-0 flex-col leading-tight">
             <h2 className="truncate text-sm font-semibold text-[var(--iot-ink-primary)]">
               {device.name}

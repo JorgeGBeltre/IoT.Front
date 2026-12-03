@@ -1,9 +1,6 @@
 /**
- * Design-system primitives — sobrio, profesional, consistente.
- * Reglas:
- *   - Un único acento (azul petróleo #3157d5, var(--iot-primary)). Semánticos (success/warning/danger) sólo cuando significan algo.
- *   - Bordes moderados (6-10px), sin glassmorphism, sin pulsos excesivos.
- *   - Tipografía Inter + mono para identificadores.
+ * Design-system primitives — Liquid Crystal + IotAppPalette unificada.
+ * Fuente canónica de color: IoT.App/lib/presentation/theme/app_tokens.dart.
  */
 import React from 'react';
 import { Loader2, Eye, EyeOff } from 'lucide-react';
@@ -27,7 +24,7 @@ export const PageHeader: React.FC<PageHeaderProps> = ({ title, subtitle, icon: I
   <div className="flex flex-col gap-4 border-b border-[var(--iot-surface-border)] pb-5 sm:flex-row sm:items-start sm:justify-between">
     <div className="flex items-start gap-3">
       {Icon && (
-        <div className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-md border border-[var(--iot-surface-border)] bg-[var(--iot-surface-2)] text-[var(--iot-ink-secondary)]">
+        <div className="iot-crystal-pill flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-[var(--radius-sm)] text-[var(--iot-primary)]">
           <Icon className="h-4 w-4" />
         </div>
       )}
@@ -59,15 +56,14 @@ export interface PanelProps {
 export const Panel: React.FC<PanelProps> = ({ title, subtitle, actions, padded = true, tone = 'flat', className, children }) => (
   <section
     className={cn(
-      'rounded-lg border',
-      tone === 'hero'
-        ? 'border-[color:var(--iot-primary)]/30 bg-[var(--iot-surface-elevated)] shadow-md ring-1 ring-[color:var(--iot-ring-brand)]'
-        : 'border-[var(--iot-surface-border)] bg-[var(--iot-surface-1)]',
+      'iot-crystal-card rounded-[var(--radius-card)]',
+      tone === 'hero' &&
+        'border-[color:var(--iot-primary)]/35 ring-1 ring-[color:var(--iot-ring-brand)]',
       className
     )}
   >
     {(title || actions) && (
-      <header className="flex items-center justify-between gap-3 border-b border-[var(--iot-surface-border)] px-4 py-3">
+      <header className="flex items-center justify-between gap-3 border-b border-[var(--iot-crystal-border)] px-4 py-3">
         <div className="flex flex-col gap-0.5">
           {title && <h2 className="text-sm font-semibold text-[var(--iot-ink-primary)]">{title}</h2>}
           {subtitle && <p className="text-xs text-[var(--iot-ink-secondary)]">{subtitle}</p>}
@@ -103,20 +99,19 @@ export const Button: React.FC<ButtonProps> = ({
   ...rest
 }) => {
   const base =
-    'inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50';
+    'inline-flex items-center justify-center gap-1.5 font-medium transition-all disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer';
   const sizes: Record<ButtonSize, string> = {
-    sm: 'h-7 px-2.5 text-xs',
-    md: 'h-9 px-3.5 text-sm'
+    sm: 'h-7 rounded-[var(--radius-sm)] px-2.5 text-xs',
+    md: 'h-9 rounded-[var(--radius-button)] px-3.5 text-sm'
   };
   const variants: Record<ButtonVariant, string> = {
-    primary:
-      'bg-[var(--iot-accent-500)] text-white hover:bg-[color-mix(in_srgb,var(--iot-accent-500),white_8%)] active:bg-[color-mix(in_srgb,var(--iot-accent-500),black_8%)]',
+    primary: 'iot-crystal-btn-primary font-semibold',
     secondary:
-      'border border-[var(--iot-surface-border)] bg-[var(--iot-surface-2)] text-[var(--iot-ink-primary)] hover:bg-[var(--iot-surface-3)]',
+      'iot-crystal-pill text-[var(--iot-ink-primary)] hover:border-[color:var(--iot-primary)]/40 hover:bg-[var(--iot-surface-3)]',
     ghost:
-      'text-[var(--iot-ink-secondary)] hover:bg-[var(--iot-surface-2)] hover:text-[var(--iot-ink-primary)]',
+      'rounded-[var(--radius-sm)] text-[var(--iot-ink-secondary)] hover:bg-[var(--iot-surface-2)]/80 hover:text-[var(--iot-ink-primary)]',
     danger:
-      'border border-[color:var(--iot-danger)]/30 bg-[color:var(--iot-danger)]/10 text-[var(--iot-danger)] hover:bg-[color:var(--iot-danger)]/20'
+      'border border-[color:var(--iot-danger)]/35 bg-[var(--iot-danger-soft)] text-[var(--iot-danger)] hover:brightness-105'
   };
   return (
     <button
@@ -168,9 +163,9 @@ export const StatCard: React.FC<StatCardProps> = ({
     <Component
       onClick={onClick}
       className={cn(
-        'group flex min-w-0 flex-col gap-2 rounded-lg border border-[var(--iot-surface-border)] bg-[var(--iot-surface-1)] px-4 py-3 text-left transition-colors',
-        onClick && 'cursor-pointer hover:border-[var(--iot-accent-500)]/50 hover:bg-[var(--iot-surface-2)]',
-        active && 'border-[var(--iot-accent-500)]/70 bg-[var(--iot-surface-2)]'
+        'iot-crystal-card group flex min-w-0 flex-col gap-2 rounded-[var(--radius-card)] px-4 py-3.5 text-left transition-all',
+        onClick && 'iot-crystal-card-interactive cursor-pointer',
+        active && 'border-[color:var(--iot-primary)]/65 ring-1 ring-[color:var(--iot-ring-brand)]'
       )}
     >
       <div className="flex items-center justify-between gap-2">
@@ -217,16 +212,16 @@ export interface BadgeProps {
 
 export const Badge: React.FC<BadgeProps> = ({ tone = 'neutral', children, className }) => {
   const toneStyles: Record<BadgeTone, string> = {
-    neutral: 'bg-[color:var(--iot-surface-2)] text-[var(--iot-ink-secondary)] border-[var(--iot-surface-border)]',
-    success: 'bg-[color:var(--iot-success)]/10 text-[var(--iot-success)] border-[color:var(--iot-success)]/30',
-    warning: 'bg-[color:var(--iot-warning)]/10 text-[var(--iot-warning)] border-[color:var(--iot-warning)]/30',
-    danger: 'bg-[color:var(--iot-danger)]/10 text-[var(--iot-danger)] border-[color:var(--iot-danger)]/30',
-    accent: 'bg-[color:var(--iot-accent-500)]/12 text-[var(--iot-accent-300)] border-[color:var(--iot-accent-500)]/30'
+    neutral: 'iot-crystal-pill text-[var(--iot-ink-secondary)]',
+    success: 'bg-[var(--iot-success-soft)] text-[var(--iot-success)] border-[color:var(--iot-success)]/30',
+    warning: 'bg-[var(--iot-warning-soft)] text-[var(--iot-warning)] border-[color:var(--iot-warning)]/30',
+    danger: 'bg-[var(--iot-danger-soft)] text-[var(--iot-danger)] border-[color:var(--iot-danger)]/30',
+    accent: 'bg-[var(--iot-primary-soft)] text-[var(--iot-accent-ink)] border-[color:var(--iot-primary)]/28'
   };
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1 rounded-sm border px-1.5 py-0.5 text-[11px] font-medium',
+        'inline-flex items-center gap-1 rounded-[var(--radius-badge)] border px-2 py-0.5 text-[11px] font-semibold shadow-[inset_0_1px_0_var(--iot-crystal-specular)]',
         toneStyles[tone],
         className
       )}
@@ -318,7 +313,7 @@ export interface EmptyStateProps {
 export const EmptyState: React.FC<EmptyStateProps> = ({ title, description, icon: Icon, action }) => (
   <div className="flex flex-col items-center justify-center gap-3 px-6 py-16 text-center">
     {Icon && (
-      <div className="flex h-12 w-12 items-center justify-center rounded-lg border border-[var(--iot-surface-border)] bg-[var(--iot-surface-2)] text-[var(--iot-ink-tertiary)]">
+      <div className="iot-crystal-pill flex h-12 w-12 items-center justify-center rounded-[var(--radius-md)] text-[var(--iot-ink-tertiary)]">
         <Icon className="h-5 w-5" />
       </div>
     )}
@@ -360,7 +355,7 @@ export function DataTable<T>({ columns, rows, rowKey, onRowClick, empty, dense }
     <div className="overflow-x-auto">
       <table className="w-full border-collapse text-sm">
         <thead>
-          <tr className="border-b border-[var(--iot-surface-border)] bg-[var(--iot-surface-2)]/40 text-[11px] font-medium text-[var(--iot-ink-secondary)]">
+          <tr className="border-b border-[var(--iot-crystal-border)] bg-[var(--iot-crystal-input)] text-[11px] font-semibold text-[var(--iot-ink-secondary)]">
             {columns.map((c) => (
               <th
                 key={c.key}
@@ -416,7 +411,7 @@ export const TextInput = React.forwardRef<HTMLInputElement, TextInputProps>(
         ref={ref}
         {...rest}
         className={cn(
-          'h-9 w-full rounded-md border border-[var(--iot-surface-border)] bg-[var(--iot-surface-2)] text-sm text-[var(--iot-ink-primary)] placeholder-[var(--iot-ink-tertiary)] transition-colors focus:border-[var(--iot-accent-500)] focus:outline-none',
+          'iot-crystal-input h-9 w-full rounded-[var(--radius-input)] text-sm text-[var(--iot-ink-primary)] placeholder-[var(--iot-ink-tertiary)] transition-all focus:border-[var(--iot-primary)] focus:bg-[var(--iot-surface-1)] focus:outline-none focus:ring-2 focus:ring-[var(--iot-ring-brand)]',
           Icon ? 'pl-8 pr-3' : 'px-3',
           className
         )}
@@ -441,7 +436,7 @@ export const SelectInput: React.FC<SelectInputProps> = ({ icon: Icon, className,
     <select
       {...rest}
       className={cn(
-        'h-9 rounded-md border border-[var(--iot-surface-border)] bg-[var(--iot-surface-2)] text-xs text-[var(--iot-ink-primary)] transition-colors focus:border-[var(--iot-accent-500)] focus:outline-none',
+        'iot-crystal-input h-9 rounded-[var(--radius-input)] text-xs text-[var(--iot-ink-primary)] transition-all focus:border-[var(--iot-primary)] focus:bg-[var(--iot-surface-1)] focus:outline-none focus:ring-2 focus:ring-[var(--iot-ring-brand)]',
         Icon ? 'pl-8 pr-7' : 'px-3',
         className
       )}
@@ -496,13 +491,13 @@ export const FloatingInput: React.FC<FloatingInputProps> = ({
     <div className="flex flex-col gap-1 w-full">
       <div
         className={cn(
-          'relative flex items-center rounded-lg border bg-[var(--iot-surface-2)] transition-all duration-200',
+          'iot-crystal-input relative flex items-center rounded-[var(--radius-input)] transition-all duration-200',
           isFocused
-            ? 'border-[var(--iot-accent-500)] ring-2 ring-[var(--iot-accent-500)]/15 bg-[var(--iot-surface-1)] shadow-sm'
+            ? 'border-[var(--iot-primary)] ring-2 ring-[var(--iot-ring-brand)] bg-[var(--iot-surface-1)]'
             : error
             ? 'border-[var(--iot-danger)] ring-1 ring-[var(--iot-danger)]/20'
-            : 'border-[var(--iot-surface-border)] hover:border-[var(--iot-surface-border-strong)]',
-          rest.disabled && 'opacity-60 cursor-not-allowed bg-[var(--iot-surface-2)]/60'
+            : 'hover:border-[var(--iot-surface-border-strong)]',
+          rest.disabled && 'opacity-60 cursor-not-allowed'
         )}
       >
         {Icon && (
@@ -616,13 +611,13 @@ export const FloatingSelect: React.FC<FloatingSelectProps> = ({
     <div className="flex flex-col gap-1 w-full">
       <div
         className={cn(
-          'relative flex items-center rounded-md border bg-[var(--iot-surface-2)] transition-all',
+          'iot-crystal-input relative flex items-center rounded-[var(--radius-input)] transition-all',
           isFocused
-            ? 'border-[var(--iot-accent-500)] ring-1 ring-[var(--iot-accent-500)]/20 shadow-sm'
+            ? 'border-[var(--iot-primary)] ring-2 ring-[var(--iot-ring-brand)] bg-[var(--iot-surface-1)]'
             : error
             ? 'border-[var(--iot-danger)]'
-            : 'border-[var(--iot-surface-border)] hover:border-[var(--iot-surface-border-strong)]',
-          rest.disabled && 'opacity-60 cursor-not-allowed bg-[var(--iot-surface-2)]/60'
+            : 'hover:border-[var(--iot-surface-border-strong)]',
+          rest.disabled && 'opacity-60 cursor-not-allowed'
         )}
       >
         {Icon && (
@@ -689,7 +684,7 @@ export const TextArea: React.FC<TextAreaProps> = ({ className, ...rest }) => (
   <textarea
     {...rest}
     className={cn(
-      'w-full rounded-md border border-[var(--iot-surface-border)] bg-[var(--iot-surface-2)] p-2.5 text-xs text-[var(--iot-ink-primary)] placeholder-[var(--iot-ink-tertiary)] transition-colors focus:border-[var(--iot-accent-500)] focus:outline-none',
+      'iot-crystal-input w-full rounded-[var(--radius-input)] p-2.5 text-xs text-[var(--iot-ink-primary)] placeholder-[var(--iot-ink-tertiary)] transition-all focus:border-[var(--iot-primary)] focus:bg-[var(--iot-surface-1)] focus:outline-none focus:ring-2 focus:ring-[var(--iot-ring-brand)]',
       className
     )}
   />
@@ -744,11 +739,11 @@ export const Switch: React.FC<SwitchProps> = ({
           }
         }}
         className={cn(
-          'relative inline-flex flex-shrink-0 rounded-full transition-colors duration-200 ease-in-out focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--iot-primary)] focus-visible:ring-offset-2',
+          'relative inline-flex flex-shrink-0 rounded-full transition-all duration-200 ease-in-out focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--iot-primary)] focus-visible:ring-offset-2',
           currentSize.track,
           checked
-            ? 'bg-[var(--iot-primary)]'
-            : 'bg-[var(--iot-surface-border)]'
+            ? 'iot-crystal-btn-primary'
+            : 'iot-crystal-input bg-[var(--iot-surface-border)]'
         )}
       >
         <span

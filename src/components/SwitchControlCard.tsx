@@ -176,12 +176,12 @@ export const SwitchControlCard: React.FC<SwitchControlCardProps> = ({
           setShowDetailModal(true);
         }}
         className={cn(
-          'group relative flex flex-col justify-between rounded-2xl border p-4 cursor-pointer transition-all duration-200 select-none',
+          'iot-crystal-card iot-crystal-card-interactive group relative flex flex-col justify-between rounded-[var(--radius-card)] p-4 cursor-pointer select-none',
           isSelected
-            ? 'border-[var(--iot-primary)] bg-[var(--iot-primary-soft)]/50 ring-2 ring-[var(--iot-primary)]/20'
+            ? 'border-[var(--iot-primary)] bg-[var(--iot-primary-soft)]/55 ring-2 ring-[var(--iot-ring-brand)]'
             : isPowerActive
-            ? 'border-[var(--iot-border)] bg-[var(--iot-surface)] hover:border-[var(--iot-primary)]/60'
-            : 'border-[var(--iot-border)] bg-[var(--iot-surface)]/70 hover:bg-[var(--iot-surface)] hover:border-[var(--iot-border-hover)]'
+            ? 'hover:border-[var(--iot-primary)]/60'
+            : 'opacity-95 hover:opacity-100'
         )}
       >
         {/* Card Header */}
@@ -307,8 +307,8 @@ export const SwitchControlCard: React.FC<SwitchControlCardProps> = ({
 
       {/* Selected Detailed View Modal (Tactile control) */}
       {showDetailModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs">
-          <div className="w-full max-w-lg rounded-2xl border border-[var(--iot-border)] bg-[var(--iot-surface)] p-6 shadow-2xl animate-scale-up">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-sm">
+          <div className="iot-crystal-chrome w-full max-w-lg rounded-[22px] border p-6 animate-scale-up">
             {/* Modal Header */}
             <div className="flex items-center justify-between pb-3 border-b border-[var(--iot-border)]">
               <div>

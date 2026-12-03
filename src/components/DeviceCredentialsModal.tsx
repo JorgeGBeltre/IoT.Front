@@ -123,14 +123,14 @@ export const DeviceCredentialsModal: React.FC<DeviceCredentialsModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/60 p-4"
+      className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/55 p-4 backdrop-blur-sm"
       onClick={onClose}
     >
       <div
-        className="mt-16 w-full max-w-2xl rounded-lg border border-[var(--iot-surface-border)] bg-[var(--iot-surface-1)] shadow-lg"
+        className="iot-crystal-chrome mt-16 w-full max-w-2xl rounded-[22px] border"
         onClick={(e) => e.stopPropagation()}
       >
-        <header className="flex items-center justify-between border-b border-[var(--iot-surface-border)] px-5 py-3">
+        <header className="flex items-center justify-between border-b border-[var(--iot-crystal-border)] px-5 py-3.5">
           <div className="flex items-center gap-2">
             <ShieldCheck className="h-4 w-4 text-[var(--iot-accent-500)]" />
             <h2 className="text-sm font-semibold text-[var(--iot-ink-primary)]">

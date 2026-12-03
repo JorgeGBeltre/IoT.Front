@@ -206,7 +206,7 @@ export const MapComponent: React.FC<MapComponentProps> = ({
       const isOnline =
         item.device.operationalStatus === 'Online' ||
         item.device.operationalStatus === 'Moving';
-      const fill = isSelected ? '#498fff' : isOnline ? '#61b334' : '#64748b';
+      const fill = isSelected ? '#498fff' : isOnline ? '#61b334' : '#8e96a4';
 
       const escapeHtml = (raw: string): string =>
         String(raw ?? '').replace(/[&<>"']/g, (ch) => {
@@ -473,7 +473,7 @@ export const MapComponent: React.FC<MapComponentProps> = ({
           <button
             type="button"
             onClick={handleFitAll}
-            className="flex items-center gap-1.5 rounded-xl border border-[var(--iot-surface-border)] bg-[var(--iot-surface-1)]/95 px-3 py-1.5 text-xs font-medium text-[var(--iot-ink-primary)] shadow-sm backdrop-blur-md cursor-pointer"
+            className="iot-crystal-chrome flex items-center gap-1.5 rounded-[var(--radius-md)] border px-3 py-1.5 text-xs font-medium text-[var(--iot-ink-primary)] cursor-pointer"
           >
             <Maximize2 className="h-3.5 w-3.5 text-[var(--iot-primary)]" />
             <span>Encuadrar todos ({resolvedDevices.length})</span>
@@ -482,7 +482,7 @@ export const MapComponent: React.FC<MapComponentProps> = ({
       )}
 
       {showCard && selectedEntry && (
-        <div className="absolute bottom-4 left-4 z-[400] w-80 max-w-[calc(100%-2rem)] rounded-2xl border border-[var(--iot-surface-border)] bg-[var(--iot-surface-1)]/95 p-4 shadow-xl backdrop-blur-md text-xs">
+        <div className="iot-crystal-chrome absolute bottom-4 left-4 z-[400] w-80 max-w-[calc(100%-2rem)] rounded-[var(--radius-card)] border p-4 text-xs">
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
               <div className="flex items-center gap-1.5">

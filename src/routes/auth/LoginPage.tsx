@@ -456,7 +456,7 @@ export const LoginPage: React.FC = () => {
         {/* Marca superior (Logo + IoT Nexus + Subtítulo) */}
         <div className="relative z-10 flex items-center gap-4">
           {/* Emblema geométrico circular estilizado con gradiente de la paleta */}
-          <div className="relative flex h-14 w-14 items-center justify-center rounded-full bg-[#0d1627] border border-white/10 shadow-lg shadow-black/40 overflow-hidden">
+          <div className="relative flex h-14 w-14 items-center justify-center rounded-full bg-[var(--iot-navy-hover)] border border-white/15 shadow-lg shadow-black/40 overflow-hidden">
             {/* Anillos de color de la paleta institucional */}
             <svg
               className="absolute inset-0 h-full w-full"
@@ -486,10 +486,10 @@ export const LoginPage: React.FC = () => {
               <defs>
                 <linearGradient id="nexus-gradient-primary" x1="0" y1="0" x2="100" y2="100">
                   <stop offset="0%" stopColor="var(--iot-primary)" />
-                  <stop offset="100%" stopColor="#7394fa" />
+                  <stop offset="100%" stopColor="var(--iot-primary-accent)" />
                 </linearGradient>
                 <linearGradient id="nexus-gradient-secondary" x1="100" y1="100" x2="0" y2="0">
-                  <stop offset="0%" stopColor="#2747b5" />
+                  <stop offset="0%" stopColor="var(--iot-primary-hover)" />
                   <stop offset="100%" stopColor="var(--iot-primary)" />
                 </linearGradient>
               </defs>
@@ -521,9 +521,9 @@ export const LoginPage: React.FC = () => {
       </div>
 
       {/* ==================================================================== */}
-      {/* PANEL DERECHO: FORMULARIO Y CONTROLES (Fiel a la referencia)         */}
+      {/* PANEL DERECHO: FORMULARIO Y CONTROLES (Liquid Crystal + IotAppPalette)*/}
       {/* ==================================================================== */}
-      <div className="relative flex-1 min-h-screen flex flex-col justify-between p-6 sm:p-10 lg:p-14 bg-[var(--iot-surface-0)] overflow-y-auto">
+      <div className="iot-crystal-canvas relative flex-1 min-h-screen flex flex-col justify-between p-6 sm:p-10 lg:p-14 overflow-y-auto">
         {/* Controles superiores derechos: Selector de idioma y ThemeToggle */}
         <div className="flex items-center justify-end gap-2.5 z-20">
           {/* Selector de idioma píldora */}
@@ -531,7 +531,7 @@ export const LoginPage: React.FC = () => {
             type="button"
             onClick={() => setLang(lang === 'es' ? 'en' : 'es')}
             title={lang === 'es' ? 'Switch to English' : 'Cambiar a Español'}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-[var(--iot-surface-border)] bg-[var(--iot-surface-1)] hover:bg-[var(--iot-surface-2)] text-[var(--iot-ink-secondary)] hover:text-[var(--iot-ink-primary)] text-xs font-semibold shadow-sm transition-colors cursor-pointer"
+            className="iot-crystal-pill flex items-center gap-1.5 px-3 py-1.5 rounded-full hover:bg-[var(--iot-surface-2)] text-[var(--iot-ink-secondary)] hover:text-[var(--iot-ink-primary)] text-xs font-semibold transition-colors cursor-pointer"
           >
             <Globe className="h-3.5 w-3.5" />
             <span className="uppercase">{lang}</span>
@@ -539,8 +539,8 @@ export const LoginPage: React.FC = () => {
           </button>
 
           {/* Selector de tema */}
-          <div className="flex items-center justify-center p-0.5 rounded-full border border-[var(--iot-surface-border)] bg-[var(--iot-surface-1)] shadow-sm">
-            <ThemeToggle className="hover:bg-[var(--iot-surface-2)]" />
+          <div className="flex items-center justify-center">
+            <ThemeToggle />
           </div>
         </div>
 
@@ -561,9 +561,9 @@ export const LoginPage: React.FC = () => {
             </div>
           </div>
 
-          <div className="rounded-2xl bg-[var(--iot-surface-1)] border border-[var(--iot-surface-border)] shadow-xl shadow-slate-900/5 dark:shadow-black/40 overflow-hidden transition-all">
-            {/* Franja superior de acento con el color primario de la paleta */}
-            <div className="h-1.5 w-full bg-[var(--iot-primary)]" />
+          <div className="iot-crystal-chrome rounded-[22px] border overflow-hidden transition-all">
+            {/* Franja superior de acento con el gradiente de la paleta */}
+            <div className="iot-brand-gradient h-1.5 w-full" />
 
             <div className="p-7 sm:p-9">
               {/* Encabezado dinámico según vista */}
@@ -660,7 +660,7 @@ export const LoginPage: React.FC = () => {
                   <button
                     type="submit"
                     disabled={loading}
-                    className="w-full h-12 mt-2 rounded-xl bg-[var(--iot-primary)] hover:bg-[var(--iot-primary-hover)] active:scale-[0.99] text-white font-semibold text-sm transition-all shadow-md shadow-[var(--iot-primary)]/20 flex items-center justify-center gap-2 cursor-pointer disabled:opacity-70 disabled:cursor-not-allowed"
+                    className="iot-crystal-btn-primary w-full h-12 mt-2 rounded-[var(--radius-button)] font-semibold text-sm transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-70 disabled:cursor-not-allowed"
                   >
                     {loading ? (
                       <>
@@ -744,7 +744,7 @@ export const LoginPage: React.FC = () => {
                   <button
                     type="submit"
                     disabled={loading}
-                    className="w-full h-11 rounded-xl bg-[var(--iot-primary)] hover:bg-[var(--iot-primary-hover)] text-white font-semibold text-sm shadow-md shadow-[var(--iot-primary)]/20 transition-all cursor-pointer disabled:opacity-70"
+                    className="iot-crystal-btn-primary w-full h-11 rounded-[var(--radius-button)] font-semibold text-sm transition-all cursor-pointer disabled:opacity-70"
                   >
                     {loading ? <Loader2 className="h-4 w-4 animate-spin mx-auto" /> : t.registerButton}
                   </button>

@@ -212,20 +212,20 @@ export const RootLayout: React.FC = () => {
   };
 
   return (
-    <div className="flex h-screen w-screen overflow-hidden bg-[var(--iot-surface-0)] text-[var(--iot-ink-primary)]">
+    <div className="iot-crystal-canvas flex h-screen w-screen overflow-hidden text-[var(--iot-ink-primary)]">
       {/* ================================================================== */}
       {/* SIDEBAR DESKTOP                                                    */}
       {/* ================================================================== */}
       <aside
         className={cn(
-          'hidden flex-col border-r border-[var(--iot-surface-border)] bg-[var(--iot-surface-1)] transition-[width] duration-200 md:flex z-20',
+          'iot-crystal-chrome hidden flex-col border-r transition-[width] duration-200 md:flex z-20',
           sidebarCollapsed ? 'w-16' : 'w-60'
         )}
       >
         {/* Brand Header */}
-        <div className="flex h-14 items-center justify-between border-b border-[var(--iot-surface-border)] px-3">
+        <div className="flex h-14 items-center justify-between border-b border-[var(--iot-crystal-border)] px-3">
           <div className="flex items-center gap-2.5 overflow-hidden">
-            <div className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg border border-[var(--iot-surface-border)] bg-[var(--iot-primary)] text-white shadow-sm">
+            <div className="iot-crystal-btn-primary flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-xl text-white">
               <Layers className="h-4 w-4" />
             </div>
             {!sidebarCollapsed && (
@@ -261,10 +261,10 @@ export const RootLayout: React.FC = () => {
                     title={sidebarCollapsed ? item.label : undefined}
                     className={({ isActive }) =>
                       cn(
-                        'group flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13px] font-medium transition-colors',
+                        'group flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-[13px] font-medium transition-all',
                         isActive
-                          ? 'bg-[var(--iot-primary-soft)] text-[var(--iot-primary)] font-semibold'
-                          : 'text-[var(--iot-ink-secondary)] hover:bg-[var(--iot-surface-2)] hover:text-[var(--iot-ink-primary)]'
+                          ? 'bg-[var(--iot-primary-soft)] text-[var(--iot-primary)] font-semibold shadow-[inset_0_1px_0_var(--iot-crystal-specular)]'
+                          : 'text-[var(--iot-ink-secondary)] hover:bg-[var(--iot-surface-2)]/80 hover:text-[var(--iot-ink-primary)]'
                       )
                     }
                   >
@@ -278,7 +278,7 @@ export const RootLayout: React.FC = () => {
         </nav>
 
         {/* Sidebar Footer */}
-        <div className="border-t border-[var(--iot-surface-border)] p-2">
+        <div className="border-t border-[var(--iot-crystal-border)] p-2">
           <button
             onClick={handleLogout}
             className={cn(
@@ -302,10 +302,10 @@ export const RootLayout: React.FC = () => {
             className="fixed inset-0 bg-black/40 backdrop-blur-sm"
             onClick={() => setMobileMenuOpen(false)}
           />
-          <div className="relative flex w-72 flex-col bg-[var(--iot-surface-1)] shadow-xl border-r border-[var(--iot-surface-border)]">
-            <div className="flex h-14 items-center justify-between border-b border-[var(--iot-surface-border)] px-4">
+          <div className="iot-crystal-chrome relative flex w-72 flex-col border-r">
+            <div className="flex h-14 items-center justify-between border-b border-[var(--iot-crystal-border)] px-4">
               <div className="flex items-center gap-2.5">
-                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--iot-primary)] text-white">
+                <div className="iot-crystal-btn-primary flex h-8 w-8 items-center justify-center rounded-xl text-white">
                   <Layers className="h-4 w-4" />
                 </div>
                 <span className="font-semibold text-sm">IoT Nexus</span>
@@ -363,12 +363,12 @@ export const RootLayout: React.FC = () => {
         {/* ================================================================ */}
         {/* TOPBAR INTERACTIVO (UI.md §4)                                     */}
         {/* ================================================================ */}
-        <header className="flex h-14 flex-shrink-0 items-center justify-between border-b border-[var(--iot-surface-border)] bg-[var(--iot-surface-1)] px-4 sm:px-6 z-10">
+        <header className="iot-crystal-chrome flex h-14 flex-shrink-0 items-center justify-between border-b px-4 sm:px-6 z-10">
           <div className="flex items-center gap-3">
             {/* Mobile Hamburger Button */}
             <button
               onClick={() => setMobileMenuOpen(true)}
-              className="flex h-8 w-8 items-center justify-center rounded-md border border-[var(--iot-surface-border)] text-[var(--iot-ink-secondary)] md:hidden hover:bg-[var(--iot-surface-2)]"
+              className="iot-crystal-pill flex h-8 w-8 items-center justify-center rounded-[var(--radius-sm)] text-[var(--iot-ink-secondary)] md:hidden hover:bg-[var(--iot-surface-2)]"
             >
               <Menu className="h-4 w-4" />
             </button>
@@ -382,7 +382,7 @@ export const RootLayout: React.FC = () => {
             <div className="relative">
               <button
                 onClick={() => setTenantDropdownOpen(!tenantDropdownOpen)}
-                className="flex items-center gap-1.5 rounded-lg border border-[var(--iot-surface-border)] bg-[var(--iot-surface-2)] px-2.5 py-1.5 text-xs font-medium text-[var(--iot-ink-primary)] hover:border-[var(--iot-primary)] transition-colors"
+                className="iot-crystal-pill flex items-center gap-1.5 rounded-[var(--radius-sm)] px-2.5 py-1.5 text-xs font-medium text-[var(--iot-ink-primary)] hover:border-[var(--iot-primary)] transition-colors"
               >
                 <Building2 className="h-3.5 w-3.5 text-[var(--iot-primary)]" />
                 <span className="max-w-[130px] truncate sm:max-w-[180px]">
@@ -392,7 +392,7 @@ export const RootLayout: React.FC = () => {
               </button>
 
               {tenantDropdownOpen && (
-                <div className="absolute left-0 mt-1 w-56 rounded-lg border border-[var(--iot-surface-border)] bg-[var(--iot-surface-1)] p-1 shadow-lg z-50">
+                <div className="iot-crystal-chrome absolute left-0 mt-1.5 w-56 rounded-[var(--radius-md)] border p-1.5 z-50">
                   <div className="px-2 py-1.5 text-[11px] font-semibold text-[var(--iot-ink-secondary)]">
                     Espacios de trabajo
                   </div>
@@ -431,14 +431,14 @@ export const RootLayout: React.FC = () => {
               <input
                 type="text"
                 placeholder="Buscar dispositivo o activo... (⌘K)"
-                className="h-8 w-60 rounded-lg border border-[var(--iot-surface-border)] bg-[var(--iot-surface-2)] pl-8 pr-2.5 text-xs text-[var(--iot-ink-primary)] placeholder-[var(--iot-ink-tertiary)] focus:border-[var(--iot-primary)] focus:outline-none transition-colors"
+                className="iot-crystal-input h-8 w-60 rounded-[var(--radius-sm)] pl-8 pr-2.5 text-xs text-[var(--iot-ink-primary)] placeholder-[var(--iot-ink-tertiary)] focus:border-[var(--iot-primary)] focus:bg-[var(--iot-surface-1)] focus:outline-none transition-all"
               />
             </div>
 
             {/* Quick Action: Registrar Dispositivo */}
             <button
               onClick={() => setRegisterDeviceModalOpen(true)}
-              className="flex items-center gap-1.5 rounded-lg bg-[var(--iot-primary)] px-3 py-1.5 text-xs font-semibold text-white shadow-sm hover:bg-[var(--iot-primary-hover)] transition-colors"
+              className="iot-crystal-btn-primary flex items-center gap-1.5 rounded-[var(--radius-sm)] px-3 py-1.5 text-xs font-semibold text-white transition-all cursor-pointer"
             >
               <Plus className="h-3.5 w-3.5" />
               <span className="hidden sm:inline">Registrar</span>
@@ -470,7 +470,7 @@ export const RootLayout: React.FC = () => {
             {/* Botón Centro de Notificaciones (UI.md §4 & §H) */}
             <button
               onClick={() => setNotificationDrawerOpen(true)}
-              className="relative flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--iot-surface-border)] text-[var(--iot-ink-secondary)] hover:bg-[var(--iot-surface-2)] transition-colors"
+              className="iot-crystal-pill relative flex h-8 w-8 items-center justify-center rounded-[var(--radius-sm)] text-[var(--iot-ink-secondary)] hover:bg-[var(--iot-surface-2)] transition-colors cursor-pointer"
               title="Centro de notificaciones y alertas en tiempo real"
             >
               <Bell className="h-4 w-4" />
@@ -485,9 +485,9 @@ export const RootLayout: React.FC = () => {
             <div className="relative">
               <button
                 onClick={() => setUserMenuOpen(!userMenuOpen)}
-                className="flex items-center gap-2 rounded-lg border border-[var(--iot-surface-border)] p-1 hover:border-[var(--iot-primary)] transition-colors"
+                className="iot-crystal-pill flex items-center gap-2 rounded-[var(--radius-sm)] p-1 hover:border-[var(--iot-primary)] transition-colors cursor-pointer"
               >
-                <div className="flex h-7 w-7 items-center justify-center rounded-md bg-[var(--iot-primary-soft)] text-xs font-bold text-[var(--iot-primary)]">
+                <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[var(--iot-primary-soft)] text-xs font-bold text-[var(--iot-primary)]">
                   {userInitial}
                 </div>
                 <div className="hidden flex-col text-left leading-tight sm:flex">
@@ -502,7 +502,7 @@ export const RootLayout: React.FC = () => {
               </button>
 
               {userMenuOpen && (
-                <div className="absolute right-0 mt-1 w-48 rounded-lg border border-[var(--iot-surface-border)] bg-[var(--iot-surface-1)] p-1 shadow-lg z-50">
+                <div className="iot-crystal-chrome absolute right-0 mt-1.5 w-48 rounded-[var(--radius-md)] border p-1.5 z-50">
                   <div className="border-b border-[var(--iot-surface-border)] px-3 py-2 text-xs">
                     <p className="font-semibold text-[var(--iot-ink-primary)]">{user?.fullName || 'Usuario'}</p>
                     <p className="truncate text-[10px] text-[var(--iot-ink-tertiary)]">{user?.email}</p>
@@ -568,7 +568,7 @@ export const RootLayout: React.FC = () => {
         {/* ================================================================ */}
         {/* MAIN BODY ROUTE CONTAINER                                         */}
         {/* ================================================================ */}
-        <main className="flex-1 overflow-y-auto bg-[var(--iot-surface-0)]">
+        <main className="flex-1 overflow-y-auto bg-transparent">
           <div className="mx-auto max-w-[1440px] px-4 py-6 sm:px-6">
             <Outlet />
           </div>

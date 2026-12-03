@@ -34,7 +34,7 @@ export function ThemeToggle({ className }: ThemeToggleProps) {
       aria-label={`Tema: ${MODOS[actual].nombre}. Cambiar a ${MODOS[siguiente].nombre.toLowerCase()}`}
       title={`Tema: ${MODOS[actual].nombre} (clic para ${MODOS[siguiente].nombre})`}
       className={cn(
-        'inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-[var(--iot-ink-secondary)] transition-colors duration-150 hover:bg-[var(--iot-surface-2)] hover:text-[var(--iot-ink-primary)] border border-transparent hover:border-[var(--iot-surface-border)] focus:outline-none focus:ring-1 focus:ring-[var(--iot-accent-500)]',
+        'iot-crystal-pill inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-[var(--iot-ink-secondary)] transition-colors duration-150 hover:bg-[var(--iot-surface-2)] hover:text-[var(--iot-ink-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--iot-ring-brand)]',
         className
       )}
     >

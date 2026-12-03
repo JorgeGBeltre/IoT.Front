@@ -213,7 +213,7 @@ export const TelemetryPage: React.FC = () => {
           <span className="text-xs text-[var(--iot-text-secondary)] mr-1">Variables:</span>
           {metricKeys.map((key, idx) => {
             const isSelected = selectedMetrics.includes(key);
-            const colors = ['#3157d5', '#10b981', '#f59e0b', '#8b5cf6'];
+            const colors = ['#1d6fe8', '#61b334', '#ef961d', '#2dadfe'];
             const color = colors[idx % colors.length];
 
             return (
@@ -364,8 +364,8 @@ const MultiLineChart: React.FC<MultiLineChartProps> = ({ samples, selectedMetric
   const maxT = Math.max(...parsedTimes);
   const timeSpan = Math.max(1, maxT - minT);
 
-  // Colors per series
-  const seriesColors = ['#3157d5', '#10b981', '#f59e0b', '#8b5cf6'];
+  // Colors per series (canonical IotAppPalette accents)
+  const seriesColors = ['#1d6fe8', '#61b334', '#ef961d', '#2dadfe'];
 
   // Calculate global min and max for selected metrics
   let globalMin = Infinity;

@@ -425,7 +425,7 @@ export const SwitchAutomationModal: React.FC<SwitchAutomationModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-sm"
       role="dialog"
       aria-modal="true"
       aria-labelledby="switch-automation-title"
@@ -433,7 +433,7 @@ export const SwitchAutomationModal: React.FC<SwitchAutomationModalProps> = ({
         if (e.target === e.currentTarget && !saving) onClose();
       }}
     >
-      <div className="flex max-h-[92vh] w-full max-w-md flex-col overflow-hidden rounded-2xl border border-[var(--iot-surface-border)] bg-[#F4F5F7] dark:bg-[var(--iot-surface)] text-[#1A1D21] dark:text-[var(--iot-ink-primary)] shadow-2xl">
+      <div className="iot-crystal-chrome flex max-h-[92vh] w-full max-w-md flex-col overflow-hidden rounded-[22px] border text-[var(--iot-ink-primary)]">
         {/* Sub-vista dedicada: Acción (Switch: ON | OFF) */}
         {showActionPicker ? (
           <>
@@ -452,7 +452,7 @@ export const SwitchAutomationModal: React.FC<SwitchAutomationModalProps> = ({
               <button
                 type="button"
                 onClick={() => setShowActionPicker(false)}
-                className="px-1.5 py-0.5 text-[15px] font-semibold text-[#1A1D21] dark:text-[var(--iot-ink-primary)] hover:text-[#3598FF]"
+                className="px-1.5 py-0.5 text-[15px] font-semibold text-[#1A1D21] dark:text-[var(--iot-ink-primary)] hover:text-[var(--iot-primary)]"
               >
                 Guardar
               </button>
@@ -473,14 +473,14 @@ export const SwitchAutomationModal: React.FC<SwitchAutomationModalProps> = ({
                         className="flex h-[74px] items-center justify-center gap-2 rounded-[10px] bg-[#F8F9FB] dark:bg-[var(--iot-surface-2)] text-[15px] transition-colors"
                       >
                         {active && (
-                          <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#3598FF] text-white">
+                          <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[var(--iot-primary)] text-white">
                             <Check className="h-3.5 w-3.5" strokeWidth={2.5} />
                           </span>
                         )}
                         <span
                           className={cn(
                             active
-                              ? 'font-medium text-[#3598FF]'
+                              ? 'font-medium text-[var(--iot-primary)]'
                               : 'font-normal text-[#333333] dark:text-[var(--iot-ink-primary)]'
                           )}
                         >
@@ -511,7 +511,7 @@ export const SwitchAutomationModal: React.FC<SwitchAutomationModalProps> = ({
               <button
                 type="button"
                 onClick={() => setShowRepeatPicker(false)}
-                className="px-1.5 py-0.5 text-[15px] font-semibold text-[#1A1D21] dark:text-[var(--iot-ink-primary)] hover:text-[#3598FF]"
+                className="px-1.5 py-0.5 text-[15px] font-semibold text-[#1A1D21] dark:text-[var(--iot-ink-primary)] hover:text-[var(--iot-primary)]"
               >
                 Guardar
               </button>
@@ -530,7 +530,7 @@ export const SwitchAutomationModal: React.FC<SwitchAutomationModalProps> = ({
                       <span className="text-[15px] font-normal text-[#1F2937] dark:text-[var(--iot-ink-primary)]">
                         {day.full.slice(0, 3)}
                       </span>
-                      {active && <Check className="h-4 w-4 text-[#3598FF]" strokeWidth={2.3} />}
+                      {active && <Check className="h-4 w-4 text-[var(--iot-primary)]" strokeWidth={2.3} />}
                     </button>
                   );
                 })}
@@ -631,7 +631,7 @@ export const SwitchAutomationModal: React.FC<SwitchAutomationModalProps> = ({
               type="button"
               disabled={saving}
               onClick={() => handleSaveEntry()}
-              className="px-1.5 py-0.5 text-[14.5px] font-medium text-[#1A1D21] dark:text-[var(--iot-ink-primary)] hover:text-[#3598FF] disabled:opacity-50"
+              className="px-1.5 py-0.5 text-[14.5px] font-medium text-[#1A1D21] dark:text-[var(--iot-ink-primary)] hover:text-[var(--iot-primary)] disabled:opacity-50"
             >
               {saving ? 'Guardando…' : 'Guardar'}
             </button>
@@ -689,7 +689,7 @@ export const SwitchAutomationModal: React.FC<SwitchAutomationModalProps> = ({
                 </button>
 
                 {showRepeatPicker && (
-                  <div className="border-t border-[#EEEEEE] dark:border-[var(--iot-surface-border)] px-5 py-3.5 space-y-3">
+                  <div className="border-t border-[var(--iot-crystal-border)] px-5 py-3.5 space-y-3">
                     <div className="flex flex-wrap gap-1.5 text-xs">
                       {[
                         { label: 'Una sola vez', mask: 0 },
@@ -704,8 +704,8 @@ export const SwitchAutomationModal: React.FC<SwitchAutomationModalProps> = ({
                           className={cn(
                             'rounded-full px-3 py-1 font-medium transition-colors',
                             weekdaysMask === p.mask
-                              ? 'bg-[#3598FF] text-white'
-                              : 'bg-[#F4F5F7] dark:bg-[var(--iot-surface-2)] text-[#5A6068]'
+                              ? 'bg-[var(--iot-primary)] text-white'
+                              : 'iot-crystal-pill text-[var(--iot-ink-secondary)]'
                           )}
                         >
                           {p.label}
@@ -723,8 +723,8 @@ export const SwitchAutomationModal: React.FC<SwitchAutomationModalProps> = ({
                             className={cn(
                               'flex h-8 items-center justify-center rounded-lg text-xs font-semibold transition-colors',
                               active
-                                ? 'bg-[#3598FF] text-white'
-                                : 'bg-[#F4F5F7] dark:bg-[var(--iot-surface-2)] text-[#5A6068]'
+                                ? 'bg-[var(--iot-primary)] text-white'
+                                : 'iot-crystal-pill text-[var(--iot-ink-secondary)]'
                             )}
                             title={day.full}
                           >
@@ -754,7 +754,7 @@ export const SwitchAutomationModal: React.FC<SwitchAutomationModalProps> = ({
                 </button>
 
                 {showActionPicker && (
-                  <div className="divide-y divide-[#EEEEEE] dark:divide-[var(--iot-surface-border)] border-t border-[#EEEEEE] dark:border-[var(--iot-surface-border)] px-5">
+                  <div className="divide-y divide-[var(--iot-crystal-border)] border-t border-[var(--iot-crystal-border)] px-5">
                     {(['on', 'off'] as const).map((st) => (
                       <button
                         key={st}
@@ -766,7 +766,7 @@ export const SwitchAutomationModal: React.FC<SwitchAutomationModalProps> = ({
                         className="flex w-full items-center justify-between py-3 text-left text-xs font-medium"
                       >
                         <span>{st === 'on' ? 'ON (Encender)' : 'OFF (Apagar)'}</span>
-                        {actionSwitch === st && <Check className="h-4 w-4 text-[#3598FF]" />}
+                        {actionSwitch === st && <Check className="h-4 w-4 text-[var(--iot-primary)]" />}
                       </button>
                     ))}
                   </div>
@@ -809,7 +809,7 @@ export const SwitchAutomationModal: React.FC<SwitchAutomationModalProps> = ({
                 </button>
 
                 {showActionPicker && (
-                  <div className="divide-y divide-[#EEEEEE] dark:divide-[var(--iot-surface-border)] border-t border-[#EEEEEE] dark:border-[var(--iot-surface-border)] px-5">
+                  <div className="divide-y divide-[var(--iot-crystal-border)] border-t border-[var(--iot-crystal-border)] px-5">
                     {(['on', 'off'] as const).map((st) => (
                       <button
                         key={st}
@@ -821,7 +821,7 @@ export const SwitchAutomationModal: React.FC<SwitchAutomationModalProps> = ({
                         className="flex w-full items-center justify-between py-3 text-left text-xs font-medium"
                       >
                         <span>{st === 'on' ? 'ON (Encender)' : 'OFF (Apagar)'}</span>
-                        {actionSwitch === st && <Check className="h-4 w-4 text-[#3598FF]" />}
+                        {actionSwitch === st && <Check className="h-4 w-4 text-[var(--iot-primary)]" />}
                       </button>
                     ))}
                   </div>
@@ -866,7 +866,7 @@ export const SwitchAutomationModal: React.FC<SwitchAutomationModalProps> = ({
                   </span>
                 </button>
                 {editingStartDateTime && (
-                  <div className="border-t border-[#EEEEEE] dark:border-[var(--iot-surface-border)] px-5 py-3">
+                  <div className="border-t border-[var(--iot-crystal-border)] px-5 py-3">
                     <input
                       type="text"
                       value={loopStartDateTime}
@@ -896,7 +896,7 @@ export const SwitchAutomationModal: React.FC<SwitchAutomationModalProps> = ({
                   </span>
                 </button>
                 {showLoopDurationWheel && (
-                  <div className="flex items-center justify-around border-t border-[#EEEEEE] dark:border-[var(--iot-surface-border)] px-6 py-2">
+                  <div className="flex items-center justify-around border-t border-[var(--iot-crystal-border)] px-6 py-2">
                     <DrumWheelColumn
                       itemCount={24}
                       selectedIndex={loopHours}
@@ -929,7 +929,7 @@ export const SwitchAutomationModal: React.FC<SwitchAutomationModalProps> = ({
                   </span>
                 </button>
                 {showActionPicker && (
-                  <div className="divide-y divide-[#EEEEEE] dark:divide-[var(--iot-surface-border)] border-t border-[#EEEEEE] dark:border-[var(--iot-surface-border)] px-5">
+                  <div className="divide-y divide-[var(--iot-crystal-border)] border-t border-[var(--iot-crystal-border)] px-5">
                     {(['on', 'off'] as const).map((st) => (
                       <button
                         key={st}
@@ -941,7 +941,7 @@ export const SwitchAutomationModal: React.FC<SwitchAutomationModalProps> = ({
                         className="flex w-full items-center justify-between py-3 text-left text-xs font-medium"
                       >
                         <span>{st === 'on' ? 'ON (Encender)' : 'OFF (Apagar)'}</span>
-                        {actionSwitch === st && <Check className="h-4 w-4 text-[#3598FF]" />}
+                        {actionSwitch === st && <Check className="h-4 w-4 text-[var(--iot-primary)]" />}
                       </button>
                     ))}
                   </div>
@@ -969,8 +969,8 @@ export const SwitchAutomationModal: React.FC<SwitchAutomationModalProps> = ({
                   className={cn(
                     'rounded-full px-3 py-1 text-xs font-medium',
                     selectedChannel === 0
-                      ? 'bg-[#3598FF] text-white'
-                      : 'bg-[#F4F5F7] dark:bg-[var(--iot-surface-2)] text-[#5A6068]'
+                      ? 'bg-[var(--iot-primary)] text-white'
+                      : 'iot-crystal-pill text-[var(--iot-ink-secondary)]'
                   )}
                 >
                   Todos
@@ -983,8 +983,8 @@ export const SwitchAutomationModal: React.FC<SwitchAutomationModalProps> = ({
                     className={cn(
                       'rounded-full px-3 py-1 text-xs font-medium',
                       selectedChannel === ch.channelIndex
-                        ? 'bg-[#3598FF] text-white'
-                        : 'bg-[#F4F5F7] dark:bg-[var(--iot-surface-2)] text-[#5A6068]'
+                        ? 'bg-[var(--iot-primary)] text-white'
+                        : 'iot-crystal-pill text-[var(--iot-ink-secondary)]'
                     )}
                   >
                     {ch.name}
@@ -1000,7 +1000,7 @@ export const SwitchAutomationModal: React.FC<SwitchAutomationModalProps> = ({
                   type="button"
                   disabled={saving}
                   onClick={handleDeleteCurrent}
-                  className="flex w-full items-center justify-center bg-white dark:bg-[var(--iot-surface-1)] py-4 text-[15px] font-normal text-[#E53935] transition-colors hover:bg-[#FFF5F5] dark:hover:bg-red-500/10"
+                  className="flex w-full items-center justify-center bg-white dark:bg-[var(--iot-surface-1)] py-4 text-[15px] font-medium text-[var(--iot-danger)] transition-colors hover:bg-[var(--iot-danger-soft)]"
                 >
                   Eliminar
                 </button>

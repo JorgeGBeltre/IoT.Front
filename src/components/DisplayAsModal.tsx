@@ -91,26 +91,26 @@ export const DisplayAsModal: React.FC<DisplayAsModalProps> = ({
   const [selected, setSelected] = React.useState<DisplayAsType>(initial);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-xs">
-      <div className="flex max-h-[88vh] w-full max-w-md flex-col overflow-hidden rounded-2xl border border-[var(--iot-surface-border)] bg-[#F4F5F7] dark:bg-[var(--iot-surface)] shadow-2xl">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-sm">
+      <div className="iot-crystal-chrome flex max-h-[88vh] w-full max-w-md flex-col overflow-hidden rounded-[22px] border">
         {/* Header estilo limpio con botón Guardar superior derecho */}
-        <div className="flex items-center justify-between bg-white dark:bg-[var(--iot-surface-1)] px-5 py-3.5 border-b border-black/5 dark:border-[var(--iot-surface-border)]">
+        <div className="flex items-center justify-between border-b border-[var(--iot-crystal-border)] px-5 py-3.5">
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg p-1 text-[var(--iot-ink-secondary)] hover:bg-black/5 dark:hover:bg-white/5"
+            className="rounded-lg p-1 text-[var(--iot-ink-secondary)] hover:bg-[var(--iot-surface-2)]"
             aria-label="Cerrar"
           >
             <X className="h-5 w-5" />
           </button>
-          <h3 className="text-[15px] font-semibold text-[#1A1D21] dark:text-[var(--iot-ink-primary)]">
+          <h3 className="text-[15px] font-semibold text-[var(--iot-ink-primary)]">
             Mostrar como
           </h3>
           <button
             type="button"
             disabled={saving}
             onClick={() => onSave(selected)}
-            className="rounded-lg px-2 py-1 text-sm font-semibold text-[#1A1D21] dark:text-[var(--iot-primary)] hover:text-[#2185FF] disabled:opacity-50"
+            className="rounded-lg px-2 py-1 text-sm font-semibold text-[var(--iot-primary)] hover:text-[var(--iot-primary-hover)] disabled:opacity-50"
           >
             {saving ? 'Guardando…' : 'Guardar'}
           </button>
@@ -126,19 +126,18 @@ export const DisplayAsModal: React.FC<DisplayAsModalProps> = ({
                 type="button"
                 onClick={() => setSelected(opt.id)}
                 className={cn(
-                  'flex w-full items-center justify-between rounded-2xl bg-white dark:bg-[var(--iot-surface-1)] px-4 py-3 text-left transition-all shadow-[0_1px_3px_rgba(0,0,0,0.03)] hover:shadow-xs',
-                  isSelected
-                    ? 'ring-1 ring-[#3598FF]/50'
-                    : 'border border-transparent dark:border-[var(--iot-surface-border)]'
+                  'iot-crystal-card iot-crystal-card-interactive flex w-full items-center justify-between rounded-[var(--radius-card)] px-4 py-3 text-left',
+                  isSelected &&
+                    'border-[var(--iot-primary)] ring-1 ring-[var(--iot-ring-brand)]'
                 )}
               >
                 <div className="flex items-center gap-3.5">
                   <DisplayAsIconBadge displayAs={opt.id} size="md" />
-                  <span className="text-[14px] font-medium text-[#22252A] dark:text-[var(--iot-ink-primary)]">
+                  <span className="text-[14px] font-medium text-[var(--iot-ink-primary)]">
                     {opt.labelEs}
                   </span>
                 </div>
-                {isSelected && <Check className="h-5 w-5 text-[#3598FF]" strokeWidth={2.2} />}
+                {isSelected && <Check className="h-5 w-5 text-[var(--iot-primary)]" strokeWidth={2.2} />}
               </button>
             );
           })}
