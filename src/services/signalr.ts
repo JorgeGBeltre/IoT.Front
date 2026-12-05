@@ -2,7 +2,7 @@ import * as signalR from '@microsoft/signalr';
 import { LivePosition } from '../types';
 import { useRealtimeStore } from '../shared/store/realtimeStore';
 import { useDeviceStore } from '../shared/store/deviceStore';
-import { useAuthStore } from '../shared/store/authStore';
+import { useAuthStore, extractJwtTenantId } from '../shared/store/authStore';
 
 export interface OtaProgressEvent {
   deviceId?: string;
@@ -42,7 +42,12 @@ export class SignalRService {
   public isConnected = false;
 
   public async connect(tenantId?: string) {
-    const activeTenantId = tenantId || useAuthStore.getState().currentTenantId;
+    const currentToken = useAuthStore.getState().token || localStorage.getItem('iot_auth_token') || '';
+    const jwtTenantId = extractJwtTenantId(currentToken);
+    const activeTenantId = jwtTenantId || tenantId || useAuthStore.getState().currentTenantId;
+    if (jwtTenantId && useAuthStore.getState().currentTenantId !== jwtTenantId) {
+      useAuthStore.getState().setTenantId(jwtTenantId);
+    }
 
     if (
       this.connection &&
@@ -151,7 +156,12 @@ export class SignalRService {
       this.isConnected = true;
       useRealtimeStore.getState().setConnected(true);
       this.notifyStatus(true);
-      const currentTenant = tenantId || useAuthStore.getState().currentTenantId || this.connectedTenantId;
+      const latestToken = useAuthStore.getState().token || localStorage.getItem('iot_auth_token') || '';
+      const currentTenant =
+        extractJwtTenantId(latestToken) ||
+        tenantId ||
+        useAuthStore.getState().currentTenantId ||
+        this.connectedTenantId;
       if (this.connection && currentTenant) {
         this.connectedTenantId = currentTenant;
         await this.connection.invoke('JoinTenantFleet', currentTenant);

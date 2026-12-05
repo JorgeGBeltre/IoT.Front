@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { Tenant, UserProfile } from '../../types';
+import type { Tenant, UserProfile } from '../../types';
 
 interface AuthState {
   token: string | null;
@@ -34,16 +34,80 @@ const safeParse = <T,>(raw: string | null): T | null => {
   }
 };
 
-/** Decodifica el claim `exp` (segundos UNIX) de un JWT sin verificar la firma. */
-const getJwtExp = (token: string): number | null => {
+const getBrowserStorage = (): Storage | null => {
   try {
-    const payload = token.split('.')[1];
-    const json = atob(payload.replace(/-/g, '+').replace(/_/g, '/'));
-    const exp = (JSON.parse(json) as { exp?: number }).exp;
-    return typeof exp === 'number' ? exp : null;
+    return typeof localStorage !== 'undefined' ? localStorage : null;
   } catch {
     return null;
   }
+};
+
+const readStorageItem = (key: string): string | null => getBrowserStorage()?.getItem(key) ?? null;
+
+const writeStorageItem = (key: string, value: string): void => {
+  getBrowserStorage()?.setItem(key, value);
+};
+
+const removeStorageItem = (key: string): void => {
+  getBrowserStorage()?.removeItem(key);
+};
+
+const decodeJwtPayload = (token: string | null | undefined): Record<string, unknown> | null => {
+  if (!token) return null;
+  try {
+    const parts = token.split('.');
+    if (parts.length < 2 || !parts[1]) return null;
+    const b64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+    const padded = b64 + '='.repeat((4 - (b64.length % 4)) % 4);
+    const json = globalThis.atob(padded);
+    const parsed = JSON.parse(json);
+    return parsed && typeof parsed === 'object' ? (parsed as Record<string, unknown>) : null;
+  } catch {
+    return null;
+  }
+};
+
+/** Decodifica el claim `exp` (segundos UNIX) de un JWT sin verificar la firma. */
+const getJwtExp = (token: string): number | null => {
+  const payload = decodeJwtPayload(token);
+  const exp = payload?.exp;
+  return typeof exp === 'number' ? exp : null;
+};
+
+/** Extrae el claim `tenant_id` (o `tenantId`) del JWT activo para evitar desincronización con localStorage. */
+export const extractJwtTenantId = (token: string | null | undefined): string => {
+  const payload = decodeJwtPayload(token);
+  if (!payload) return '';
+  const raw = payload.tenant_id ?? payload.tenantId;
+  return typeof raw === 'string' ? raw.trim() : '';
+};
+
+/**
+ * Reconcilia el tenant activo garantizando que un UUID obsoleto en localStorage nunca suplante
+ * al `tenant_id` firmado en el JWT ni sobreviva fuera de la lista autorizada por el backend.
+ */
+export const reconcileAuthorizedTenantId = (params: {
+  storedTenantId?: string | null;
+  jwtTenantId?: string | null;
+  tenants?: Tenant[];
+}): string => {
+  const stored = (params.storedTenantId ?? '').trim();
+  const jwtTenant = (params.jwtTenantId ?? '').trim();
+  const tenants = params.tenants ?? [];
+
+  if (jwtTenant) {
+    const matchedJwtTenant = tenants.find((t) => t.id.toLowerCase() === jwtTenant.toLowerCase());
+    return matchedJwtTenant ? matchedJwtTenant.id : jwtTenant;
+  }
+
+  if (tenants.length > 0) {
+    const matchedStored = stored
+      ? tenants.find((t) => t.id.toLowerCase() === stored.toLowerCase())
+      : undefined;
+    return matchedStored ? matchedStored.id : tenants[0].id;
+  }
+
+  return stored;
 };
 
 /**
@@ -54,35 +118,55 @@ const getJwtExp = (token: string): number | null => {
 const readValidStoredToken = (): string | null => {
   // Nunca persistir refresh tokens de larga vida en localStorage; el backend gestiona
   // la cookie HttpOnly `iot_refresh_token` (/api/v1/auth).
-  localStorage.removeItem('iot_refresh_token');
-  const token = localStorage.getItem('iot_auth_token');
+  removeStorageItem('iot_refresh_token');
+  const token = readStorageItem('iot_auth_token');
   if (!token) return null;
   const exp = getJwtExp(token);
   if (exp !== null && exp * 1000 <= Date.now() + 30_000) {
-    localStorage.removeItem('iot_auth_token');
-    localStorage.removeItem('iot_auth_user');
+    removeStorageItem('iot_auth_token');
+    removeStorageItem('iot_auth_user');
     return null;
   }
   return token;
 };
 
 const initialToken = readValidStoredToken();
+const initialTenantId = initialToken
+  ? reconcileAuthorizedTenantId({
+      storedTenantId: readStorageItem('iot_tenant_id'),
+      jwtTenantId: extractJwtTenantId(initialToken),
+      tenants: []
+    })
+  : (readStorageItem('iot_tenant_id') ?? '');
+
+if (initialToken && initialTenantId && readStorageItem('iot_tenant_id') !== initialTenantId) {
+  writeStorageItem('iot_tenant_id', initialTenantId);
+}
 
 export const useAuthStore = create<AuthState>((set, get) => ({
   token: initialToken,
   refreshToken: null,
-  user: initialToken ? safeParse<UserProfile>(localStorage.getItem('iot_auth_user')) : null,
-  currentTenantId: localStorage.getItem('iot_tenant_id') ?? '',
+  user: initialToken ? safeParse<UserProfile>(readStorageItem('iot_auth_user')) : null,
+  currentTenantId: initialTenantId,
   tenants: [],
   isAuthenticated: Boolean(initialToken),
 
   setAuth: (token, user, tenantId) => {
-    localStorage.setItem('iot_auth_token', token);
-    localStorage.setItem('iot_auth_user', JSON.stringify(user));
-    localStorage.removeItem('iot_refresh_token');
-    const effectiveTenant = tenantId ?? get().currentTenantId;
+    writeStorageItem('iot_auth_token', token);
+    writeStorageItem('iot_auth_user', JSON.stringify(user));
+    removeStorageItem('iot_refresh_token');
+    const jwtTenant = extractJwtTenantId(token);
+    const effectiveTenant =
+      tenantId ||
+      user?.tenantId ||
+      jwtTenant ||
+      reconcileAuthorizedTenantId({
+        storedTenantId: get().currentTenantId,
+        jwtTenantId: jwtTenant,
+        tenants: get().tenants
+      });
     if (effectiveTenant) {
-      localStorage.setItem('iot_tenant_id', effectiveTenant);
+      writeStorageItem('iot_tenant_id', effectiveTenant);
     }
     set({
       token,
@@ -94,41 +178,54 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   },
 
   setTokens: (token) => {
-    localStorage.setItem('iot_auth_token', token);
-    localStorage.removeItem('iot_refresh_token');
-    set(() => ({
+    writeStorageItem('iot_auth_token', token);
+    removeStorageItem('iot_refresh_token');
+    const nextTenant = reconcileAuthorizedTenantId({
+      storedTenantId: get().currentTenantId,
+      jwtTenantId: extractJwtTenantId(token),
+      tenants: get().tenants
+    });
+    if (nextTenant) {
+      writeStorageItem('iot_tenant_id', nextTenant);
+    }
+    set((state) => ({
       token,
       refreshToken: null,
+      currentTenantId: nextTenant || state.currentTenantId,
       isAuthenticated: true
     }));
   },
 
   setUser: (user) => {
-    localStorage.setItem('iot_auth_user', JSON.stringify(user));
+    writeStorageItem('iot_auth_user', JSON.stringify(user));
     set({ user });
   },
 
   setTenantId: (tenantId) => {
-    localStorage.setItem('iot_tenant_id', tenantId);
+    writeStorageItem('iot_tenant_id', tenantId);
     set({ currentTenantId: tenantId });
   },
 
   setTenants: (tenants) => {
     set((state) => {
-      // Si no hay tenant activo pero el backend devolvió al menos uno, usar el primero.
-      if (!state.currentTenantId && tenants.length > 0) {
-        localStorage.setItem('iot_tenant_id', tenants[0].id);
-        return { tenants, currentTenantId: tenants[0].id };
+      const nextTenant = reconcileAuthorizedTenantId({
+        storedTenantId: state.currentTenantId,
+        jwtTenantId: extractJwtTenantId(state.token),
+        tenants
+      });
+      if (nextTenant && nextTenant !== state.currentTenantId) {
+        writeStorageItem('iot_tenant_id', nextTenant);
+        return { tenants, currentTenantId: nextTenant };
       }
       return { tenants };
     });
   },
 
   logout: () => {
-    localStorage.removeItem('iot_auth_token');
-    localStorage.removeItem('iot_refresh_token');
-    localStorage.removeItem('iot_auth_user');
-    localStorage.removeItem('iot_tenant_id');
+    removeStorageItem('iot_auth_token');
+    removeStorageItem('iot_refresh_token');
+    removeStorageItem('iot_auth_user');
+    removeStorageItem('iot_tenant_id');
     set({
       token: null,
       refreshToken: null,

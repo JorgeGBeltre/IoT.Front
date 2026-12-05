@@ -18,6 +18,10 @@ import {
   normalizeDisplayAs
 } from '../src/shared/presentation/displayAsCatalog.ts';
 import { escapeCsvCell } from '../src/shared/utils/csv.ts';
+import {
+  extractJwtTenantId,
+  reconcileAuthorizedTenantId
+} from '../src/shared/store/authStore.ts';
 
 const FORBIDDEN_UI_TERMS = [
   'psc-b67',
@@ -290,6 +294,39 @@ describe('Web Presentation Translation & Provisioning Standardization', () => {
         `Missing Liquid Crystal rule in src/index.css: ${crystalRule}`
       );
     }
+  });
+
+  it('extracts tenant_id from JWT and replaces stale cached tenant UUIDs before SignalR JoinTenantFleet', () => {
+    const payloadJson = JSON.stringify({
+      sub: 'user-1',
+      tenant_id: 'd5b52571-dce9-4a40-a410-108ac2fdc250',
+      exp: Math.floor(Date.now() / 1000) + 3600
+    });
+    const fakeJwt = `eyJhbGciOiJIUzI1NiJ9.${Buffer.from(payloadJson).toString('base64url')}.sig`;
+
+    assert.equal(
+      extractJwtTenantId(fakeJwt),
+      'd5b52571-dce9-4a40-a410-108ac2fdc250'
+    );
+
+    // Stale cached localStorage tenant ('11111111-...') must be overridden by JWT tenant_id when tenants list is empty or excludes it
+    assert.equal(
+      reconcileAuthorizedTenantId({
+        storedTenantId: '11111111-1111-1111-1111-111111111111',
+        jwtTenantId: 'd5b52571-dce9-4a40-a410-a08ac2fdc250'.replace('a08', '108'),
+        tenants: []
+      }),
+      'd5b52571-dce9-4a40-a410-108ac2fdc250'
+    );
+
+    assert.equal(
+      reconcileAuthorizedTenantId({
+        storedTenantId: '11111111-1111-1111-1111-111111111111',
+        jwtTenantId: 'd5b52571-dce9-4a40-a410-108ac2fdc250',
+        tenants: [{ id: 'd5b52571-dce9-4a40-a410-108ac2fdc250', name: 'Caribe', code: 'CARIBE-LOG' }]
+      }),
+      'd5b52571-dce9-4a40-a410-108ac2fdc250'
+    );
   });
 });
 
