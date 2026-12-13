@@ -22,7 +22,10 @@ import {
   extractJwtTenantId,
   reconcileAuthorizedTenantId
 } from '../src/shared/store/authStore.ts';
-import { resolveEffectiveGoogleClientId } from '../src/shared/utils/googleAuth.ts';
+import {
+  resolveEffectiveGoogleClientId,
+  sanitizeInternalReturnPath
+} from '../src/shared/utils/googleAuth.ts';
 
 const FORBIDDEN_UI_TERMS = [
   'psc-b67',
@@ -343,6 +346,19 @@ describe('Web Presentation Translation & Provisioning Standardization', () => {
       resolveEffectiveGoogleClientId('YOUR_WEB_CLIENT_ID.apps.googleusercontent.com', ''),
       ''
     );
+  });
+
+  it('preserves internal OAuth 2.0 consent return paths after login while blocking open-redirect vectors', () => {
+    const validConsent =
+      '/oauth/consent?client_id=iot-google-home&redirect_uri=https%3A%2F%2Foauth-redirect.googleusercontent.com%2Fr%2Fproj&response_type=code&state=abc123';
+    assert.equal(sanitizeInternalReturnPath(validConsent), validConsent);
+
+    assert.equal(sanitizeInternalReturnPath('https://evil.attacker.example/steal'), '/dashboard');
+    assert.equal(sanitizeInternalReturnPath('//evil.attacker.example/steal'), '/dashboard');
+    assert.equal(sanitizeInternalReturnPath('/\\evil.attacker.example/steal'), '/dashboard');
+    assert.equal(sanitizeInternalReturnPath('javascript:alert(1)'), '/dashboard');
+    assert.equal(sanitizeInternalReturnPath('/login?returnTo=/dashboard'), '/dashboard');
+    assert.equal(sanitizeInternalReturnPath(''), '/dashboard');
   });
 });
 

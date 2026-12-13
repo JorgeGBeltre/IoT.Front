@@ -13,7 +13,13 @@ const RequireAuth: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const location = useLocation();
   if (!isAuthenticated) {
-    return <Navigate to="/login" replace state={{ from: location.pathname }} />;
+    return (
+      <Navigate
+        to="/login"
+        replace
+        state={{ from: `${location.pathname}${location.search}` }}
+      />
+    );
   }
   return <>{children}</>;
 };
@@ -29,7 +35,13 @@ const RequireAdmin: React.FC<{ children: React.ReactNode }> = ({ children }) => 
   const role = useAuthStore((s) => s.user?.role);
   const location = useLocation();
   if (!isAuthenticated) {
-    return <Navigate to="/login" replace state={{ from: location.pathname }} />;
+    return (
+      <Navigate
+        to="/login"
+        replace
+        state={{ from: `${location.pathname}${location.search}` }}
+      />
+    );
   }
   if (!isAdminRole(role)) {
     return <Navigate to="/dashboard" replace />;
@@ -48,6 +60,9 @@ const LoginPage = lazy(() =>
 );
 const OnboardingPage = lazy(() =>
   import('./routes/auth/OnboardingPage').then((m) => ({ default: m.OnboardingPage }))
+);
+const OAuthConsentPage = lazy(() =>
+  import('./routes/auth/OAuthConsentPage').then((m) => ({ default: m.OAuthConsentPage }))
 );
 
 
@@ -165,6 +180,7 @@ export const App: React.FC = () => {
             {/* Rutas de autenticación y bienvenida */}
             <Route path="/login" element={<LoginPage />} />
             <Route path="/onboarding" element={<RequireAuth>{withSuspense(<OnboardingPage />)}</RequireAuth>} />
+            <Route path="/oauth/consent" element={<RequireAuth>{withSuspense(<OAuthConsentPage />)}</RequireAuth>} />
 
             {/* Shell protegido (requiere sesión válida) */}
             <Route

@@ -16,3 +16,28 @@ export function resolveEffectiveGoogleClientId(
   }
   return '';
 }
+
+/**
+ * Valida y normaliza un destino interno post-login (p.ej. `/oauth/consent?client_id=...`),
+ * bloqueando cualquier intento de open-redirect hacia esquemas externos (`https://`, `javascript:`)
+ * o rutas protocol-relative (`//evil.example`, `/\evil.example`).
+ */
+export function sanitizeInternalReturnPath(
+  candidate?: string | null,
+  fallback = '/dashboard'
+): string {
+  const raw = (candidate ?? '').trim();
+  if (!raw || raw.length > 2048) {
+    return fallback;
+  }
+  if (!raw.startsWith('/') || raw.startsWith('//') || raw.startsWith('/\\')) {
+    return fallback;
+  }
+  if (/[\r\n\0]/.test(raw)) {
+    return fallback;
+  }
+  if (raw === '/login' || raw.startsWith('/login?') || raw.startsWith('/login/')) {
+    return fallback;
+  }
+  return raw;
+}

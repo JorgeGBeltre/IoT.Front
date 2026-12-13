@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import {
   Layers,
   AlertCircle,
@@ -18,6 +18,7 @@ import {
   GoogleSignInButton,
   resolveEffectiveGoogleClientId
 } from '../../components/auth/GoogleSignInButton';
+import { sanitizeInternalReturnPath } from '../../shared/utils/googleAuth';
 import type { UserProfile } from '../../types';
 
 type ViewState = 'signin' | 'register' | 'force-change' | 'forgot' | 'otp' | 'reset' | 'reset-done';
@@ -156,7 +157,19 @@ const DICTIONARY = {
 
 export const LoginPage: React.FC = () => {
   const navigate = useNavigate();
+  const location = useLocation();
   const { setAuth } = useAuthStore();
+
+  const resolvePostLoginDestination = React.useCallback((): string => {
+    const stateFrom = (location.state as { from?: string } | null)?.from;
+    let queryReturnTo: string | null = null;
+    try {
+      queryReturnTo = new URLSearchParams(location.search).get('returnTo');
+    } catch {
+      queryReturnTo = null;
+    }
+    return sanitizeInternalReturnPath(stateFrom || queryReturnTo, '/dashboard');
+  }, [location.search, location.state]);
 
   const [view, setView] = useState<ViewState>('signin');
   const [lang, setLang] = useState<Language>('es');
@@ -296,7 +309,7 @@ export const LoginPage: React.FC = () => {
       } as UserProfile;
 
       setAuth(data.token, userProfile, data.tenantId, data.refreshToken);
-      navigate('/dashboard');
+      navigate(resolvePostLoginDestination(), { replace: true });
     } catch (e) {
       setError(extractErrorMessage(e));
     } finally {
@@ -344,7 +357,7 @@ export const LoginPage: React.FC = () => {
       } as UserProfile;
 
       setAuth(data.token, userProfile, data.tenantId, data.refreshToken);
-      navigate('/dashboard');
+      navigate(resolvePostLoginDestination(), { replace: true });
     } catch (e) {
       setError(extractErrorMessage(e));
     } finally {
@@ -386,7 +399,7 @@ export const LoginPage: React.FC = () => {
       } as UserProfile;
 
       setAuth(data.token, userProfile, data.tenantId, data.refreshToken);
-      navigate('/dashboard');
+      navigate(resolvePostLoginDestination(), { replace: true });
     } catch (e) {
       setError(extractErrorMessage(e));
     } finally {
@@ -434,7 +447,7 @@ export const LoginPage: React.FC = () => {
         role
       } as UserProfile;
       setAuth(data.token, userProfile, data.tenantId, data.refreshToken);
-      navigate('/dashboard');
+      navigate(resolvePostLoginDestination(), { replace: true });
     } catch (e) {
       setError(extractErrorMessage(e));
     } finally {

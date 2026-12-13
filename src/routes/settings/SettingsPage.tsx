@@ -19,7 +19,8 @@ import {
   Laptop,
   Layers,
   KeyRound,
-  Bell
+  Bell,
+  Mic
 } from 'lucide-react';
 import { apiClient } from '../../shared/api/client';
 import { useAuthStore } from '../../shared/store/authStore';
@@ -28,6 +29,7 @@ import { useDeviceStore } from '../../shared/store/deviceStore';
 import { isAdminRole } from '../../shared/auth/roles';
 import { useTheme } from '../../shared/theme/theme-provider';
 import { getPreferredMapProvider } from '../../components/FleetMap';
+import { SmartHomeAssistantsPanel } from '../../components/integrations/SmartHomeAssistantsPanel';
 import {
   PageHeader,
   Panel,
@@ -39,7 +41,7 @@ import {
   cn
 } from '../../shared/ui';
 
-type SettingsTab = 'profile' | 'security' | 'organization' | 'presence' | 'maps' | 'health';
+type SettingsTab = 'profile' | 'security' | 'voice' | 'organization' | 'presence' | 'maps' | 'health';
 
 // Pestañas de administración: sólo visibles para roles admin (gating de UX; la
 // autorización real la aplica el backend). Perfil y Seguridad son de cada usuario.
@@ -200,6 +202,7 @@ export const SettingsPage: React.FC = () => {
   const tabs = [
     { id: 'profile', label: 'Perfil & UI', icon: User },
     { id: 'security', label: 'Seguridad & MFA', icon: Shield },
+    { id: 'voice', label: 'Asistentes de Voz', icon: Mic },
     { id: 'organization', label: 'Organización & Cuotas', icon: Building },
     { id: 'presence', label: 'Presencia & Dispositivos', icon: Radio },
     { id: 'maps', label: 'Mapas & Unidades', icon: Map },
@@ -634,6 +637,9 @@ export const SettingsPage: React.FC = () => {
           </div>
         </Panel>
       )}
+
+      {/* Tab Voz: Domótica y asistentes de voz */}
+      {activeTab === 'voice' && <SmartHomeAssistantsPanel />}
 
       {/* Tab 6: Estado del Servicio */}
       {activeTab === 'health' && (

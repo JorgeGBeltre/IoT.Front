@@ -75,6 +75,8 @@ apiClient.interceptors.response.use(
     const isAuthEndpoint =
       requestUrl.includes('/auth/login') ||
       requestUrl.includes('/auth/register') ||
+      requestUrl.includes('/auth/google') ||
+      requestUrl.includes('/auth/config') ||
       requestUrl.includes('/auth/refresh');
 
     if (error.response?.status === 401 && originalConfig && !originalConfig._retriedAfterRefresh && !isAuthEndpoint) {

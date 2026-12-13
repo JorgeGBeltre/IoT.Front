@@ -10,6 +10,7 @@ import {
 import { apiClient } from '../../shared/api/client';
 import { api } from '../../services/api';
 import { describeConnectivity, ConnectivityPresentation } from '../../shared/presentation/connectivity';
+import { SmartHomeAssistantsPanel } from '../../components/integrations/SmartHomeAssistantsPanel';
 
 /**
  * Conexiones. Muestra, en términos FUNCIONALES, los canales por los que los
@@ -140,9 +141,12 @@ export const IntegrationsPage: React.FC = () => {
     <div className="space-y-6">
       <PageHeader
         title="Conexiones"
-        subtitle="Canales por los que tus equipos se comunican con la plataforma y los tipos de dispositivo compatibles."
+        subtitle="Canales por los que tus equipos se comunican con la plataforma, asistentes de voz vinculados y catálogo de dispositivos compatibles."
         icon={Network}
       />
+
+      {/* Domótica y asistentes de voz (Google Home, Amazon Alexa, Samsung SmartThings) */}
+      <SmartHomeAssistantsPanel />
 
       {/* Canales de conexión activos (funcional) */}
       <Panel
