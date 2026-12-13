@@ -14,6 +14,10 @@ import {
 import { apiClient } from '../../shared/api/client';
 import { useAuthStore } from '../../shared/store/authStore';
 import { ThemeToggle } from '../../components/ui/theme-toggle';
+import {
+  GoogleSignInButton,
+  resolveEffectiveGoogleClientId
+} from '../../components/auth/GoogleSignInButton';
 import type { UserProfile } from '../../types';
 
 type ViewState = 'signin' | 'register' | 'force-change' | 'forgot' | 'otp' | 'reset' | 'reset-done';
@@ -43,6 +47,12 @@ const DICTIONARY = {
     forgotPassword: '¿Olvidaste tu contraseña?',
     enterApp: 'Ingresar a la plataforma',
     validating: 'Validando credenciales…',
+    continueWithDivider: 'o continúa con',
+    signInWithGoogle: 'Iniciar sesión con Google',
+    googleNotConfigured:
+      'El inicio de sesión con Google aún no está configurado en este servidor (Authentication:Google:ClientId).',
+    googleScriptBlocked:
+      'No fue posible conectar con los servicios de identidad de Google. Revisa tu conexión a internet o bloqueador de scripts.',
     createAccountLink: '¿No tienes cuenta? Crear cuenta',
     alreadyHaveAccount: '¿Ya tienes cuenta? Iniciar sesión',
     registerTitle: 'Crear cuenta',
@@ -94,6 +104,12 @@ const DICTIONARY = {
     forgotPassword: 'Forgot your password?',
     enterApp: 'Enter application',
     validating: 'Validating credentials…',
+    continueWithDivider: 'or continue with',
+    signInWithGoogle: 'Sign in with Google',
+    googleNotConfigured:
+      'Google Sign-In is not configured on this server yet (Authentication:Google:ClientId).',
+    googleScriptBlocked:
+      'Unable to reach Google Identity Services. Check your internet connection or content blocker.',
     createAccountLink: "Don't have an account? Create account",
     alreadyHaveAccount: 'Already have an account? Sign in',
     registerTitle: 'Create account',
@@ -159,10 +175,41 @@ export const LoginPage: React.FC = () => {
   const [targetTenantId, setTargetTenantId] = useState('');
 
   const [loading, setLoading] = useState(false);
+  const [googleLoading, setGoogleLoading] = useState(false);
+  const [serverGoogleClientId, setServerGoogleClientId] = useState<string>('');
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
 
+  const envGoogleClientId =
+    (import.meta as unknown as { env?: Record<string, string | undefined> }).env?.VITE_GOOGLE_CLIENT_ID ?? '';
+  const effectiveGoogleClientId = resolveEffectiveGoogleClientId(
+    envGoogleClientId,
+    serverGoogleClientId
+  );
+
   const t = DICTIONARY[lang];
+
+  React.useEffect(() => {
+    if (envGoogleClientId.trim()) {
+      return;
+    }
+    let active = true;
+    apiClient
+      .get<{ googleEnabled?: boolean; googleClientId?: string | null }>('/auth/config')
+      .then((res) => {
+        if (!active) return;
+        const cid = res.data?.googleClientId?.trim() ?? '';
+        if (cid) {
+          setServerGoogleClientId(cid);
+        }
+      })
+      .catch(() => {
+        // Silencioso si el servidor aún no expone /auth/config o está fuera de línea
+      });
+    return () => {
+      active = false;
+    };
+  }, [envGoogleClientId]);
 
   const resetForm = () => {
     setPassword('');
@@ -222,6 +269,43 @@ export const LoginPage: React.FC = () => {
         ? 'Operación fallida. Verifica los datos e inténtalo de nuevo.'
         : 'Operation failed. Please verify your credentials and try again.')
     );
+  };
+
+  // ---------------------------------------------------------------------------
+  // Acción: Login / Registro con Google OIDC
+  // ---------------------------------------------------------------------------
+  const handleGoogleCredential = async (idToken: string) => {
+    setGoogleLoading(true);
+    setError('');
+    setNotice('');
+    try {
+      const res = await apiClient.post<LoginResponse>('/auth/google', {
+        idToken,
+        tenantId: targetTenantId || undefined,
+        organizationName: view === 'register' ? organizationName.trim() || undefined : undefined
+      });
+      const data = res.data;
+      const role = data.roleName || data.role || 'Admin';
+      const userProfile: UserProfile = {
+        id: data.userId,
+        email: data.email,
+        username: data.username,
+        fullName: data.fullName ?? data.username,
+        tenantId: data.tenantId,
+        role
+      } as UserProfile;
+
+      setAuth(data.token, userProfile, data.tenantId, data.refreshToken);
+      navigate('/dashboard');
+    } catch (e) {
+      setError(extractErrorMessage(e));
+    } finally {
+      setGoogleLoading(false);
+    }
+  };
+
+  const handleGoogleUnavailable = (reason: 'not_configured' | 'script_blocked') => {
+    setError(reason === 'not_configured' ? t.googleNotConfigured : t.googleScriptBlocked);
   };
 
   // ---------------------------------------------------------------------------
@@ -659,7 +743,7 @@ export const LoginPage: React.FC = () => {
                   {/* Botón principal de acceso */}
                   <button
                     type="submit"
-                    disabled={loading}
+                    disabled={loading || googleLoading}
                     className="iot-crystal-btn-primary w-full h-12 mt-2 rounded-[var(--radius-button)] font-semibold text-sm transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-70 disabled:cursor-not-allowed"
                   >
                     {loading ? (
@@ -671,6 +755,19 @@ export const LoginPage: React.FC = () => {
                       <span>{t.enterApp}</span>
                     )}
                   </button>
+
+                  <GoogleSignInButton
+                    clientId={effectiveGoogleClientId}
+                    dividerText={t.continueWithDivider}
+                    buttonText={t.signInWithGoogle}
+                    locale={lang}
+                    context="signin"
+                    disabled={loading}
+                    loading={googleLoading}
+                    onCredential={handleGoogleCredential}
+                    onUnavailable={handleGoogleUnavailable}
+                  />
+
                   <div className="pt-2 text-center">
                     <button
                       type="button"
@@ -743,11 +840,25 @@ export const LoginPage: React.FC = () => {
                   <p className="text-[11px] text-[var(--iot-ink-secondary)] leading-tight">{t.pwdHint}</p>
                   <button
                     type="submit"
-                    disabled={loading}
+                    disabled={loading || googleLoading}
                     className="iot-crystal-btn-primary w-full h-11 rounded-[var(--radius-button)] font-semibold text-sm transition-all cursor-pointer disabled:opacity-70"
                   >
                     {loading ? <Loader2 className="h-4 w-4 animate-spin mx-auto" /> : t.registerButton}
                   </button>
+
+                  <GoogleSignInButton
+                    clientId={effectiveGoogleClientId}
+                    dividerText={t.continueWithDivider}
+                    buttonText={t.signInWithGoogle}
+                    locale={lang}
+                    context="signup"
+                    compact
+                    disabled={loading}
+                    loading={googleLoading}
+                    onCredential={handleGoogleCredential}
+                    onUnavailable={handleGoogleUnavailable}
+                  />
+
                   <div className="pt-1 text-center">
                     <button
                       type="button"

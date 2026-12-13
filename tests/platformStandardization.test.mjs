@@ -22,6 +22,7 @@ import {
   extractJwtTenantId,
   reconcileAuthorizedTenantId
 } from '../src/shared/store/authStore.ts';
+import { resolveEffectiveGoogleClientId } from '../src/shared/utils/googleAuth.ts';
 
 const FORBIDDEN_UI_TERMS = [
   'psc-b67',
@@ -326,6 +327,21 @@ describe('Web Presentation Translation & Provisioning Standardization', () => {
         tenants: [{ id: 'd5b52571-dce9-4a40-a410-108ac2fdc250', name: 'Caribe', code: 'CARIBE-LOG' }]
       }),
       'd5b52571-dce9-4a40-a410-108ac2fdc250'
+    );
+  });
+
+  it('resolves Google OAuth Web Client ID prioritizing VITE_GOOGLE_CLIENT_ID with backend fallback and placeholder rejection', () => {
+    assert.equal(
+      resolveEffectiveGoogleClientId('12345-env.apps.googleusercontent.com', '99999-srv.apps.googleusercontent.com'),
+      '12345-env.apps.googleusercontent.com'
+    );
+    assert.equal(
+      resolveEffectiveGoogleClientId('', '99999-srv.apps.googleusercontent.com'),
+      '99999-srv.apps.googleusercontent.com'
+    );
+    assert.equal(
+      resolveEffectiveGoogleClientId('YOUR_WEB_CLIENT_ID.apps.googleusercontent.com', ''),
+      ''
     );
   });
 });
